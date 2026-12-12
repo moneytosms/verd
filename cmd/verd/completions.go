@@ -69,7 +69,7 @@ _verd_complete() {
             if [[ "$cword" -eq 2 ]]; then
                 case "${words[1]}" in
                     stats) COMPREPLY=($(compgen -W "export" -- "$cur")) ;;
-                    api) COMPREPLY=($(compgen -W "list problem edit test doctor stats" -- "$cur")) ;;
+                    api) COMPREPLY=($(compgen -W "list problem edit read save test doctor stats" -- "$cur")) ;;
                     redo) COMPREPLY=($(compgen -W "list add later done export" -- "$cur")) ;;
                     replay) COMPREPLY=($(compgen -W "list show run forget" -- "$cur")) ;;
                 esac
@@ -173,7 +173,7 @@ _verd() {
                     _describe "operation" subcmds
                     ;;
                 api)
-                    local subcmds=(list problem edit test doctor stats)
+                    local subcmds=(list problem edit read save test doctor stats)
                     _describe "operation" subcmds
                     ;;
                 lang)
@@ -251,7 +251,7 @@ complete -c verd -n "__fish_use_subcommand_only" -f
 # Main commands
 complete -c verd -n "__fish_use_subcommand_only" -a "stats" -d "export a local progress card"
 complete -c verd -n "__fish_seen_subcommand_from stats" -a "export"
-complete -c verd -n "__fish_seen_subcommand_from api" -a "list problem edit test doctor stats"
+complete -c verd -n "__fish_seen_subcommand_from api" -a "list problem edit read save test doctor stats"
 complete -c verd -n "__fish_use_subcommand_only" -a "api" -d "query from an editor"
 complete -c verd -n "__fish_seen_subcommand_from replay" -a "list show run forget"
 complete -c verd -n "__fish_use_subcommand_only" -a "replay" -d "rerun a saved failure"

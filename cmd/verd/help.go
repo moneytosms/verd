@@ -40,7 +40,7 @@ var helpDocs = []cmdDoc{
 	},
 	{
 		Name: "api", Group: "The contest loop", Summary: "query Verd from an editor or desktop client",
-		Usage:    []string{"verd api list [--query TEXT] [--limit N] [--offset N] [--source cf|cses] [--status solved|attempted|unsolved] [--max-rating N] [--refresh]", "verd api problem ID|URL", "verd api edit ID|URL [--lang LANG]", "verd api test FILE", "verd api doctor", "verd api stats"},
+		Usage:    []string{"verd api list [--query TEXT] [--limit N] [--offset N] [--source cf|cses] [--status solved|attempted|unsolved] [--max-rating N] [--refresh]", "verd api problem ID|URL", "verd api edit ID|URL [--lang LANG]", "verd api read ID --lang LANG", "verd api save ID --lang LANG --revision SHA256", "verd api test FILE", "verd api doctor", "verd api stats"},
 		About:    "Prints one versioned JSON response. List is offline unless you request a refresh. Problem uses the statement cache, fetching missing details. Edit prepares a Solution without launching an editor. Test runs the local toolchain and your code, never submits. See docs/cli-api.md.",
 		Exit:     "0 success, 1 completed with failing checks or a non-AC verdict, 2 request failed.",
 		Examples: []opt{{"verd api problem 0First", "offline lesson"}, {"verd api list --query graphs --limit 20", "first page of cached matches"}, {"verd api edit 1900A --lang cpp", "get a Solution path"}},
