@@ -96,6 +96,85 @@ function fixture() {
     }
   }}};
 }
+// Measure the scrollable CodeMirror viewport, not the containing pane or
+// off-screen document. Exercise the release minimum as well as a laptop.
+async function workbench(page, click, snapshot) {
+  const press = key => page.keyboard.press(key);
+  const coding = page.locator('.cm-scroller');
+  const col = page.locator('.splitter[aria-orientation=vertical]');
+  assert.equal(await page.isVisible('#catalog'),false);
+  assert.equal(await page.isVisible('#testOutput'),false);
+  assert.equal(await page.getAttribute('#reviewSolution','aria-label'),'Review submission');
+  assert.equal(await page.getAttribute('html','data-theme'),'dark');
+  await page.emulateMedia({colorScheme:'light'});
+  await page.waitForSelector('html[data-theme=day]');
+  await page.emulateMedia({colorScheme:'dark'});
+  await page.waitForSelector('html[data-theme=dark]');
+  const sizes = [];
+  for (const [width,height,minWidth,minHeight] of [[1280,800,850,670],[840,570,780,440]]) {
+    await page.setViewportSize({width,height});
+    await page.waitForSelector('#task',{state:width > 999 ? 'visible' : 'hidden'});
+    const regular = await coding.boundingBox();
+    assert.ok(regular.width >= minWidth && regular.height >= minHeight);
+    await page.focus('.cm-content');
+    await press('F6');
+    const focus = await coding.boundingBox();
+    assert.ok(focus.width >= width-1 && focus.height >= minHeight);
+    assert.equal(await page.isVisible('#task'),false);
+    await press('F6');
+    sizes.push({width,height,regular,focus});
+  }
+  console.log('Editor viewport:',JSON.stringify(sizes));
+  await page.setViewportSize({width:1280,height:800});
+  await col.waitFor({state:"visible"});
+  await col.focus();
+  await press('ArrowRight');
+  assert.equal(await col.getAttribute('aria-valuenow'),'32');
+  await press('Home');
+  assert.equal(await col.getAttribute('aria-valuenow'),'24');
+  await press('End');
+  assert.equal(await col.getAttribute('aria-valuenow'),'50');
+  const r = await col.boundingBox();
+  const region = await page.locator('.workbench').boundingBox();
+  await page.mouse.move(r.x+0.5,r.y+40);
+  await page.mouse.down();
+  await page.mouse.move(region.x+0.3*region.width,r.y+40,{steps:4});
+  await page.mouse.up();
+  assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('fixture.prefs')).statementWidth),30);
+  assert.equal(await col.getAttribute('aria-valuenow'),'30');
+  await col.focus();
+  await press('Enter');
+  assert.equal(await page.isVisible('#task'),false);
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'statementToggle');
+  await press('Enter');
+  assert.equal(await page.isVisible('#task'),true);
+  await click('#tests');
+  await page.focus('.splitter[aria-orientation=horizontal]');
+  await press('ArrowUp');
+  assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('fixture.prefs')).testHeight),38);
+  await press('Enter');
+  assert.equal(await page.isVisible('#testOutput'),false);
+  await click('#settings');
+  await click('#tourStart');
+  for (let i=0;i<8;i++) {
+    const target = await page.locator('#highlight').boundingBox();
+    assert.ok(target.width>10 && target.height>10,'Invisible step in editor tour: '+i);
+    await click('#forward');
+  }
+  await page.waitForSelector('#prefs[open]');
+  await click('[data-theme=night]');
+  await page.waitForSelector('html[data-theme=night]');
+  await click('#reset');
+  await press('Escape');
+  await page.focus('.cm-content');
+  await press('Control+Shift+p');
+  await page.fill('#action','Review submission');
+  assert.equal(await page.locator('#choices button').count(),1);
+  await click('#palette header button');
+  await page.setViewportSize({width:1260,height:804});
+  await snapshot('editor');
+}
+
 async function test() {
   const opts = {headless:true};
   if (process.env.SPARTICUZ) {
@@ -106,6 +185,7 @@ async function test() {
   const browser = await chromium.launch(opts);
   try {
     const page = await browser.newPage({viewport:{width:1260,height:804}});
+    await page.emulateMedia({colorScheme:'dark'});
     page.setDefaultTimeout(9000);
     const errors = [];
     const loaded = new Set();
@@ -231,7 +311,7 @@ async function test() {
     await page.waitForSelector('.cm-content[contenteditable=true]');
     assert.equal(await page.isVisible('#open'),false);
     assert.equal(await page.evaluate(() => calls.some(c => c[0] === 'open')),false);
-    await snapshot('editor');
+    await workbench(page,click,snapshot);
     await click('.ve-review');
     await page.waitForSelector('.ve-dialog[open]');
     assert.equal(await page.isChecked('.ve-session input'),false);
@@ -248,8 +328,47 @@ async function test() {
     await click('[data-view=library]');
     await page.locator('.problem').nth(1).click();
     assert.equal(await page.textContent('#detail h2'),'Pair Sum');
-    await click('#run');
+    assert.equal(await page.isVisible('#catalog'),false);
+    assert.match(await page.textContent('.ve-status'),/Unsaved/);
+    await page.focus('.cm-content');
+    // Keep the actual view, editable draft and insertion point through both
+    // the side-by-side toggle and the narrow reader modal.
+    const original = await page.locator('.cm-content').elementHandle();
+    await page.keyboard.press('Control+Home');
+    await page.keyboard.press('End');
+    const before = await page.textContent('.cm-content');
+    const caret = await page.textContent('.ve-caret');
+    for (const width of [1280,840]) {
+      await page.setViewportSize({width,height:width === 840 ? 570 : 800});
+      await page.waitForSelector('#task',{state:width === 840 ? 'hidden' : 'visible'});
+      await page.keyboard.press('F4');
+      if (width === 840) {
+        await page.waitForSelector('.statementSheet[open] #task');
+        await snapshot('compact-statement');
+        await page.keyboard.press('Escape');
+        await page.waitForSelector('.statementSheet',{state:'hidden'});
+        await page.waitForSelector('.cm-content:focus');
+      } else {
+        assert.equal(await page.isVisible('#task'),false);
+        await page.keyboard.press('F4');
+        assert.equal(await page.isVisible('#task'),true);
+      }
+      await page.keyboard.press('F6');
+      await page.keyboard.press('F6');
+      assert.equal(await original.evaluate(el=>el === document.querySelector('.cm-content')),true);
+      assert.equal(await page.textContent('.ve-caret'),caret);
+      assert.equal(await page.textContent('.cm-content'),before);
+      assert.equal(await page.textContent('.ve-status'),'Unsaved');
+    }
+    await page.setViewportSize({width:1260,height:804});
+    await page.keyboard.press('Control+Enter');
     await page.waitForSelector('.tests');
+    assert.equal(await page.textContent('.cm-content'),before);
+    assert.equal(await page.isVisible('.cm-content'),true);
+    await click('#tests');
+    assert.equal(await page.isVisible('#testOutput'),false);
+    assert.match(await page.textContent('#tests'),/WA/);
+    await click('#tests');
     assert.equal(await page.evaluate(() => calls.some(c => c[0] === 'save' && c[1][2].includes('// draft'))),true);
     await click('#settings');
     await page.selectOption('#after','open');
@@ -266,7 +385,11 @@ async function test() {
     assert.equal(await page.locator('.tests img').count(),0);
     await page.evaluate(() => window.block = true);
     await click('#run');
+    await click('#tests');
     await click('#cancel');
+    await page.waitForSelector('.report.bad',{state:'attached'});
+    assert.equal(await page.isVisible('#testOutput'),false);
+    await click('#tests');
     await page.waitForSelector('.report.bad');
     assert.equal(await page.textContent('.report.bad'),'Run cancelled.');
     await click('.taskBar button.link');

@@ -45,7 +45,7 @@ function testReport(data) {
       if (!d.open || d.children.length > 1) return;
       if (t.detail) d.append(el('p','',t.detail));
       if (t.hint) d.append(el('p','good',t.hint));
-      d.append(block('Input',t.input),group('pair',block('Expected',t.expected),block('Actual',t.actual)));
+      d.append(group('comparison',block('Input',t.input),group('pair',block('Expected',t.expected),block('Actual',t.actual))));
       if (t.stderr) d.append(block('Standard error',t.stderr));
     };
     if (t.verdict !== 'AC' && !expanded) d.open = expanded = true;
@@ -190,13 +190,17 @@ export async function read(target) {
   actionBar();
   $('welcome').hidden = true;
   $('detail').hidden = false;
+  $('crumb').title = '';
   $('crumb').textContent = 'Opening problem…';
   $('detail').replaceChildren(el('p','quiet','Loading statement…'));
   try {
     const p = await request('problem',[target]);
     if (ticket !== sequence) return;
-    if (lastRun?.p.id === p.id && lastRun.running && lastRun.builtIn) lastRun.tab = 'editor';
-    activate(lastRun?.p.id === p.id && lastRun.running ? lastRun : {p,lang:$('language').value,tab:'statement'});
+    if (lastRun?.p.id === p.id && lastRun.running) {
+      if (lastRun.builtIn) lastRun.tab = 'editor';
+      activate(lastRun);
+      lastRun.bench?.updateTests(true);
+    } else activate({p,lang:$('language').value,tab:'statement'});
   } catch (err) {
     if (ticket !== sequence) return;
     $('crumb').textContent = 'Problem unavailable';
@@ -275,7 +279,9 @@ export function workspaceChanged() {
 export function setLanguages(languages, lang) {
   if (!languages?.length) return;
   const value = page?.lang || lang || languages[0];
-  $('language').replaceChildren(...languages.map(l => new Option(l,l)));
+  const names = new Map([['cpp','C++'],['c','C'],['python','Python'],['go','Go'],['java','Java'],
+    ['rust','Rust'],['kotlin','Kotlin'],['javascript','JavaScript'],['typescript','TypeScript']]);
+  $('language').replaceChildren(...languages.map(l => new Option(names.get(l) || l,l)));
   $('language').value = value;
   if (page) page.lang = value;
 }

@@ -63,8 +63,12 @@ body.coding:not(.focus) { --rail:54px; grid-template-columns:var(--rail) minmax(
   background:var(--bg); border-right:1px solid var(--line); box-shadow:inset 0 2px var(--accent) }
 .workbench .ve-name .icon,.ve-save:enabled { color:var(--accent) }
 .ve-name.modified::after { content:''; display:block; height:7px; width:7px; background:var(--warm); border-radius:50% }
-.workbench .ve-toolbar .ve-review { color:var(--text); background:var(--lift); border:1px solid var(--line); margin-left:4px }
-.workbench .ve-toolbar .ve-review:hover { border-color:var(--outline) }
+.workbench .ve-toolbar button:not(.ve-name) { padding:6px; color:var(--quiet) }
+.workbench .ve-toolbar button:disabled { opacity:.55 }
+.workbench .ve-toolbar .ve-save:enabled { color:var(--accent) }
+.workbench .editorTab:has(.ve-warning:not(:empty)) .ve-reload { color:var(--warm); background:var(--lift) }
+.coding #reviewSolution { background:var(--lift); color:var(--text); border:1px solid var(--line) }
+.coding #reviewSolution:hover { border-color:var(--outline); color:var(--accent) }
 .workbench .ve-pane { flex:1; min-height:0; border:0; border-radius:0 }
 .workbench .ve-pane .cm-editor { height:100%; font-size:.96rem }
 .workbench .ve-pane .cm-scroller { line-height:1.54 }
@@ -88,20 +92,49 @@ body.coding:not(.focus) { --rail:54px; grid-template-columns:var(--rail) minmax(
 .results .case p { padding:4px 12px; font-size:.82rem }
 .results .block { padding:5px 10px }
 .results .block pre { font-size:.85rem; margin:0 }
-.results .case .block+.pair { min-width:0 }
+@container (min-width:660px) {
+  .results .comparison { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr) }
+  .results .comparison .pair { border-left:1px solid var(--line) }
+}
 @media(max-width:1040px) {
   .coding .toolbar { gap:1px; padding-inline:6px }
   .coding #operations { gap:5px; padding-left:6px; margin-left:4px }
   .coding #crumb { margin-left:5px }
   .coding .toolbar button { padding-inline:6px }
   .coding #language { max-width:108px }
-  .workbench .ve-toolbar .ve-review .icon,.workbench .ve-toolbar .ve-save .icon { display:none }
 }
 @container (max-width:600px) {
-  .workbench .ve-toolbar .ve-save,.workbench .ve-toolbar .ve-review { font-size:0; gap:0 }
-  .workbench .ve-toolbar .ve-save .icon,.workbench .ve-toolbar .ve-review .icon { display:block }
   .metadata { gap:8px }
   .metadata .ve-eol { display:none }
 }
 .solution { container-type:inline-size }
 
+/* Native selectors retain OS keyboards, type-ahead and menu accessibility. */
+select,.coding #operations select,.workbench .ve-toolbar select {
+  appearance:none; -webkit-appearance:none;
+  background-image:linear-gradient(45deg,transparent 48%,var(--quiet) 48% 68%,transparent 68%),
+    linear-gradient(-45deg,transparent 48%,var(--quiet) 48% 68%,transparent 68%);
+  background-size:5px 6px; background-repeat:no-repeat;
+  background-position:right 14px center,right 10px center; padding-right:28px;
+}
+select:hover { border-color:var(--quiet) }
+.coding #statementToggle[aria-expanded=true] { font-size:0; gap:0 }
+.coding #statementToggle[aria-expanded=true] .icon { width:17px; height:17px }
+.coding #panel[aria-pressed=true] { background:var(--tint); color:var(--accent) }
+@media (forced-colors:none) {
+  .toggle input,.ve-session input {
+    -webkit-appearance:none; appearance:none; position:relative; width:30px; height:17px; flex:none;
+    border:1px solid var(--outline); background:var(--panel); border-radius:12px; cursor:pointer
+  }
+  .toggle input::after,.ve-session input::after {
+    content:''; display:block; width:11px; height:11px; border-radius:50%; margin:2px; background:var(--quiet)
+  }
+  .toggle input:checked,.ve-session input:checked { border-color:var(--accent); background:var(--accent) }
+  .toggle input:checked::after,.ve-session input:checked::after { background:var(--on); transform:translateX(13px) }
+}
+.statementSheet { width:min(680px,90vw); padding:0; overflow:hidden }
+.statementSheet .task { max-height:84vh; padding-bottom:12px }
+.statementSheet .taskBar { height:44px }
+.statementSheet #taskDismiss { padding:6px; margin-left:8px }
+/* Reload remains available in Commands. Surface it beside file errors. */
+.workbench .editorTab:not(:has(.ve-warning:not(:empty))) .ve-reload { display:none }

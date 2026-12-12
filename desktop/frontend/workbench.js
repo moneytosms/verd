@@ -50,6 +50,7 @@ function splitter(pane, label, key, min, max, collapse) {
 
 export function workbench(state,{heading,story,queue,request,report}) {
   const {p,path,lang,line} = state;
+  const source = $('crumb').textContent;
   const body = document.body;
   const narrow = matchMedia('(max-width:999px)');
   const toggle = $('statementToggle');
@@ -57,9 +58,15 @@ export function workbench(state,{heading,story,queue,request,report}) {
   task.id = 'task';
   task.tabIndex = 0;
   task.setAttribute('aria-label','Problem statement');
+  const sheet = el('dialog','statementSheet');
+  sheet.setAttribute('aria-label','Problem statement');
+  const dismiss = button('',()=>sheet.close(),'','close');
+  dismiss.id = 'taskDismiss';
+  dismiss.title = 'Back to code (Esc)';
+  dismiss.setAttribute('aria-label',dismiss.title);
   const title = group('taskHeading');
   const redo = button('Queue redo',queue,'link','redo');
-  const label = group('taskBar',icon('file'),'Statement',group('spacer'),redo);
+  const label = group('taskBar',icon('file'),'Statement',group('spacer'),redo,dismiss);
   task.append(label,title,story(p));
   const node = group('editorTab');
   const metadata = group('metadata');
@@ -84,20 +91,48 @@ export function workbench(state,{heading,story,queue,request,report}) {
     toggle.focus();
   });
   const solution = group('solution',node,row.bar,dock,results);
-  const content = group('workbench',task,col.bar,solution);
+  const content = group('workbench',task,col.bar,solution,sheet);
   content.id = 'content';
   $('detail').replaceChildren(content);
   $('toolbar').append($('operations'));
   body.classList.add('coding');
   toggle.hidden = false;
   function layout() {
-    task.hidden = col.bar.hidden = body.classList.contains('focus') ||
-      (prefs.statementView === 'auto' ? narrow.matches : prefs.statementView === 'hidden');
+    // A compact viewport presents the same reader in a modal, never a thin
+    // second column. Only the reader moves; CodeMirror stays mounted.
+    if (narrow.matches && task.parentElement !== sheet) sheet.append(task);
+    if (!narrow.matches && task.parentElement === sheet) {
+      sheet.close();
+      content.prepend(task);
+    }
+    dismiss.hidden = !narrow.matches;
+    task.hidden = narrow.matches ? !sheet.open : body.classList.contains('focus') || prefs.statementView === 'hidden';
+    col.bar.hidden = narrow.matches || task.hidden;
     toggle.setAttribute('aria-expanded',String(!task.hidden));
+    toggle.title = task.hidden ? 'Show statement (F4)' : 'Hide statement (F4)';
+    toggle.setAttribute('aria-label',toggle.title);
+    $('crumb').textContent = source + (task.hidden && p.name ? '  /  ' + p.name : '');
     row.refresh();
     col.refresh();
   }
+  sheet.onclose = () => {
+    layout();
+    state.editor?.focus();
+  };
+  sheet.onkeydown = e => {
+    if (e.key === 'F4' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.repeat) {
+      e.preventDefault();
+      sheet.close();
+    }
+  };
   toggle.onclick = () => {
+    if (narrow.matches) {
+      task.hidden = false;
+      sheet.showModal();
+      layout();
+      task.focus({preventScroll:true});
+      return;
+    }
     body.classList.remove('focus');
     pressed($('panel'),false);
     prefs.statementView = task.hidden ? 'visible' : 'hidden';
@@ -134,12 +169,14 @@ export function workbench(state,{heading,story,queue,request,report}) {
   updateTests(false);
   refresh();
   state.editor = mountEditor(node,{path,id:p.id,url:p.url,lang,line,metadata,copyPath:()=>copy(path),
-    vim:prefs.vim,intelligence:prefs.intelligence,request});
+    actions:$('operations'),autofocus:true,run:()=>$('run').click(),vim:prefs.vim,intelligence:prefs.intelligence,request});
   return {
     refresh,updateTests,
     dispose() {
       narrow.removeEventListener('change',layout);
       $('panel').removeEventListener('click',focusMode);
+      sheet.onclose = null;
+      sheet.close();
       toggle.hidden = true;
       toggle.onclick = null;
       $('dock').append($('operations'));
@@ -147,4 +184,3 @@ export function workbench(state,{heading,story,queue,request,report}) {
     }
   };
 }
-

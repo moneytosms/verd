@@ -4,7 +4,8 @@ import {focusSearch} from './catalog.js';
 const actions = [
   ['Find a problem','search','/'], ['Focus mode','panel','Z'], ['Save or remove problem','bookmark','B'],
   ['Start solving','prepare','E'], ['Edit solution','editor','E'], ['Open externally','open','E'], ['Run tests','run','T'],
-  ['Toggle statement','statementToggle'], ['Local tests','tests'],
+  ['Save solution','saveSolution','Ctrl / Cmd S'], ['Reload from disk','reloadSolution'],
+  ['Review submission','reviewSolution'], ['Toggle statement','statementToggle','F4'], ['Local tests','tests'],
   ['Cancel run','cancel'], ['Offline lesson','start'], ['Practice history','practice'],
   ['Progress and exports','stats'], ['Workspace setup','setup','?'], ['Settings','settings','Ctrl / Cmd ,']
 ];
@@ -72,14 +73,21 @@ export function shortcuts() {
       (index < 0 ? $('action') : rows[index])?.focus();
     }
   };
+  // Leave editor and Vim bindings alone, except this explicit palette shortcut.
+  document.addEventListener('keydown',e=>{
+    if (e.isComposing || e.altKey || e.repeat || document.querySelector('dialog[open]')) return;
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'p') {
+      e.preventDefault();
+      e.stopPropagation();
+      $('commands').click();
+    }
+  },true);
   document.addEventListener('keydown', e => {
     if (e.isComposing || e.altKey || document.querySelector('dialog[open]')) return;
     const key = e.key.toLowerCase();
-    if (key === 'f6' && !e.repeat) { e.preventDefault(); $('panel').click(); return; }
-    if (key === 'enter' && (e.ctrlKey || e.metaKey) && e.target.closest('.cm-content')) {
-      e.preventDefault();
-      if (!e.repeat) invoke('run');
-      return;
+    if (!e.metaKey && !e.ctrlKey && !e.repeat) {
+      if (key === 'f6') { e.preventDefault(); $('panel').click(); return; }
+      if (key === 'f4' && !$('statementToggle').hidden) { e.preventDefault(); $('statementToggle').click(); return; }
     }
     if (e.target.closest('input, select, textarea, [contenteditable]')) return;
     if (vim(e)) { e.preventDefault(); return; }

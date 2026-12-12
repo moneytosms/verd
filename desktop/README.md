@@ -30,7 +30,17 @@ Choose **Take a tour** on the starting screen or **Settings → Start tour** any
 2. Try the offline lesson using Python 3, C or C++. Select **Start solving** to open the built-in editor. Press Ctrl/Cmd + S to save, then run local tests. Desktop refuses a stale save if the file changed in another editor. To use your OS handler instead, choose **Settings → Editor → External (OS)**, or copy the path to Neovim. The starter intentionally fails two examples. Rerun after correcting it. Local test verdicts are not online submissions.
 3. Refresh the archive explicitly for online problems. Normal list and filter requests read the local catalog. Paste an official problem URL into search and press Enter to retain a contest or Gym route. Site permissions and network availability still apply.
 
-Use Ctrl/Cmd + K for the command palette. In Settings, choose the reader typeface and size, a theme, matte/frosted/high-contrast surfaces, and optional Vim navigation. The editor loads its pinned local modules on demand. For source rebuilds, see [the editor guide](editor/README.md).
+### Working in the editor
+
+The catalog folds away when the built-in editor opens. Choose Problems, Saved or Recent on the rail to browse without replacing your code. An unsaved draft blocks switching files.
+
+- **F4** toggles the statement beside your solution. Below 1,000 px it opens a reader over the editor; press Esc to return to your cursor.
+- **F6** focuses the code. Run tests with **Ctrl/Cmd + Enter**. Expand or fold **Local tests** without leaving the editor.
+- Drag a divider or focus it and use arrows, Home or End. Enter collapses that pane. Sizes are remembered. Settings → Restore defaults resets them.
+- **Ctrl/Cmd + S** saves. A dot on the file tab marks unsaved changes. Use **Ctrl/Cmd + Shift + P** for editor commands, including **Reload from disk**. The reload icon appears when a file error needs attention.
+- For online problems the paper-plane icon beside Run opens **Review submission**. Nothing is submitted automatically.
+
+The default theme follows your system. Choose Dark, Light, Mint or Dusk to override it. Use Ctrl/Cmd + K outside the editor for the command palette. In Settings, choose the reader typeface and size, a theme, matte/frosted/high-contrast surfaces, and optional Vim navigation. The editor loads its pinned local modules on demand. For source rebuilds, see [the editor guide](editor/README.md).
 
 The app reads Verd's usual XDG config and data directories. It never executes a solution from a browser click. Only run code you trust: the CLI's local compiler, toolchain and programs run with your permissions, not in an isolation sandbox. The host rejects arbitrary commands and file actions outside the active workspace. Run cancellation asks the CLI to stop child processes and bounds the wait. The JSON response limit is 8 MiB.
 
@@ -39,7 +49,7 @@ The app reads Verd's usual XDG config and data directories. It never executes a 
 Desktop, TUI and CLI use the same `$XDG_CONFIG_HOME/verd/` directory, defaulting to `~/.config/verd/` on both Linux and macOS. If you override XDG paths in a shell, make sure a GUI launch inherits the same environment. Otherwise launch the desktop executable from that shell.
 
 - `config.toml` is the existing shared configuration. Workspace, language profiles and the browser port belong here.
-- `desktop.json` holds only desktop appearance, editor mode, optional code intelligence, spoiler visibility, Vim navigation and reduced-motion settings. Desktop saves this file atomically with mode `0600`. The first launch after upgrading imports known fields from the legacy WebView `verd.prefs` key when no native preferences file exists. A damaged or unsafe file is not overwritten: inspect it and check its permissions before restarting.
+- `desktop.json` holds only desktop appearance, splitter positions, statement visibility, editor mode, optional code intelligence, spoiler visibility, Vim navigation and reduced-motion settings. Desktop saves this file atomically with mode `0600`. The first launch after upgrading imports known fields from the legacy WebView `verd.prefs` key when no native preferences file exists. A damaged or unsafe file is not overwritten: inspect it and check its permissions before restarting.
 - Saved and recently viewed problems are WebView history, not configuration. Source code, credentials and pairing keys are never stored in `desktop.json`. Code intelligence starts off and requires explicit opt-in, even after migration.
 
 ## Review before submitting

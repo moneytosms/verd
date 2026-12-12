@@ -104,15 +104,21 @@ export function mountEditor(node, options) {
   }
   element(top,'div','spacer');
   const reload = button(top,'ve-reload','',()=>changed?confirmReload(node,load):load());
+  reload.id = 'reloadSolution';
   reload.title = 'Reload from disk';
   reload.setAttribute('aria-label',reload.title);
   reload.append(icon('refresh'));
-  const write = button(top,'ve-save','Save',save);
+  const write = button(top,'ve-save','',save);
+  write.id = 'saveSolution';
+  write.setAttribute('aria-label','Save solution');
   write.prepend(icon('disk'));
   write.title = 'Save (Ctrl / Cmd + S)';
-  const submit = button(top,'secondary ve-review','Review submission',openReview);
+  const submit = button(options.actions || top,'ve-review','',openReview);
+  submit.id = 'reviewSolution';
+  submit.setAttribute('aria-label','Review submission');
   submit.hidden = !url;
-  submit.prepend(icon('external'));
+  submit.prepend(icon('submit'));
+  submit.title = 'Review submission';
   const warning = element(node,'p','ve-warning');
   warning.setAttribute('role','alert');
   const tools = element(top,'select','ve-intelligence');
@@ -202,6 +208,7 @@ export function mountEditor(node, options) {
       eol = file.source.includes('\r\n') ? '\r\n' : '\n';
       ending.textContent = eol.length === 2 ? 'CRLF' : 'LF';
       mark(false);
+      if (!before && options.autofocus && document.activeElement === document.body) editor.focus();
       if (vim) await editor.vim(true);
       await configure();
     });
@@ -232,7 +239,14 @@ export function mountEditor(node, options) {
     });
   }
   function shortcut(e) {
-    if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase()==='s') {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey || e.isComposing || node.querySelector('dialog[open]')) return;
+    if (e.key === 'Enter' && options.run && e.target.closest('.cm-content')) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!e.repeat) options.run();
+      return;
+    }
+    if (e.key.toLowerCase()==='s') {
       e.preventDefault();
       e.stopPropagation();
       save();
@@ -255,6 +269,7 @@ export function mountEditor(node, options) {
     dispose() {
       disposed = true;
       editor?.destroy();
+      submit.remove();
       node.removeEventListener('keydown',shortcut,true);
       node.replaceChildren();
     }

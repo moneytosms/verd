@@ -18,7 +18,7 @@ const languages = {c,cpp,cc:cpp,cxx:cpp,py:python,java,cs:csharp,kt:kotlin,rs:ru
 const colors = HighlightStyle.define([
   {tag:[t.keyword,t.modifier,t.controlKeyword], color:'var(--blue)'},
   {tag:[t.string,t.character,t.regexp,t.number,t.bool], color:'var(--warm)'},
-  {tag:[t.function(t.variableName),t.typeName,t.className,t.meta], color:'var(--accent)'},
+  {tag:[t.function(t.variableName),t.typeName,t.className,t.meta], color:'var(--type,var(--accent))'},
   {tag:t.comment, color:'var(--quiet)',fontStyle:'italic'}
 ]);
 

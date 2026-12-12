@@ -63,6 +63,7 @@ export function block(label, text = '') {
 }
 
 const paths = {
+  submit:'M3 10L21 3l-7 18-3-8zM11 13L21 3',
   expand:'M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5',
   code:'M7 7l-5 5 5 5m10-10 5 5-5 5m-3-14-4 18',
   disk:'M4 3h13l4 4v14H3V3h1m3 0v7h9V3M7 21v-7h10v7',
@@ -116,14 +117,14 @@ export function decorate() {
 }
 
 const defaults = {
-  theme:'night', surface:'matte', font:'sans', size:'16', density:'regular',
+  theme:'system', surface:'matte', font:'sans', size:'16', density:'regular',
   spoilers:false, vim:false, reduce:false, after:'stay', intelligence:'off',
   statementView:'auto', statementWidth:30, testHeight:36
 };
 export const prefs = {...defaults};
 const options = {
   statementView:['auto','visible','hidden'],
-  theme:['night','day','dusk','system'], surface:['matte','glass','solid'], font:['sans','serif','mono'],
+  theme:['night','dark','day','dusk','system'], surface:['matte','glass','solid'], font:['sans','serif','mono'],
   size:['14','16','18','20'], density:['regular','compact'], after:['stay','open'], intelligence:['off','manual','auto']
 };
 function knownSettings(values) {
@@ -174,7 +175,7 @@ export async function restorePreferences() {
 }
 const light = matchMedia('(prefers-color-scheme: light)');
 function apply() {
-  root.dataset.theme = prefs.theme === 'system' ? (light.matches ? 'day' : 'night') : prefs.theme;
+  root.dataset.theme = prefs.theme === 'system' ? (light.matches ? 'day' : 'dark') : prefs.theme;
   for (const key of ['surface','font','density','reduce']) root.dataset[key] = prefs[key];
   root.style.fontSize = prefs.size + 'px';
   for (const key of ['font','size','density','after','intelligence']) $(key).value = prefs[key];

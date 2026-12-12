@@ -71,8 +71,8 @@
   </aside>
   <main>
     <header id="toolbar" class="row toolbar">
-      <button data-icon="expand" id="panel" aria-label="Focus mode" aria-pressed="false" title="Toggle focus mode (Z)"></button>
-      <button id="statementToggle" aria-controls="task" title="Toggle statement" data-icon="panel" hidden>Statement</button>
+      <button data-icon="expand" id="panel" aria-label="Focus mode" aria-pressed="false" title="Toggle focus mode (F6)"></button>
+      <button id="statementToggle" aria-keyshortcuts="F4" aria-controls="task" title="Toggle statement" data-icon="panel" hidden>Statement</button>
       <span id="crumb">Workspace</span>
       <div class="spacer"></div>
       <button data-icon="commands" id="commands" aria-label="Commands" title="Commands (Ctrl/Cmd + K)"></button>
@@ -114,7 +114,7 @@
         <select aria-label="Solution language" id="language"></select>
         <button id="prepare" class="secondary" data-icon="file">Start solving</button>
         <button id="open" class="secondary" data-icon="external" hidden>Open externally</button>
-        <button id="run" class="primary" data-icon="play" title="Run local tests (T)" disabled>Run tests</button>
+        <button id="run" class="primary" data-icon="play" title="Run local tests (Ctrl / Cmd + Enter)" disabled>Run tests</button>
         <button id="cancel" class="danger" data-icon="stop" hidden>Cancel</button>
       </div>
     </footer>
@@ -123,10 +123,11 @@
     <header class="row"><h2 id="prefTitle">Settings</h2><button data-icon="close" aria-label="Close settings"></button></header>
     <fieldset><legend>Theme</legend>
       <div class="swatches">
-        <button data-theme="night"><i></i>Night</button>
-        <button data-theme="day"><i></i>Paper</button>
-        <button data-theme="dusk"><i></i>Dusk</button>
         <button data-theme="system"><i></i>System</button>
+        <button data-theme="dark"><i></i>Dark</button>
+        <button data-theme="day"><i></i>Light</button>
+        <button data-theme="night"><i></i>Mint</button>
+        <button data-theme="dusk"><i></i>Dusk</button>
       </div>
     </fieldset>
     <fieldset><legend>Surface</legend>
@@ -175,9 +176,9 @@
     <details>
       <summary>Keyboard shortcuts</summary>
       <p><kbd>/</kbd> Search · <kbd>↑</kbd> <kbd>↓</kbd> Navigate list · <kbd>Enter</kbd> Read</p>
-      <p><kbd>Ctrl / Cmd + Enter</kbd> Run from editor · <kbd>F6</kbd> Focus mode</p>
+      <p><kbd>Ctrl / Cmd + Enter</kbd> Run from editor · <kbd>F4</kbd> Statement · <kbd>F6</kbd> Focus mode</p>
       <p><kbd>Z</kbd> Focus · <kbd>B</kbd> Save · <kbd>E</kbd> Edit solution · <kbd>T</kbd> Test · <kbd>?</kbd> Setup</p>
-      <p><kbd>Ctrl / Cmd + K</kbd> Commands · <kbd>Ctrl / Cmd + ,</kbd> Settings</p>
+      <p><kbd>Ctrl / Cmd + K</kbd> Commands · <kbd>Ctrl / Cmd + Shift + P</kbd> Commands in editor · <kbd>Ctrl / Cmd + ,</kbd> Settings</p>
     </details>
   </dialog>
   <dialog id="review" aria-labelledby="reviewTitle">
