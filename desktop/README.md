@@ -1,0 +1,57 @@
+# Verd Desktop
+
+A Wails v2 window on the same Verd workspace as the terminal and Neovim. It does not install another judge or need a local HTTP daemon for the UI. The front end is embedded, with no Node build step. Browser pairing is optional.
+
+## Build on your own machine
+
+Use the Go toolchain in [go.mod](../go.mod) on the target OS and architecture, with cgo enabled for the desktop host. The desktop module pins Wails separately from the terminal. Neither the Wails CLI nor a global installation of Verd is required.
+
+- **macOS**: install Xcode Command Line Tools (`xcode-select --install`). WebKit is provided by macOS.
+- **Ubuntu 24.04 / Debian 13**: `sudo apt install build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev xdg-utils`.
+- **Arch Linux**: `sudo pacman -S --needed base-devel pkgconf gtk3 webkit2gtk-4.1 xdg-utils`.
+
+From the repository root:
+
+```sh
+./desktop/build.sh
+# Linux
+./dist/verd-linux/verd-desktop
+# macOS
+open dist/Verd.app
+```
+
+Keep the whole Linux directory or macOS bundle together. Both contain `verd` and `verd-desktop`. The latter checks its sibling's SHA-256 at startup. This detects a mismatched pair, not a malicious replacement of both binaries. Rebuild both after changing either module. These are local, unsigned development builds, not a notarized or store release. On Linux the target system must have GTK 3, WebKitGTK 4.1 and a graphical session. Install the compiler or interpreter for the languages you plan to run. If Finder's PATH misses a tool, start `./dist/Verd.app/Contents/MacOS/verd-desktop` from your configured terminal and check **Setup**.
+
+## Your first solve
+
+1. Choose **Setup**, check your tools and confirm the workspace. The folder picker edits the same `workspace` option as `verd config set workspace`. Use an absolute, private folder that you trust. Changing it does not move files. Restart an existing terminal session to pick up the new setting.
+2. Try the offline lesson using Python 3, C or C++. Prepare the solution. Open it with the system handler (text editor on macOS), or copy the path to Neovim. Save before running tests. The starter intentionally fails two examples. Rerun after correcting it. Local test verdicts are not online submissions.
+3. Refresh the archive explicitly for online problems. Normal list and filter requests read the local catalog. Paste an official problem URL into search and press Enter to retain a contest or Gym route. Site permissions and network availability still apply.
+
+The app reads Verd's usual XDG config and data directories. It never executes a solution from a browser click. Only run code you trust: the CLI's local compiler, toolchain and programs run with your permissions, not in an isolation sandbox. The host rejects arbitrary commands and file actions outside the active workspace. Run cancellation asks the CLI to stop child processes and bounds the wait. The JSON response limit is 8 MiB.
+
+## Solve from a browser
+
+See [the companion](../extension/README.md). In Desktop's setup panel enable integration, then explicitly generate a key. If previously disabled this saves `extension_port = 27184` in the shared config. Enter the **base port** (normally 27184) and **desktop key** in the extension. Desktop binds loopback on the adjacent port (27185 normally, 65534 for base 65535). Its key is independent of the terminal's. Generating a new key revokes the old pairing. Keep keys private.
+
+A signed request queues one preview for a running desktop, not a test, editor launch or submission. Close dialogs to view the incoming problem. If the listener is busy or unavailable, use the normal URL flow instead. Set `extension_port` to 0 in Verd's config and restart both clients to disable the listeners. No listener starts for an unconfigured installation.
+
+## Verify and profile
+
+Run the native package check without a display. It checks the bundled CLI hash and one real list request, not rendering, input latency or user interaction.
+
+```sh
+bin="$PWD/dist/verd-linux" # macOS: bin="$PWD/dist/Verd.app/Contents/MacOS"
+"$bin/verd-desktop" --check
+cd desktop
+export VERD_TEST_CLI="$bin/verd"
+go vet ./...
+go test -race ./...
+go test -run '^$' -bench . -benchmem -count 5
+```
+
+The real CLI test uses a temporary workspace and Python 3, exercises the offline lesson from wrong answer to accepted, and never touches your solution folder. Without `VERD_TEST_CLI` the integration test and CLI transport benchmark skip. The list benchmark uses a warm **empty** local database and includes launching a fresh CLI per operation. The handoff benchmark is entirely in-process. Neither number is a frame-time measurement.
+
+On Linux, with Xvfb, xauth and dbus-run-session installed, run `./desktop/webview-smoke.sh` from the repository root after building. This uses a disposable copy with an appended probe, the real Wails runtime and the normal content security policy. It clicks the lesson button and asserts three cases render before preparing a temporary solution. It does not alter the distributed package.
+
+For local development only, a host built directly with `go build -tags desktop,production,webkit2_41` (omit `webkit2_41` on macOS) uses an absolute `VERD_CLI` override or `verd` on PATH instead of a pinned sibling. Use a CLI from the same checkout.
