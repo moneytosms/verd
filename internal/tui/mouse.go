@@ -46,6 +46,9 @@ func (m Model) onClick(x, y int) (tea.Model, tea.Cmd) {
 		}
 		return m.clickInModal(x-mx, y-my)
 	}
+	if m.awaitingLive() {
+		return m, nil
+	}
 	if y == 0 && m.hdrOn() {
 		for i, r := range m.tabRanges() {
 			if x >= r[0] && x < r[1] {
@@ -114,9 +117,7 @@ func (m Model) clickContests(y int) (tea.Model, tea.Cmd) {
 	}
 	m.conFind = false // a click leaves the search prompt
 	if lines[r] == m.contestCursor {
-		c := m.contests[m.contestCursor]
-		m.contestOpen, m.cpCursor = &c, 0
-		return m, nil
+		return m.openContest()
 	}
 	m.contestCursor = lines[r]
 	return m, nil

@@ -58,8 +58,8 @@ func (c countReader) Read(p []byte) (int, error) {
 // Standings downloads contest.standings and keeps only the contest, its problems, the row of
 // handle and a few rows for context (the top ones, and the handle's neighbours). Codeforces only
 // serves non-admins the complete standings (no from/count/handles), so this streams the body and
-// drops every other row. With an empty handle it stops after the
-// problems, which come first. A contest that has not started is an APIError.
+// drops every other row. With an empty handle it stops before the rows when
+// the problem list and status are already known. An upcoming contest is an APIError.
 func (c *Client) Standings(ctx context.Context, contest int, handle string) (*Standing, error) {
 	res, err := c.Get(ctx, "/api/contest.standings", url.Values{"contestId": {strconv.Itoa(contest)}})
 	if err != nil {
@@ -86,10 +86,8 @@ func (c *Client) Standings(ctx context.Context, contest int, handle string) (*St
 		case "comment":
 			err = dec.Decode(&comment)
 		case "result":
-			if status != "OK" {
-				return nil, &APIError{comment}
-			}
-			done, rerr := readResult(dec, handle, out)
+			// JSON object order is unspecified. Only stop early after status is known.
+			done, rerr := readResult(dec, handle, out, status == "OK")
 			if rerr != nil {
 				return bad(rerr)
 			}
@@ -110,7 +108,7 @@ func (c *Client) Standings(ctx context.Context, contest int, handle string) (*St
 }
 
 // readResult walks the result object; done means the wanted data was read and the rest can be left.
-func readResult(dec *json.Decoder, handle string, out *Standing) (done bool, err error) {
+func readResult(dec *json.Decoder, handle string, out *Standing, canStop bool) (done bool, err error) {
 	if err := expectDelim(dec, '{'); err != nil {
 		return false, err
 	}
@@ -126,9 +124,21 @@ func readResult(dec *json.Decoder, handle string, out *Standing) (done bool, err
 			err = dec.Decode(&out.Problems)
 		case "rows":
 			if handle == "" {
-				return true, nil
+				if canStop && out.Problems != nil {
+					return true, nil
+				}
+				// Rare rows-first response: stream-discard one row at a time.
+				if err = expectDelim(dec, '['); err == nil {
+					for dec.More() {
+						if err = skip(dec); err != nil {
+							return false, err
+						}
+					}
+					err = expectDelim(dec, ']')
+				}
+			} else {
+				err = readRows(dec, handle, out)
 			}
-			return false, readRows(dec, handle, out)
 		default:
 			err = skip(dec)
 		}
@@ -179,7 +189,7 @@ func readRows(dec *json.Decoder, handle string, out *Standing) error {
 			out.Near, after = append(out.Near, r), after-1
 		}
 	}
-	return nil // the rest of the object is not needed
+	return expectDelim(dec, ']')
 }
 
 func expectDelim(dec *json.Decoder, want json.Delim) error {

@@ -47,5 +47,15 @@ func (p Problem) URL() string {
 	if p.Source() == SourceCSES {
 		return fmt.Sprintf("https://cses.fi/problemset/task/%d", p.ContestID)
 	}
-	return fmt.Sprintf("%s/problemset/problem/%d/%s", BaseURL, p.ContestID, p.Index)
+	return BaseURL + p.statementPath()
+}
+
+func (p Problem) statementPath() string {
+	if p.Gym {
+		return fmt.Sprintf("/gym/%d/problem/%s", p.ContestID, p.Index)
+	}
+	if p.Live {
+		return fmt.Sprintf("/contest/%d/problem/%s", p.ContestID, p.Index)
+	}
+	return fmt.Sprintf("/problemset/problem/%d/%s", p.ContestID, p.Index)
 }

@@ -221,9 +221,9 @@ type Model struct {
 	conChip       string // "" or "all", "upcoming", "past", "running", "started"
 	conSort       string // "" (date order) or "least" (least solved first)
 	contestOpen   *cf.Contest
-	contestBusy   bool   // a contest's Problems are being fetched
-	contestNote   string // result of the last fetch, shown in the contest box
-	snipLang      string // language the Snippets setting edits ("" = default language)
+	fetching      map[int]bool // in-flight problems by contest ID
+	contestNote   string       // result of the last fetch, shown in the contest box
+	snipLang      string       // language the Snippets setting edits ("" = default language)
 	cpCursor      int
 
 	// list filtering
@@ -284,6 +284,7 @@ type Model struct {
 	standBusy   bool
 	standErr    string
 	sessFetchAt time.Time
+	fetchFails  int
 	sortBy      string            // "", "rating", "-rating", "solved", "id"
 	cfgVals     map[string]string // current config values shown in Settings
 	setSel      int
@@ -358,6 +359,15 @@ func (m Model) WithData(d Data) Model {
 	m = m.applySession(d)
 	m.statsSel = min(m.statsSel, max(0, len(d.Stats.Unsolved)-1))
 	m = m.WithContests(d.Contests)
+	if m.contestOpen != nil {
+		for _, c := range m.contests {
+			if c.ID == m.contestOpen.ID {
+				m.contestOpen = &c
+				break
+			}
+		}
+		m.cpCursor = max(0, min(m.cpCursor, len(m.contestProblems(*m.contestOpen))-1))
+	}
 	return m.refilter()
 }
 
@@ -969,13 +979,17 @@ func (m Model) updateSync(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 		}
 		return m, m.reload(), true
 	case contestFetchedMsg:
-		m.contestBusy = false
-		if msg.err != nil {
-			m.contestNote = clean(msg.err.Error())
-			return m, nil, true
+		m = m.onContestFetched(msg)
+		if m.sess != nil && m.sess.ContestID == msg.id && !m.viewing() && len(m.cmProblems()) > 0 {
+			m, cmd := m.cmEnsure()
+			return m, cmd, true
 		}
-		m.contestNote = ""
-		return m, m.reload(), true
+		return m, nil, true
+	case contestBrowserErr:
+		if m.contestOpen != nil && m.contestOpen.ID == msg.id || m.sess != nil && m.sess.ContestID == msg.id {
+			m.contestNote = msg.url
+		}
+		return m, nil, true
 	}
 	return m, nil, false
 }
@@ -1358,6 +1372,7 @@ func (m Model) updateList(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 
 func (m Model) openProblem(p cf.Problem) (tea.Model, tea.Cmd) {
 	m = m.closeProblem()
+	p = m.routedProblem(p)
 	m.open, m.openTab, m.detail, m.body, m.errMsg, m.scroll, m.loading = &p, m.tab, nil, nil, "", 0, true
 	cmds := []tea.Cmd{m.load(p, false)}
 	if m.deps.Watch != nil {
@@ -1880,6 +1895,8 @@ func (m Model) screen() string {
 // tabView writes the current screen's body to b and returns its key hints.
 func (m Model) tabView(b *strings.Builder) string {
 	switch {
+	case m.awaitingLive():
+		return m.viewLiveWait(b)
 	case m.viewing():
 		return m.viewProblem(b)
 	case m.tab == 0:

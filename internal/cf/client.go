@@ -32,6 +32,9 @@ type APIError struct{ Comment string }
 func (e *APIError) Error() string { return "codeforces api: " + e.Comment }
 
 type Problem struct {
+	// Live and Gym select the official statement route, not the stored identity.
+	Gym         bool     `json:"-"`
+	Live        bool     `json:"-"`
 	ContestID   int      `json:"contestId"`
 	Index       string   `json:"index"`
 	Name        string   `json:"name"`
@@ -149,12 +152,25 @@ func (c *Client) ContestProblems(ctx context.Context, contest int) ([]Problem, e
 	if err != nil {
 		return nil, err
 	}
+	if len(st.Problems) == 0 {
+		return nil, errors.New("Codeforces returned no problems; retry or open the contest in your browser")
+	}
+	for _, p := range st.Problems {
+		if p.ContestID != contest || p.Index == "" || p.Source() != SourceCF {
+			return nil, errors.New("Codeforces returned an invalid contest problem list")
+		}
+	}
 	return st.Problems, nil
 }
 
 // Page fetches a problem page. A Cloudflare challenge (header, 403, or interstitial body) is ErrChallenge.
 func (c *Client) Page(ctx context.Context, contest int, index string) ([]byte, error) {
-	res, err := c.Get(ctx, fmt.Sprintf("/problemset/problem/%d/%s", contest, index), nil)
+	return c.ProblemPage(ctx, Problem{ContestID: contest, Index: index})
+}
+
+// ProblemPage uses the active contest route when the caller is solving a live round.
+func (c *Client) ProblemPage(ctx context.Context, p Problem) ([]byte, error) {
+	res, err := c.Get(ctx, p.statementPath(), nil)
 	if err != nil {
 		return nil, err
 	}

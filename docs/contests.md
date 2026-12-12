@@ -13,7 +13,7 @@ Each key asks you to press it again to confirm. The first press tells you what w
 
 ## Finding contests
 
-On the Contests tab, press `/` to search. Each word must match a contest's name or id, or a problem's name inside a contest whose problems are cached. Chips narrow the list: `a` all, `u` upcoming, `p` past, `r` in progress, `s` contests with at least one solve. Press a chip's key again to go back to all. `o` sorts least-solved first.
+On the Contests tab, press `/` to search. Each word must match a contest's name or id, or a problem's name inside a contest whose problems are cached. Press `enter` to open the highlighted match, or Down to keep the filter and browse. Chips narrow the list: `a` all, `u` upcoming, `p` past, `r` in progress, `s` contests with at least one solve. Press a chip's key again to go back to all. `o` sorts least-solved first.
 
 Each row shows `solved/total` for the contest's cached problems. `-` means the problems are not fetched yet. `?` appears during the contest's own session, where the count is hidden.
 
@@ -49,6 +49,12 @@ Scoring is local and ICPC style: a solve costs its minute plus 20 minutes per wr
 One session runs at a time and survives restarting verd.
 
 ## Live contests
+
+Opening a round and starting a timed session are separate. Press `enter` or click the selected contest to load its list. If the contest catalog still says upcoming after the scheduled start, verd checks the public Codeforces standings instead of waiting for the next catalog refresh. A delayed start or hidden standings can still leave the list unavailable. In that case:
+
+- In an empty contest or a waiting live session, press `enter`, `r` or `ctrl+r` to retry, or `o` to open the official contest in your browser. Requests already in progress are not repeated.
+- A live session waits until kickoff, then retries automatically with increasing intervals up to one minute. Errors and recovery keys are visible even with the rail hidden.
+- If the list loads but the statement does not, press `o` on the problem. Verd uses the live contest route for active rounds and the archive route for practice. Browser login and registration are still handled by Codeforces.
 
 Press `s` on a contest that is running or upcoming (register on the Codeforces site first; verd cannot do that for you).
 
