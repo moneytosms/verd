@@ -69,7 +69,7 @@ _verd_complete() {
             if [[ "$cword" -eq 2 ]]; then
                 case "${words[1]}" in
                     api) COMPREPLY=($(compgen -W "list problem edit test doctor" -- "$cur")) ;;
-                    redo) COMPREPLY=($(compgen -W "list add later done" -- "$cur")) ;;
+                    redo) COMPREPLY=($(compgen -W "list add later done export" -- "$cur")) ;;
                     replay) COMPREPLY=($(compgen -W "list show run forget" -- "$cur")) ;;
                 esac
             fi
@@ -159,7 +159,7 @@ _verd() {
         subcmd)
             case "${words[2]}" in
                 redo)
-                    local subcmds=(list add later done)
+                    local subcmds=(list add later done export)
                     _describe "operation" subcmds
                     ;;
                 replay)
@@ -247,7 +247,7 @@ complete -c verd -n "__fish_seen_subcommand_from api" -a "list problem edit test
 complete -c verd -n "__fish_use_subcommand_only" -a "api" -d "query from an editor"
 complete -c verd -n "__fish_seen_subcommand_from replay" -a "list show run forget"
 complete -c verd -n "__fish_use_subcommand_only" -a "replay" -d "rerun a saved failure"
-complete -c verd -n "__fish_seen_subcommand_from redo" -a "list add later done"
+complete -c verd -n "__fish_seen_subcommand_from redo" -a "list add later done export"
 complete -c verd -n "__fish_use_subcommand_only" -a "redo" -d "schedule another attempt"
 complete -c verd -n "__fish_use_subcommand_only" -a "learn" -d "try a first problem offline"
 complete -c verd -n "__fish_use_subcommand_only" -a "init" -d "write config and Templates"

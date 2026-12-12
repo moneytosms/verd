@@ -39,6 +39,16 @@ func BenchmarkLifecycle(b *testing.B) {
 			}
 		}
 	})
+	for _, tc := range []struct{ name, query string }{{"Page50", ""}, {"Search50", "Problem 11"}} {
+		b.Run(tc.name, func(b *testing.B) {
+			for b.Loop() {
+				rows, n, err := s.Catalog(b.Context(), store.CatalogQuery{Limit: 50, Query: tc.query})
+				if err != nil || len(rows) != 50 || n < 50 {
+					b.Fatal(err, n)
+				}
+			}
+		})
+	}
 	b.Run("Catalog", func(b *testing.B) {
 		for b.Loop() {
 			p, err := s.Problems()

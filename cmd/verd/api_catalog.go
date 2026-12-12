@@ -120,6 +120,7 @@ func apiList(ctx context.Context, cfg config.Config, s *store.Store, args []stri
 	return page, nil
 }
 
+var apiIndex = regexp.MustCompile(`^[A-Z][A-Z0-9]{0,7}$`)
 var apiID = regexp.MustCompile(`^([1-9][0-9]{0,8})([A-Z][A-Z0-9]{0,7})$`)
 var apiCSES = regexp.MustCompile(`^CSES:?([1-9][0-9]{0,8})$`)
 
@@ -218,10 +219,12 @@ func validateSolution(cfg config.Config, ref workspace.Ref, create bool) error {
 	if ref.Path != filepath.Join(dir, "main."+lang.Ext) {
 		return errors.New("expected main." + lang.Ext + " under the problem directory")
 	}
-	if !practice.IsLesson(ref.Contest, ref.Index) && (ref.Contest < 1 || ref.Contest > 999999999 || (ref.Index != "cses" && !apiID.MatchString(strconv.Itoa(ref.Contest)+ref.Index))) {
+	if !practice.IsLesson(ref.Contest, ref.Index) && (ref.Contest < 1 || ref.Contest > 999999999 || (ref.Index != "cses" && !apiIndex.MatchString(ref.Index))) {
 		return errors.New("invalid problem directory")
 	}
-	for _, path := range []string{filepath.Dir(dir), dir, ref.Path, filepath.Join(dir, "tests"), filepath.Join(dir, "checker."+lang.Ext), filepath.Join(ws.Root, "compile_flags.txt")} {
+	tests := filepath.Join(dir, "tests")
+	paths := []string{filepath.Dir(dir), dir, ref.Path, tests, filepath.Join(dir, "checker."+lang.Ext), filepath.Join(ws.Root, "compile_flags.txt")}
+	for _, path := range paths {
 		info, err := os.Lstat(path)
 		if errors.Is(err, os.ErrNotExist) && (create || path != ref.Path) {
 			continue
@@ -229,8 +232,18 @@ func validateSolution(cfg config.Config, ref workspace.Ref, create bool) error {
 		if err != nil {
 			return err
 		}
-		if info.Mode()&os.ModeSymlink != 0 || (path == ref.Path && !info.Mode().IsRegular()) {
+		wantDir := path == dir || path == filepath.Dir(dir) || path == tests
+		if info.Mode()&os.ModeSymlink != 0 || wantDir != info.IsDir() || (!wantDir && !info.Mode().IsRegular()) {
 			return fmt.Errorf("not a regular workspace path: %s", path)
+		}
+	}
+	entries, err := os.ReadDir(tests)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	for _, entry := range entries {
+		if (strings.HasSuffix(entry.Name(), ".in") || strings.HasSuffix(entry.Name(), ".ans")) && !entry.Type().IsRegular() {
+			return fmt.Errorf("not a regular test file: %s", entry.Name())
 		}
 	}
 	return nil

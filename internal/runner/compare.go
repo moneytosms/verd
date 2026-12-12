@@ -22,53 +22,31 @@ type Mismatch struct {
 	Want, Got string // empty Want = extra output; empty Got = missing output
 }
 
-type token struct {
-	s         string
-	line, col int
+// A cursor borrows its input and returns one token at a time. Its line and
+// column identify the next byte, including trailing whitespace at EOF.
+type tokenCursor struct {
+	s              string
+	pos, line, col int
 }
 
-func tokenize(s string) []token {
-	var out []token
-	line, col := 1, 1
-	start := -1
-	var sl, sc int
-	flush := func(end int) {
-		if start >= 0 {
-			out = append(out, token{s[start:end], sl, sc})
-			start = -1
-		}
-	}
-	for i := 0; i < len(s); i++ {
-		c := s[i]
-		if c == ' ' || c == '\t' || c == '\n' || c == '\r' {
-			flush(i)
-			if c == '\n' {
-				line, col = line+1, 1
-			} else {
-				col++
-			}
-			continue
-		}
-		if start < 0 {
-			start, sl, sc = i, line, col
-		}
-		col++
-	}
-	flush(len(s))
-	return out
-}
+func space(c byte) bool { return c == ' ' || c == '\t' || c == '\n' || c == '\r' }
 
-// endPos is the position just past the last character of s.
-func endPos(s string) (line, col int) {
-	line, col = 1, 1
-	for i := 0; i < len(s); i++ {
-		if s[i] == '\n' {
-			line, col = line+1, 1
+func (c *tokenCursor) next() (string, int, int) {
+	for c.pos < len(c.s) && space(c.s[c.pos]) {
+		if c.s[c.pos] == '\n' {
+			c.line++
+			c.col = 1
 		} else {
-			col++
+			c.col++
 		}
+		c.pos++
 	}
-	return
+	start, col := c.pos, c.col
+	for c.pos < len(c.s) && !space(c.s[c.pos]) {
+		c.pos++
+	}
+	c.col += c.pos - start
+	return c.s[start:c.pos], c.line, col
 }
 
 // Compare reports whether actual matches expected under mode. eps is used by Float.
@@ -79,21 +57,21 @@ func Compare(mode Mode, expected, actual string, eps float64) (bool, *Mismatch) 
 	case Exact:
 		return compareExact(expected, actual)
 	}
-	want, got := tokenize(expected), tokenize(actual)
-	for i := 0; i < max(len(want), len(got)); i++ {
-		switch {
-		case i >= len(got):
-			l, c := endPos(actual)
-			return false, &Mismatch{Line: l, Col: c, Want: want[i].s}
-		case i >= len(want):
-			return false, &Mismatch{Line: got[i].line, Col: got[i].col, Got: got[i].s}
-		case want[i].s == got[i].s:
-		case mode == Float && floatEq(want[i].s, got[i].s, eps):
-		default:
-			return false, &Mismatch{Line: got[i].line, Col: got[i].col, Want: want[i].s, Got: got[i].s}
+	want, got := tokenCursor{s: expected, line: 1, col: 1}, tokenCursor{s: actual, line: 1, col: 1}
+	for {
+		a, _, _ := want.next()
+		b, line, col := got.next()
+		if a == b {
+			if a == "" {
+				return true, nil
+			}
+			continue
 		}
+		if mode == Float && a != "" && b != "" && floatEq(a, b, eps) {
+			continue
+		}
+		return false, &Mismatch{Line: line, Col: col, Want: a, Got: b}
 	}
-	return true, nil
 }
 
 func floatEq(a, b string, eps float64) bool {

@@ -46,7 +46,7 @@ var helpDocs = []cmdDoc{
 	},
 	{
 		Name: "redo", Group: "The contest loop", Summary: "schedule another attempt",
-		Usage: []string{"verd redo [list|add FILE [NOTE]|later FILE|done FILE] [--json]"},
+		Usage: []string{"verd redo [list|add FILE [NOTE]|later FILE|done FILE|export FILE] [--json]"},
 		About: "Keep a review queue for the current workspace. Add a short note explaining what to revisit, snooze a problem with later or finish it with done.",
 		See:   []string{"learn", "replay"},
 	},

@@ -13,7 +13,10 @@ func TestCatalogPage(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	ps := []cf.Problem{{ContestID: 10, Index: "A", Name: "Water", Rating: 800, Tags: []string{"math"}}, {ContestID: 10, Index: "B", Name: "Water percentage %", Rating: 1100}, {ContestID: 11, Index: "B", Name: "Tower"}, {ContestID: 1, Index: "cses", Name: "Water"}}
+	ps := []cf.Problem{{ContestID: 10, Index: "A", Name: "Water", Rating: 800, Tags: []string{"math"}},
+		{ContestID: 10, Index: "B", Name: "Water percentage %", Rating: 1100},
+		{ContestID: 11, Index: "B", Name: "Tower"},
+		{ContestID: 1, Index: "cses", Name: "Water"}}
 	if err := s.AddProblems(ps); err != nil {
 		t.Fatal(err)
 	}
@@ -31,7 +34,18 @@ func TestCatalogPage(t *testing.T) {
 		n     int
 		first string
 	}{
-		{CatalogQuery{}, 4, "11B"}, {CatalogQuery{Offset: 1}, 4, "10A"}, {CatalogQuery{Offset: 4}, 4, ""}, {CatalogQuery{Query: "mAtH"}, 1, "10A"}, {CatalogQuery{Source: "cf", Query: "Water"}, 2, "10A"}, {CatalogQuery{Status: "attempted"}, 1, "10B"}, {CatalogQuery{MaxRating: 900}, 1, "10A"}, {CatalogQuery{Status: "solved"}, 2, "11B"}, {CatalogQuery{Query: "%"}, 1, "10B"}, {CatalogQuery{Query: "' OR 1=1 --"}, 0, ""}, {CatalogQuery{Query: "cses:1"}, 1, "CSES1"}, {CatalogQuery{Key: &ps[0]}, 1, "10A"},
+		{CatalogQuery{}, 4, "11B"},
+		{CatalogQuery{Offset: 1}, 4, "10A"},
+		{CatalogQuery{Offset: 4}, 4, ""},
+		{CatalogQuery{Query: "mAtH"}, 1, "10A"},
+		{CatalogQuery{Source: "cf", Query: "Water"}, 2, "10A"},
+		{CatalogQuery{Status: "attempted"}, 1, "10B"},
+		{CatalogQuery{MaxRating: 900}, 1, "10A"},
+		{CatalogQuery{Status: "solved"}, 2, "11B"},
+		{CatalogQuery{Query: "%"}, 1, "10B"},
+		{CatalogQuery{Query: "' OR 1=1 --"}, 0, ""},
+		{CatalogQuery{Query: "cses:1"}, 1, "CSES1"},
+		{CatalogQuery{Key: &ps[0]}, 1, "10A"},
 	} {
 		tc.q.Limit = 1
 		es, n, err := s.Catalog(t.Context(), tc.q)
