@@ -36,12 +36,14 @@ type App struct {
 	settings   sync.RWMutex
 	mu         sync.Mutex
 	files      map[string]bool
+	prepared   map[string]solution
+	writing    sync.Mutex
 	cancelRun  context.CancelFunc
 }
 
 func newApp(path string, cliErr error) *App {
 	ctx, stop := context.WithCancel(context.Background())
-	return &App{ctx: ctx, stop: stop, path: path, cliErr: cliErr, files: make(map[string]bool),
+	return &App{ctx: ctx, stop: stop, path: path, cliErr: cliErr, files: make(map[string]bool), prepared: make(map[string]solution),
 		inbox: make(chan cf.Problem, 1), slots: make(chan struct{}, 4)}
 }
 
@@ -160,6 +162,7 @@ func (a *App) workspace() payload {
 			return failure("workspace", err.Error())
 		}
 		clear(a.files)
+		clear(a.prepared)
 	}
 	return success(payload{"workspace": dir})
 }
@@ -267,6 +270,12 @@ func (a *App) Request(action string, args []string) payload {
 	if action == "export" {
 		return a.exportStats(args)
 	}
+	if action == "submitPage" && len(args) == 1 {
+		return submitPage(args[0])
+	}
+	if action == "read" || action == "save" {
+		return a.editSource(action, args)
+	}
 	argv, ok := command(action, args)
 	if !ok {
 		return failure("arguments", "Invalid Verd action or arguments.")
@@ -297,6 +306,9 @@ func (a *App) Request(action string, args []string) payload {
 	response := execute(ctx, a.path, argv)
 	if response["ok"] == true && (action == "edit" || action == "learn" || action == "redo" || action == "replay") {
 		a.remember(response)
+		if action == "edit" || action == "learn" {
+			a.prepare(response)
+		}
 	}
 	return response
 }

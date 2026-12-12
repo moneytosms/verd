@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"log"
 	"os"
+	"sync/atomic"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -39,12 +40,20 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	var dirty atomic.Bool
 	err = wails.Run(&options.App{
 		Title: "Verd", Width: 1260, Height: 804, MinWidth: 840, MinHeight: 570,
 		BackgroundColour: options.NewRGB(23, 34, 44),
 		AssetServer:      &assetserver.Options{Assets: files},
 		Bind:             []any{app},
 		OnStartup: func(ctx context.Context) {
+			runtime.EventsOn(ctx, "verd:dirty", func(data ...any) {
+				if len(data) == 1 {
+					if changed, ok := data[0].(bool); ok {
+						dirty.Store(changed)
+					}
+				}
+			})
 			app.dialog.Lock()
 			app.save = func(format string) (string, error) {
 				return runtime.SaveFileDialog(ctx, runtime.SaveDialogOptions{
@@ -60,6 +69,21 @@ func main() {
 			app.notify = func() { runtime.EventsEmit(ctx, "verd:solve") }
 			app.listen(false)
 			app.bridgeMu.Unlock()
+		},
+		OnBeforeClose: func(ctx context.Context) bool {
+			if !dirty.Load() {
+				return false
+			}
+			if !app.dialog.TryLock() {
+				return true
+			}
+			defer app.dialog.Unlock()
+			answer, err := runtime.MessageDialog(ctx, runtime.MessageDialogOptions{
+				Type: runtime.QuestionDialog, Title: "Unsaved solution", Message: "Discard your unsaved changes and quit Verd?",
+				Buttons: []string{"Keep editing", "Discard"}, DefaultButton: "Keep editing", CancelButton: "Keep editing",
+			})
+			// GTK uses Yes/No regardless of custom labels.
+			return err != nil || (answer != "Discard" && answer != "Yes")
 		},
 		OnShutdown: func(context.Context) { app.stop() },
 	})

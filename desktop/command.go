@@ -183,9 +183,14 @@ func (b *boundedOutput) Write(p []byte) (int, error) {
 }
 
 func execute(ctx context.Context, path string, argv []string) payload {
+	return executeWithInput(ctx, path, argv, nil)
+}
+
+func executeWithInput(ctx context.Context, path string, argv []string, input io.Reader) payload {
 	var stdout boundedOutput
 	cmd := exec.CommandContext(ctx, path, argv...)
 	cmd.Stdout = &stdout
+	cmd.Stdin = input
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	// Give the CLI time to reap separately grouped compiler/test descendants.
 	cmd.Cancel = func() error {
