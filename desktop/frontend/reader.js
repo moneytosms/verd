@@ -39,7 +39,7 @@ function testReport(data) {
     const d = el('details','case');
     const title = el('summary');
     title.append(el('strong',t.verdict === 'AC' ? 'good' : 'warn',t.verdict),
-      el('span','cut',t.name),group('spacer'),el('small','quiet',[t.time_ms != null ? t.time_ms + ' ms' : '', t.memory_mb ? t.memory_mb + ' MB' : ''].filter(Boolean).join(' · ')));
+      el('span','cut',t.name),group('spacer'),el('small','quiet',[t.time_ms != null ? t.time_ms + ' ms' : '', t.memory_mb ? Number(t.memory_mb.toFixed(1)) + ' MB' : ''].filter(Boolean).join(' · ')));
     d.append(title);
     d.ontoggle = () => {
       if (!d.open || d.children.length > 1) return;
@@ -65,7 +65,7 @@ function renderTab() {
     if (!page.editor) {
       page.node = group('editorTab');
       content.replaceChildren(page.node);
-      page.editor = mountEditor(page.node,{path,id:p.id,url:p.url,lang:page.lang,vim:prefs.vim,request});
+      page.editor = mountEditor(page.node,{path,id:p.id,url:p.url,lang:page.lang,line:page.line,vim:prefs.vim,request});
     } else content.replaceChildren(page.node);
   }
   else if (tab === 'statement') content.replaceChildren(story(p));
@@ -199,13 +199,14 @@ async function prepare() {
     if (state.lang) args.push('--lang',state.lang);
     const solution = await request('edit',args);
     state.path = solution.path;
+    state.line = solution.line;
     state.lang = solution.lang || state.lang;
     if (state === page && prefs.after === 'open') await openFile();
     else state.tab = 'editor';
   } catch (err) { state.problemError = message(err); }
   finally {
     state.pending = false;
-    if (page === state) redraw();
+    if (page === state) { redraw(); $('reader').scrollTop = 0; }
   }
 }
 async function run() {

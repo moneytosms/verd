@@ -83,7 +83,7 @@ async function search(token, refresh) {
     } else if (filters) {
       empty(source === 'cses' ? 'No matches. Sync the CSES catalog or paste a CSES problem URL.' : 'No matches with these filters.',button('Reset filters',reset));
     } else if (view === 'library') {
-      empty('Sync your catalog or paste a problem URL above. You can also start offline.',button('Sync catalog',sync,'primary'),button('Offline lesson',() => select('0First')));
+      empty('Your local catalog is empty.',button('Sync catalog',sync,'secondary'));
     } else empty(view === 'saved' ? 'Bookmark a problem to keep it here.' : 'Problems you read on this device appear here.');
   } catch (err) {
     if (token !== version) return;

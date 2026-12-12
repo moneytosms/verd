@@ -63,7 +63,7 @@ function fixture() {
           if (args[1] !== revision) return fail('File changed.');
           source = args[2]; revision = '2'.repeat(64);
           return ok({path:args[0],revision,source});
-        case 'dirty':return ok({});
+        case 'submitPage':return ok({url:args[0]});
         case 'open':return ok({path:args[0]});
         case 'test': {
           if (window.block) return new Promise(resolve => cancel = resolve);
@@ -192,6 +192,15 @@ async function test() {
     assert.equal(await page.isVisible('#open'),false);
     assert.equal(await page.evaluate(() => calls.some(c => c[0] === 'open')),false);
     await snapshot('editor');
+    await click('.ve-review');
+    await page.waitForSelector('.ve-dialog[open]');
+    assert.equal(await page.isChecked('.ve-session input'),false);
+    await click('.ve-copy');
+    assert.match(await page.evaluate(() => copied),/int main/);
+    assert.equal(await page.evaluate(() => calls.some(c => c[0]==='submitPage')),false);
+    await click('.ve-compact');
+    assert.equal(await page.evaluate(() => calls.filter(c=>c[0]==='submitPage').at(-1)[1][1]),'compact');
+    await click('.ve-close');
     await click('.cm-content');
     await page.keyboard.press('Control+Home');
     await page.keyboard.type('// draft');
@@ -222,10 +231,10 @@ async function test() {
     await click('.tabs button.link');
     await click('#practice');
     await click('#history button:text("Done")');
-    assert.match(await page.textContent('#history'),/Prepare a solution/);
+    assert.match(await page.textContent('#history'),/Queue redo/);
     await page.keyboard.press('Escape');
     await click('#setup');
-    await click('#guide summary');
+    await click('#guide > details summary');
     await click('#enableBrowser');
     await click('#pair');
     assert.match(await page.textContent('#pairing'),/fixture-secret/);

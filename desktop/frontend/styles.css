@@ -55,6 +55,7 @@ button.link { padding:4px 6px; color:var(--accent); font-size:.8rem }
 button.primary { background:var(--accent); color:var(--on) }
 button.primary:hover:not(:disabled),button.danger:hover:not(:disabled) { background:var(--accent); color:var(--on); filter:brightness(1.09) }
 button.danger,button.danger:hover:not(:disabled) { background:var(--bad); color:var(--bg) }
+#prepare { margin-left:auto }
 button.secondary,select { border:1px solid var(--outline); color:var(--ink); background:var(--panel) }
 select { font-size:.85rem; border-radius:calc(var(--radius) - 1px); padding:7px 10px; max-width:100% }
 :focus-visible { outline:2px solid var(--blue); outline-offset:2px }
@@ -64,7 +65,8 @@ input::placeholder { color:var(--quiet); opacity:1 }
 input[type=checkbox] { accent-color:var(--accent); width:16px; height:16px }
 .icon { display:block; width:18px; height:18px; flex:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; fill:none }
 button .icon:only-child { width:17px; height:17px }
-kbd,code,pre,.number,.eyebrow { font-family:var(--mono) }
+button:focus-visible,summary:focus-visible { outline-offset:-2px }
+kbd,code,pre,.number { font-family:var(--mono) }
 kbd { font-size:.78rem; font-weight:400; border:1px solid var(--outline); padding:0 5px; border-radius:4px }
 .row,.actions { display:flex; align-items:center; gap:8px }
 .spacer { flex:1 }
@@ -114,19 +116,18 @@ aside h1 { margin-right:auto; color:var(--ink) }
 #detail,#welcome { max-width:calc(74ch + 80px); margin-inline:auto; padding:clamp(24px,4vw,60px) clamp(22px,4vw,56px) }
 #welcome { min-height:100%; display:flex; justify-content:center; flex-direction:column; align-items:flex-start; padding-block:30px }
 .map { width:100%; margin:0 0 22px; color:var(--quiet); -webkit-mask-image:linear-gradient(90deg,transparent,black 11%,black 90%,transparent); mask-image:linear-gradient(90deg,transparent,black 11%,black 90%,transparent) }
-#welcome h2,#detail h2 { font-size:clamp(1.75rem,3vw,2.4rem); letter-spacing:-.05em }
+#welcome h2 { font-size:clamp(1.75rem,3vw,2.4rem); letter-spacing:-.05em }
 #welcome p { color:var(--quiet); margin:14px 0 22px }
 #intro { margin:24px 0 0 -6px }
-.eyebrow { color:var(--accent); font-size:.83rem; margin-bottom:10px }
-.limits,.tags { display:flex; gap:10px 18px; align-items:center; flex-wrap:wrap; font-size:.83rem; color:var(--quiet); margin:16px 0 }
+.limits,.tags { display:flex; gap:10px 18px; align-items:center; flex-wrap:wrap; font-size:.83rem; color:var(--quiet); margin:12px 0 }
 .limits .row { gap:6px }
 .tags { gap:6px }
 .tags span { font-size:.76rem; background:var(--lift); color:var(--text); border-radius:6px; padding:3px 8px }
-.tabs { margin:18px 0 22px; display:flex; border-bottom:1px solid var(--line); align-items:flex-end; gap:12px; flex-wrap:wrap }
+.tabs { margin:8px 0 17px; position:sticky; top:0; background:var(--surface); z-index:1; display:flex; border-bottom:1px solid var(--line); align-items:flex-end; gap:12px; flex-wrap:wrap }
 .tabs button { border-radius:0; padding:10px 5px; background:none; color:var(--quiet); border-bottom:2px solid transparent }
 .tabs button[aria-pressed=true] { border-bottom-color:var(--accent); color:var(--accent) }
-.story { font:1.03rem/1.75 var(--reader); color:var(--text); white-space:pre-wrap }
-.story h3,.samples h3 { color:var(--ink); font:600 1.1rem/1.5 var(--sans); margin:23px 0 5px }
+.story { font:1.03rem/1.65 var(--reader); color:var(--text); white-space:pre-wrap }
+.story h3,.samples h3 { color:var(--ink); font:600 1.1rem/1.5 var(--sans); margin:16px 0 5px }
 .samples,.tests { display:grid; gap:12px; min-width:0 }
 .case { border-radius:var(--radius); border:1px solid var(--line); overflow:hidden; min-width:0 }
 .case>h4,summary { background:var(--panel); padding:11px 14px }
@@ -192,18 +193,15 @@ dialog .segments,.controls { margin:0 }
   aside { font-size:.85rem }
   #filterbar { grid-template-columns:1fr }
   #sources button { font-size:13px }
+  .toolbar { font-size:14px }
   .toolbar { gap:2px }
 }
 /* Reader density and progressive disclosure. */
 #detail { padding-block:32px }
-.limits { margin:12px 0 }
 .limits summary { padding:0; background:none; font-size:.83rem }
 .topics[open] { flex-basis:100% }
 .topics .tags { margin:8px 0 }
-.tabs { margin:8px 0 17px }
 #detail h2 { font-size:1.8rem }
-.story { line-height:1.65 }
-.story h3,.samples h3 { margin-top:16px }
 #commands { order:5 }
 #palette header { margin-bottom:10px }
 #action { width:100%; padding:8px; border-bottom:1px solid var(--line) }
@@ -231,4 +229,3 @@ progress.cses::-webkit-progress-value { background:var(--accent) }
 #detail:has(.editorTab) .limits { display:none }
 #detail:has(.editorTab) h2 { font-size:1.18rem }
 #detail:has(.editorTab) .tabs { margin-block:5px 10px }
-.tabs { position:sticky; top:0; background:var(--surface); z-index:1 }
