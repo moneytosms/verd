@@ -79,3 +79,72 @@ func TestReaderRecordedPages(t *testing.T) {
 		}
 	}
 }
+
+func TestReadableMathRows(t *testing.T) {
+	const st = `<div class="problem-statement"><p>$$$$$$f(x) = \begin{cases}x^2 &amp; x \ge 0 \\ -x &amp; x &lt; 0 \end{cases}$$$$$$</p><p>$$$$$$\begin{bmatrix}1 &amp; 2 \\ 3 &amp; 4\end{bmatrix}$$$$$$</p></div>`
+	out, err := Render(st, 60, "notty", DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range []string{"f(x) =", "x² │ x ≥ 0", "-x │ x < 0", "[ 1 │ 2 ]", "[ 3 │ 4 ]"} {
+		if !strings.Contains(out, v) {
+			t.Errorf("want %q: %s", v, out)
+		}
+	}
+	opts := DefaultOptions()
+	opts.Math = "raw"
+	raw, err := Render(st, 120, "notty", opts)
+	if err != nil || !strings.Contains(raw, `\begin{cases}`) || !strings.Contains(raw, `\end{bmatrix}`) {
+		t.Fatalf("raw mode lost source: %s, %v", raw, err)
+	}
+}
+
+func TestGuardedTeX(t *testing.T) {
+	for input, want := range map[string]string{
+		`\vec{AB} \perp \overline{CD}`:        "vec(AB) ⊥ overline(CD)",
+		`\mathbb{Z} \subset \mathbb{R}`:       "ℤ ⊂ ℝ",
+		`\frac{1}{2n} + \sqrt{ab}`:            "1/(2n) + √(ab)",
+		`\frac{1}{\frac{2}{x+1}}`:             "1/(2/(x+1))",
+		`\bigl\lceil \frac{n}{2} \bigr\rceil`: "⌈ n/2 ⌉",
+		`\sum\limits_{i=1}^{n} i`:             "Σᵢ₌₁ⁿ i",
+		`\frac{n}`:                            `\frac{n}`,
+		`a^`:                                  `a^`,
+		`\sqrt{}`:                             `\sqrt{}`,
+		`\frac{1}{x^}`:                        `\frac{1}{x^}`,
+		`x^\frac{1}{2}`:                       `x^\frac{1}{2}`,
+		`\left( x`:                            `\left( x`,
+	} {
+		if got := unicodeMath(input); got != want {
+			t.Errorf("unicodeMath(%q)=%q, want %q", input, got, want)
+		}
+	}
+	deep := strings.Repeat(`\sqrt{`, 90) + "x" + strings.Repeat("}", 90)
+	if got := unicodeMath(deep); got != deep {
+		t.Error("excessive nesting should preserve the source")
+	}
+}
+
+func TestPreserveUnsupportedMathRows(t *testing.T) {
+	for _, f := range []string{`\begin{array}{cc}a & b\end{array}`, `\begin{bmatrix} a & b \\ c\end{bmatrix}`, `\begin{cases}a & \unknown{b} \\ c & d\end{cases}`, `\begin{cases}a & b\end{pmatrix}`} {
+		got, err := PlainStatement(`<div class="problem-statement">$$$$$$` + f + `$$$$$$</div>`)
+		if err != nil || got != f {
+			t.Errorf("want %q got %q (%v)", f, got, err)
+		}
+	}
+}
+
+func FuzzStatementFormula(f *testing.F) {
+	for _, s := range []string{`x_{i+1}`, `\frac{a}{2n}`, `a \leq b`, `\left\{x\right\}`, `\begin{cases}a & x \\ b & y\end{cases}`, `\`, `^\sqrt`, `\frac{{}`, `\frac{\text{\}}}{n}`, `\foo{bar}`} {
+		f.Add(s)
+	}
+	f.Fuzz(func(t *testing.T, s string) {
+		if len(s) > maxFormulaBytes {
+			t.Skip()
+		}
+		if out := unicodeMath(s); !supportedMath(s) && out != s {
+			t.Fatal("unsupported math source changed")
+		}
+		_ = mathRows(s)
+		_ = ConvertTeX("$$$$$$" + s + "$$$$$$")
+	})
+}

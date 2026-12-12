@@ -205,13 +205,20 @@ func renderMath(st *goquery.Selection, mode string) {
 	})
 }
 
-// mathCode renders one maths span as inline code. unicode shows the symbols; latex and raw show the TeX source.
+// mathCode renders one formula as code. Unicode can expand a matrix into rows; latex and raw show the source.
 func mathCode(math string) func(latex string) string {
 	return func(latex string) string {
 		// The HTML parser escaped the formula when serializing the statement.
 		latex = html.UnescapeString(latex)
 		text := latex
 		if math != "latex" && math != "raw" {
+			if rows := mathRows(latex); len(rows) > 0 {
+				var lines strings.Builder
+				for _, row := range rows {
+					lines.WriteString("<div><code>" + html.EscapeString(row) + "</code></div>")
+				}
+				return lines.String()
+			}
 			text = unicodeMath(latex)
 		}
 		return "<code>" + html.EscapeString(text) + "</code>"
