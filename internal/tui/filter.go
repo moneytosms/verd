@@ -101,11 +101,15 @@ func hasTagPrefix(p cf.Problem, prefix string) bool {
 
 // Match reports whether p passes every active criterion.
 func (f Filter) Match(p cf.Problem, st store.Status) bool {
-	if !f.matchRating(p) || !f.matchSource(p) || !f.matchTags(p) || !f.matchStatus(st) {
-		return false
-	}
-	_, ok := f.Score(p)
+	_, ok := f.matchScore(p, st)
 	return ok
+}
+
+func (f Filter) matchScore(p cf.Problem, st store.Status) (int, bool) {
+	if !f.matchRating(p) || !f.matchSource(p) || !f.matchTags(p) || !f.matchStatus(st) {
+		return 0, false
+	}
+	return f.Score(p)
 }
 
 func (f Filter) matchRating(p cf.Problem) bool {

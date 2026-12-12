@@ -44,9 +44,12 @@ var searchModes = []string{"all", "name", "tag", "id"}
 
 // searchScore matches every space-separated word of query (AND) against the fields selected by mode.
 func searchScore(query, mode string, p cf.Problem) (int, bool) {
-	id := p.Code()
+	var id string
+	if mode == "all" || mode == "id" {
+		id = p.Code()
+	}
 	total := 0
-	for _, w := range strings.Fields(query) {
+	for w := range strings.FieldsSeq(query) {
 		best, ok := wordScore(w, mode, id, p)
 		if !ok {
 			return 0, false

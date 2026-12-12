@@ -259,6 +259,9 @@ func (m Model) onStanding(msg standingMsg) Model {
 		return m
 	}
 	m.standing, m.standErr = msg.st, ""
+	if m.conChip == "started" || m.conSort == "least" {
+		return m.keepContestVisible()
+	}
 	return m
 }
 

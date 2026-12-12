@@ -2,13 +2,16 @@
 package tui
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"image"
 	"math/rand"
 	"os/exec"
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -207,7 +210,9 @@ type Model struct {
 
 	tab           int
 	contests      []cf.Contest
-	upcoming      int // contests[:upcoming] are not finished
+	contestGroups func() map[int][]cf.Problem // immutable, lazy per catalog snapshot
+	conVisible    []int                       // recomputed on filter, status and catalog changes
+	upcoming      int                         // contests[:upcoming] are not finished
 	contestCursor int
 	conQ          string // fuzzy filter over the contests list
 	conFind       bool   // keys go into conQ
@@ -312,7 +317,7 @@ func New(ps []cf.Problem, note string, deps Deps) Model {
 		km, _ = newKeymap(nil)
 		note = err.Error()
 	}
-	return Model{km: km, cfgVals: vals, Problems: ps, visible: ps, Notice: note, deps: deps, width: 80, height: 24, syncing: len(deps.Refresh) > 0, dark: true, theme: mustTheme("terminal")}
+	return Model{km: km, cfgVals: vals, Problems: ps, contestGroups: indexContests(ps), visible: ps, Notice: note, deps: deps, width: 80, height: 24, syncing: len(deps.Refresh) > 0, dark: true, theme: mustTheme("terminal")}
 }
 
 func mustTheme(name string) theme.Theme { t, _ := theme.Get(name); return t }
@@ -381,7 +386,7 @@ func (m Model) refresh(stage int) tea.Cmd {
 // WithStatuses sets the user's solved/attempted marks (keyed "<contest><index>").
 func (m Model) WithStatuses(st map[string]store.Status) Model {
 	m.status = st
-	return m.refilter()
+	return m.keepContestVisible().refilter()
 }
 
 // enabledProblems are the cached Problems of the sources switched on in Settings.
@@ -444,27 +449,52 @@ func (m Model) statusOf(p cf.Problem) store.Status {
 	if st, ok := m.liveStatus(p); ok {
 		return st
 	}
-	return m.status[fmt.Sprintf("%d%s", p.ContestID, p.Index)]
+	return m.status[strconv.Itoa(p.ContestID)+p.Index]
 }
 
 func (m Model) refilter() Model {
+	// Rank lightweight references, not full Problems. Scoring twice and formatting
+	// status keys inside the sort comparator used to dominate broad searches.
+	type match struct{ index, score int }
+	var matches []match
+	rank := m.sortBy == "" && strings.TrimSpace(m.filter.Search) != ""
+	if rank {
+		matches = make([]match, 0, len(m.Problems))
+	}
 	m.visible = make([]cf.Problem, 0, len(m.Problems))
-	scores := map[string]int{}
-	for _, p := range m.Problems {
-		if m.sourceOn(p.Source()) && m.filter.Match(p, m.statusOf(p)) {
+	wantsStatus := m.filter.Unsolved || m.filter.Status != ""
+	for i, p := range m.Problems {
+		if !m.sourceOn(p.Source()) {
+			continue
+		}
+		var status store.Status
+		if wantsStatus {
+			status = m.statusOf(p)
+		}
+		score, ok := m.filter.matchScore(p, status)
+		if !ok {
+			continue
+		}
+		if rank {
+			matches = append(matches, match{i, score})
+		} else {
 			m.visible = append(m.visible, p)
-			if m.filter.Search != "" {
-				scores[fmt.Sprintf("%d%s", p.ContestID, p.Index)], _ = m.filter.Score(p)
-			}
 		}
 	}
-	m.sortVisible(scores)
+	if rank {
+		slices.SortStableFunc(matches, func(a, b match) int { return cmp.Compare(b.score, a.score) })
+		for _, v := range matches {
+			m.visible = append(m.visible, m.Problems[v.index])
+		}
+	} else {
+		m.sortVisible()
+	}
 	m.cursor = min(m.cursor, max(0, len(m.visible)-1))
 	return m
 }
 
-// sortVisible orders the visible Problems by the sort setting, else by search score.
-func (m Model) sortVisible(scores map[string]int) {
+// sortVisible applies an explicit sort, keeping equal items in catalog order.
+func (m Model) sortVisible() {
 	switch m.sortBy {
 	case "rating", "-rating":
 		m.sortByRating()
@@ -477,12 +507,6 @@ func (m Model) sortVisible(scores map[string]int) {
 				return a.ContestID < b.ContestID
 			}
 			return a.Index < b.Index
-		})
-	}
-	if m.filter.Search != "" && m.sortBy == "" { // best match first; stable keeps the list order among equals
-		sort.SliceStable(m.visible, func(i, j int) bool {
-			a, b := m.visible[i], m.visible[j]
-			return scores[fmt.Sprintf("%d%s", a.ContestID, a.Index)] > scores[fmt.Sprintf("%d%s", b.ContestID, b.Index)]
 		})
 	}
 }

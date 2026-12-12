@@ -188,6 +188,9 @@ func Scale(src image.Image, w, h int) *image.RGBA {
 	b := src.Bounds()
 	out := image.NewRGBA(image.Rect(0, 0, w, h))
 	sw, sh := b.Dx(), b.Dy()
+	// Standard Go decoders implement RGBA64Image. Avoid boxing a color.Color
+	// for every source pixel, retaining At for third-party image types.
+	fast, _ := src.(image.RGBA64Image)
 	for y := 0; y < h; y++ {
 		y0, y1 := y*sh/h, max(y*sh/h+1, (y+1)*sh/h)
 		for x := 0; x < w; x++ {
@@ -195,7 +198,12 @@ func Scale(src image.Image, w, h int) *image.RGBA {
 			var r, g, bl, n uint64
 			for yy := y0; yy < y1; yy++ {
 				for xx := x0; xx < x1; xx++ {
-					cr, cg, cb, ca := src.At(b.Min.X+xx, b.Min.Y+yy).RGBA() // 16-bit, premultiplied
+					var cr, cg, cb, ca uint32
+					if fast != nil {
+						cr, cg, cb, ca = fast.RGBA64At(b.Min.X+xx, b.Min.Y+yy).RGBA()
+					} else {
+						cr, cg, cb, ca = src.At(b.Min.X+xx, b.Min.Y+yy).RGBA()
+					}
 					r, g, bl, n = r+uint64(cr)+uint64(0xffff-ca), g+uint64(cg)+uint64(0xffff-ca), bl+uint64(cb)+uint64(0xffff-ca), n+1
 				}
 			}
