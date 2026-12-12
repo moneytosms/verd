@@ -4,11 +4,18 @@ The **Verd CLI** includes the terminal UI. It runs on **Linux and macOS** (amd64
 
 ## Desktop
 
-The CLI installer below does **not** install Desktop. Look for an unsigned desktop bundle on the [release page](https://github.com/moneytosms/verd/releases/latest) or [build it on your machine](https://github.com/moneytosms/verd/tree/main/desktop#build-on-your-own-machine). The native build targets are Linux x86-64 and Apple Silicon macOS. Linux needs GTK 3 and WebKitGTK 4.1. Keep the entire bundle together. Open **Setup** and try the [offline lesson](guide/desktop.html#start-offline).
+Download the **unsigned v1.0.0 preview**: [macOS (Apple silicon)](https://github.com/moneytosms/verd/releases/download/v1.0.0/verd-desktop-preview_1.0.0_darwin_arm64.tar.gz) or [Linux (x64)](https://github.com/moneytosms/verd/releases/download/v1.0.0/verd-desktop-preview_1.0.0_linux_amd64.tar.gz). Verify the archive against the [release checksums](https://github.com/moneytosms/verd/releases/download/v1.0.0/checksums.txt). The CLI installer does not install Desktop.
+
+Extract the archive and keep the whole bundle together. Open `Verd.app` on macOS or run `./verd-linux/verd-desktop` on Linux with GTK 3 and WebKitGTK 4.1. Open **Setup** and try the [offline lesson](guide/desktop.html#start-offline). If your system does not allow unsigned apps, [build from source](https://github.com/moneytosms/verd/tree/main/desktop#build-on-your-own-machine).
 
 ## Browser
 
-The [companion](guide/companion.html) is a developer-loaded preview, not a store install. Get the [source](https://github.com/moneytosms/verd) and load the `extension/` folder as unpacked in Chrome, or select `extension/manifest.json` as a temporary add-on in Firefox. Reload problem tabs. Focus works on Codeforces without a client. **Solve in Verd** needs a running paired app or the Neovim command-copy route.
+Download and extract the **unsigned v1.0.0 preview** for your browser:
+
+- [Chrome ZIP](https://github.com/moneytosms/verd/releases/download/v1.0.0/verd-chrome.zip): open `chrome://extensions`, enable **Developer mode**, select **Load unpacked** and choose the extracted folder containing `manifest.json`.
+- [Firefox ZIP](https://github.com/moneytosms/verd/releases/download/v1.0.0/verd-firefox.zip): in Firefox 128 or later, open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select the extracted `manifest.json`. Repeat after restarting Firefox.
+
+Reload open problem tabs. Focus works on Codeforces without a client. For **Solve in Verd**, [pair a running client or copy a Neovim command](guide/companion.html).
 
 ## One line
 

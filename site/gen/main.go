@@ -282,14 +282,16 @@ func decorate(p *page, root, on string) {
 	p.HeadX, p.Tail = template.HTML(headX(root)), template.HTML(tailHTML(root))
 }
 
-// headX provides the shared icons, social preview and local stylesheet.
+// headX is the shared <head> tail: icons, social card, fonts and the stylesheet. The "js" class lets
+// the stylesheet hide things for an entrance only when the script that reveals them is running.
 func headX(root string) string {
 	return `<link rel="icon" type="image/svg+xml" href="` + root + `assets/favicon.svg"><link rel="apple-touch-icon" href="` + root + `assets/favicon.svg">` +
-		`<meta property="og:title" content="Verd: competitive programming on your machine"><meta property="og:image" content="` + siteURL + `assets/launch.jpg"><meta name="twitter:card" content="summary_large_image">` +
-		`<link rel="stylesheet" href="` + root + `assets/site.css">`
+		`<meta property="og:title" content="verd: competitive programming in your terminal"><meta property="og:image" content="` + siteURL + `assets/launch.jpg"><meta name="twitter:card" content="summary_large_image">` +
+		`<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@400;500;600&display=swap">` +
+		`<link rel="stylesheet" href="` + root + `assets/site.css"><script>document.documentElement.className="js"</script>`
 }
 
-// tailHTML loads the script every page shares: the bar, search, copy buttons and scroll position.
+// tailHTML loads the script every page shares: the bar, entrances, copy buttons and scroll position.
 func tailHTML(root string) string {
 	return `<script src="` + root + `assets/site.js" defer></script>`
 }
@@ -299,25 +301,25 @@ func nav(root, on string) string {
 	l := func(key, href, label string) string {
 		c := ""
 		if key == on {
-			c = ` class="on" aria-current="page"`
+			c = ` class="on"`
 		}
 		return `<a` + c + ` href="` + root + href + `">` + label + `</a>`
 	}
-	return `<a class="skip" href="#main">Skip to content</a><header class="bar" id="bar"><a class="logo" href="` + root + `index.html"><img src="` + root + `assets/favicon.svg" alt="" width="28" height="28">verd</a>` +
-		`<nav class="links" id="menu" aria-label="Site">` + l("how", "index.html#how", "Workspace") + l("features", "index.html#features", "Practice") +
-		l("film", "index.html#film", "Film") + l("guide", "guide/index.html", "Guide") + l("docs", "docs/index.html", "Reference") + l("install", "install.html", "Install") + `</nav>` +
-		`<div class="acts"><a class="gh" href="` + repo + `">GitHub</a><a class="key blue" href="` + root + `index.html#install">Get Verd</a>` +
+	return `<header class="bar" id="bar"><a class="logo" href="` + root + `index.html"><img src="` + root + `assets/logo.svg" alt="" width="28" height="28">verd</a>` +
+		`<nav class="links" id="menu" aria-label="Site">` + l("how", "index.html#how", "How it works") + l("features", "index.html#features", "Features") +
+		l("guide", "guide/index.html", "Guide") + l("docs", "docs/index.html", "Reference") + l("install", "install.html", "Install") + `</nav>` +
+		`<div class="acts"><a class="gh" href="` + repo + `">GitHub</a><a class="key blue" href="` + root + `index.html#downloads">Get verd</a>` +
 		`<button class="key burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button></div><span class="prog"></span></header>`
 }
 
-// footer closes every page with the Strike logo.
+// footer closes every page with the name built from four keys.
 func footer(root string) string {
-	return `<footer><a class="return" href="` + root + `index.html"><img width="36" height="36" src="` + root + `assets/logo.svg" alt="">verd</a><div class="foot">` +
+	return `<footer><div class="mark" aria-hidden="true"><span>v</span><span>e</span><span>r</span><span>d</span></div><div class="foot">` +
 		`<div><a href="` + root + `guide/index.html">Guide</a><a href="` + root + `docs/index.html">Docs</a><a href="` + root + `usage.html">Usage</a></div>` +
 		`<div><a href="` + root + `install.html">Install</a><a href="` + repo + `/releases">Releases</a><a href="` + root + `docs/keys.html">Keys</a></div>` +
 		`<div><a href="` + repo + `">GitHub</a><a href="` + repo + `/issues">Issues</a><a href="` + root + `guide/troubleshooting.html">Troubleshooting</a></div>` +
-		`<div class="wide"><span>Verd · Competitive programming for Linux and macOS.</span><span class="soft">MIT licensed. Not affiliated with Codeforces or CSES.</span></div></div>` +
-		`<div class="last"><span>Codeforces + CSES</span><a class="key blue" href="` + root + `index.html#install">Install Verd</a></div></footer>`
+		`<div class="wide"><span>verd is a keyboard-driven terminal app for Codeforces and CSES.</span><span class="soft">MIT licensed. Not affiliated with Codeforces or CSES.</span></div></div>` +
+		`<div class="last"><span>Made for people who would rather not alt+tab.</span><a class="key blue" href="` + root + `index.html#downloads">Install verd</a></div></footer>`
 }
 
 func write(path string, t *template.Template, p page) error {
@@ -347,19 +349,19 @@ func copyDir(src, dst string) error {
 
 const head = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}} · verd</title><meta name="description" content="{{.Desc}}"><meta name="theme-color" content="#0f1012">
-{{.HeadX}}</head><body class="docs">{{.Nav}}<main id="main">`
+{{.HeadX}}</head><body class="docs">{{.Nav}}`
 
-const tail = `</main>{{.Footer}}{{.Tail}}</body></html>`
+const tail = `{{.Footer}}{{.Tail}}</body></html>`
 
 const tocBlock = `{{if .TOC}}<aside class="toc"><h4>On this page</h4>{{range .TOC}}<a href="{{.Href}}">{{.Title}}</a>{{end}}</aside>{{end}}`
 
 var proseTmpl = template.Must(template.New("prose").Parse(head + `<div class="layout nosidebar"><article class="prose">{{.BodyHTML}}</article>` + tocBlock + `</div>` + tail))
 
-var docTmpl = template.Must(template.New("doc").Funcs(nil).Parse(head + `<div class="layout"><nav class="side" aria-label="Documentation"><h4>{{.SideTitle}}</h4>{{range .Side}}<a{{if .On}} class="on" aria-current="page"{{end}} href="{{.Href}}">{{.Title}}</a>{{end}}</nav>
+var docTmpl = template.Must(template.New("doc").Funcs(nil).Parse(head + `<div class="layout"><nav class="side" aria-label="Documentation"><h4>{{.SideTitle}}</h4>{{range .Side}}<a{{if .On}} class="on"{{end}} href="{{.Href}}">{{.Title}}</a>{{end}}</nav>
 <article class="prose">{{.BodyHTML}}<div class="pager">{{if .Prev}}<a href="{{.Prev.Href}}"><small>Previous</small>{{.Prev.Title}}</a>{{else}}<span></span>{{end}}{{if .Next}}<a class="next" href="{{.Next.Href}}"><small>Next</small>{{.Next.Title}}</a>{{end}}</div></article>` + tocBlock + `</div>` + tail))
 
 var docIndexTmpl = template.Must(template.New("idx").Parse(head + `<div class="pagehead"><h1>{{.Heading}}</h1><p>{{.Lead}}</p></div>
-<div class="chapter-search" hidden><label for="filter">Find a chapter</label><input type="search" id="filter" placeholder="Search titles and topics" autocomplete="off"><output for="filter" aria-live="polite"></output></div><div class="docgrid">{{range $c := .TOC}}<a href="{{$c.Href}}"><h3>{{$c.Title}}</h3><p>{{$c.Blurb}}</p></a>{{end}}</div>` + tail))
+<div class="docgrid">{{range $c := .TOC}}<a href="{{$c.Href}}"><h3>{{$c.Title}}</h3><p>{{$c.Blurb}}</p></a>{{end}}</div>` + tail))
 
 // BodyHTML is Body as trusted HTML.
 func (p page) BodyHTML() template.HTML { return template.HTML(p.Body) }

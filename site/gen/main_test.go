@@ -94,21 +94,37 @@ func TestFixLinkMapsGuideAndDocs(t *testing.T) {
 	}
 }
 
-// Inactive gallery views are resolved in JS, so the general link checker
-// cannot see their PNG paths.
-func TestGalleryCaptures(t *testing.T) {
-	html, err := os.ReadFile("../content/index.html")
+func TestTerminalLanding(t *testing.T) {
+	body, err := os.ReadFile("../content/index.html")
 	if err != nil {
 		t.Fatal(err)
 	}
-	views := regexp.MustCompile(`data-view="([^"]+)"`).FindAllStringSubmatch(string(html), -1)
-	if len(views) == 0 {
-		t.Fatal("missing gallery views")
+	for _, id := range []string{"rig", "now", "stage", "term", "band", "chapters", "howterm", "player", "play", "vid", "vkey", "tdial", "cmd", "copy"} {
+		if !strings.Contains(string(body), `id="`+id+`"`) {
+			t.Errorf("missing interactive landing control #%s", id)
+		}
 	}
-	for _, view := range views {
-		file := filepath.Join("../assets", view[1]+".png")
+}
+
+func TestInstallSurfaces(t *testing.T) {
+	home, err := os.ReadFile("../content/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"terminal", "desktop", "browser"} {
+		for _, attribute := range []string{
+			`id="tab-` + name + `"`, `aria-controls="download-` + name + `"`,
+			`id="download-` + name + `"`, `aria-labelledby="tab-` + name + `"`,
+		} {
+			if strings.Count(string(home), attribute) != 1 {
+				t.Errorf("expected one %s", attribute)
+			}
+		}
+	}
+	for _, name := range []string{"editor", "paper", "tests", "stats", "companion", "sent"} {
+		file := filepath.Join("../assets", name+".png")
 		if info, err := os.Stat(file); err != nil || info.Size() == 0 {
-			t.Errorf("missing capture: %s", file)
+			t.Errorf("missing product capture: %s", file)
 		}
 	}
 }

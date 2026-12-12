@@ -1,103 +1,102 @@
 WEBVTT
 
-00:00:00.000 --> 00:00:02.000
-[Keys tap] $ verd
+00:00:00.000 --> 00:00:03.000
+I wanted to solve one problem. Split a
+watermelon into two even pieces.
 
-00:00:02.000 --> 00:00:06.000
-Search Codeforces and optional CSES. Filter by
-rating and topic.
+00:00:03.000 --> 00:00:06.000
+But first: create files. Copy the sample.
+Switch windows.
 
-00:00:06.000 --> 00:00:10.000
-Watermelon. Split it into two even weights.
-Both local tests pass.
+00:00:06.000 --> 00:00:09.000
+Set up the build. Redirect input. Compare the
+result by eye. Again.
 
-00:00:10.000 --> 00:00:13.000
-Stress testing finds a mismatch. Expected NO.
-Got YES.
+00:00:09.000 --> 00:00:13.000
+I was practicing the setup. So I built Verd.
 
-00:00:13.000 --> 00:00:18.000
-Two kilos split into one and one. Both odd.
-Awkward.
+00:00:13.000 --> 00:00:16.000
+Verd runs in the terminal. Browse Codeforces
+and CSES problems.
 
-00:00:18.000 --> 00:00:22.000
-Save the case. Reveal a hint. Fix the code. All
-three tests pass locally.
+00:00:16.000 --> 00:00:20.000
+Search for Watermelon. Open the statement and
+samples together.
 
-00:00:22.000 --> 00:00:24.000
-Filter failures. Rerun them.
+00:00:20.000 --> 00:00:23.000
+Eight kilos split into two and six. So just
+test for an even weight, right?
 
-00:00:24.000 --> 00:00:27.000
-Reuse templates and snippets.
+00:00:23.000 --> 00:00:27.000
+In Neovim, I write the condition and save.
 
-00:00:27.000 --> 00:00:29.000
-Ctrl+K opens the command palette.
+00:00:27.000 --> 00:00:30.000
+I run the sample locally. Eight passes.
 
-00:00:29.000 --> 00:00:33.000
-[Music stops] Terminal a bit much? We’ve got
-you.
+00:00:30.000 --> 00:00:34.000
+Stress testing finds a mismatch. The input is
+two.
 
-00:00:33.000 --> 00:00:37.000
-Verd Desktop. Same workspace, built-in editor.
+00:00:34.000 --> 00:00:37.000
+It should say NO. My code says YES. I save that
+case.
 
-00:00:37.000 --> 00:00:41.000
-Chrome or Firefox: Focus mode and one click to
-send to a paired, running client.
+00:00:37.000 --> 00:00:40.500
+Now :VerdTest in Neovim can catch the same bug.
 
-00:00:41.000 --> 00:00:45.000
-Read the math. Open the diagram at actual size.
+00:00:40.500 --> 00:00:44.000
+One hint at a time: what is the smallest
+positive even number?
 
-00:00:45.000 --> 00:00:48.000
-Write beside the statement. Optional clangd or
-Pyright support.
+00:00:44.000 --> 00:00:47.000
+Two plus two. Both pieces have to weigh at
+least two.
 
-00:00:48.000 --> 00:00:52.000
-The sample passes. The custom test expects
-positions 3 and 4, not 2 and 2.
+00:00:47.000 --> 00:00:52.000
+Prefer a window? The extension can focus the
+question and send it to Verd Desktop.
 
-00:00:52.000 --> 00:00:55.000
-The code reused position 2. Use two different
-positions instead.
+00:00:52.000 --> 00:00:58.000
+In the desktop reader I scroll through the
+question and enlarge the example.
 
-00:00:55.000 --> 00:00:58.000
-Check for a match before storing the current
-value.
+00:00:58.000 --> 00:01:01.000
+The question and my file fit side by side.
 
-00:00:58.000 --> 00:01:02.000
-Both tests pass locally. Review and submit on
-the official judge yourself.
+00:01:01.000 --> 00:01:04.500
+The saved case still fails. Input 2, expected
+NO, actual YES.
 
-00:01:02.000 --> 00:01:08.000
-Keep your Neovim or LazyVim setup. Pick a
-problem, run tests and inspect saved cases.
+00:01:04.500 --> 00:01:09.000
+Add one guard: the weight must also be greater
+than two. Save.
 
-00:01:08.000 --> 00:01:12.000
-Choose a theme, text size, surface and Vim
-motions.
+00:01:09.000 --> 00:01:12.000
+Run both local tests again. Two out of two.
 
-00:01:12.000 --> 00:01:15.000
-In a live round, track your position alongside
-the problem. Illustrative standings.
+00:01:12.000 --> 00:01:15.500
+The gavel falls and turns into a check. Both
+local tests pass.
 
-00:01:15.000 --> 00:01:20.000
-Replay a Codeforces round against the clock, or
-practice without a timer.
+00:01:15.500 --> 00:01:19.500
+Review and copy the code. I decide when to send
+it to the judge.
 
-00:01:20.000 --> 00:01:24.000
-See where you struggle. Pick another problem
-from a weak topic.
+00:01:19.500 --> 00:01:25.000
+The next day, I can practice an old round
+against the clock.
 
-00:01:24.000 --> 00:01:28.000
-Export local Codeforces and CSES progress as
-SVG, PNG or PDF. Example data.
+00:01:25.000 --> 00:01:29.000
+Reuse my snippets and search commands to run
+only failed tests.
 
-00:01:28.000 --> 00:01:34.000
-The offline lesson seats seven people at tables
-of three. Make room for one more.
+00:01:29.000 --> 00:01:33.000
+Choose a theme and how much code help I want.
 
-00:01:34.000 --> 00:01:38.000
-One workflow across terminal, browser, desktop
-and editor.
+00:01:33.000 --> 00:01:38.000
+See progress across both platforms. Export a
+card as SVG, PNG or PDF.
 
 00:01:38.000 --> 00:01:42.000
-Stay in flow. Get started at
-moneytosms.github.io/verd.
+Verd. Practice problems, not setup.
+moneytosms.github.io/verd
