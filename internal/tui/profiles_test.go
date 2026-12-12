@@ -43,3 +43,23 @@ func TestProfileEditorKeys(t *testing.T) {
 		t.Fatal("remove or close failed")
 	}
 }
+
+func TestProfileDebugCompileKeys(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	if err := config.ChangeLang(path, "add", "go", nil); err != nil {
+		t.Fatal(err)
+	}
+	m := New(nil, "", Deps{ProfilePath: path}).openProfiles()
+	m.profiles.row = slices.Index(m.profiles.names, "go")
+	m, _ = send(m, "enter")
+	for i := 0; i < slices.Index(config.LangFields, "debug_compile"); i++ {
+		m, _ = send(m, "j")
+	}
+	for _, key := range []string{"enter", "go build -race -o {bin} {src}", "enter", "s"} {
+		m, _ = send(m, key)
+	}
+	cfg, err := config.Load(path)
+	if err != nil || !slices.Equal(cfg.Lang["go"].DebugCompile, []string{"go", "build", "-race", "-o", "{bin}", "{src}"}) {
+		t.Fatalf("debug command not saved: %+v %v", cfg.Lang["go"], err)
+	}
+}

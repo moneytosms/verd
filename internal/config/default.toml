@@ -151,6 +151,8 @@
 # ext = "cpp"
 # compile = ["g++", "-std=c++20", "-O2", "-Wall", "-o", "{bin}", "{src}"]
 # run = ["{bin}"]
+# Optional full replacement for the automatic WA/RE diagnostic build:
+# debug_compile = ["g++", "-std=c++20", "-g", "-fsanitize=undefined", "-o", "{bin}", "{src}"]
 # cf_compiler_id = 89
 # Per-language testing overrides: time_multiplier, float_eps, memory_multiplier, template.
 # These override the global config when set (use 0 to inherit).

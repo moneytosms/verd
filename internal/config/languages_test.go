@@ -137,3 +137,30 @@ func TestProfileQuotedNameAndInlineGuard(t *testing.T) {
 		t.Fatal("inline profile changed")
 	}
 }
+
+func TestDebugCompileProfile(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.toml")
+	debug := `["go","build","-gcflags=all=-N -l","-o","{bin}","{src}"]`
+	if err := ChangeLang(path, "add", "go", map[string]string{"debug_compile": debug}); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load(path)
+	if err != nil || cfg.Lang["go"].Fields()["debug_compile"] != debug || !reflect.DeepEqual(cfg.Lang["go"].Compile, LangPreset("go").Compile) {
+		t.Fatalf("round trip: %+v %v", cfg.Lang["go"], err)
+	}
+	for _, value := range []string{"go build {src}", "go build -o {bin}", "verd-missing-debug -o {bin} {src}", `["go",1]`} {
+		if err := ChangeLang(path, "edit", "go", map[string]string{"debug_compile": value}); err == nil || !strings.Contains(err.Error(), "debug_compile") {
+			t.Fatalf("expected debug_compile error for %q, got %v", value, err)
+		}
+	}
+	if err := ChangeLang(path, "edit", "python", map[string]string{"debug_compile": debug}); err == nil {
+		t.Fatal("interpreted profile accepted a diagnostic build")
+	}
+	if err := ChangeLang(path, "edit", "go", map[string]string{"debug_compile": ""}); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err = Load(path)
+	if err != nil || len(cfg.Lang["go"].DebugCompile) != 0 {
+		t.Fatalf("reset: %+v %v", cfg.Lang["go"], err)
+	}
+}

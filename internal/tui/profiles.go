@@ -227,6 +227,8 @@ func (m Model) profilesBox() []string {
 		}
 		if note == "" {
 			switch config.LangFields[at] {
+			case "debug_compile":
+				note = "Optional WA/RE rebuild. Full command with {src} and {bin}. Blank uses automatic detection."
 			case "compile", "run":
 				note = "Command or JSON array. Use {src}, {bin}, {dir}, {include}. Leave compile blank for interpreters."
 			case "ext":

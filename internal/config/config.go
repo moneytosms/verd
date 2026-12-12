@@ -75,6 +75,7 @@ type Config struct {
 type Lang struct {
 	Ext              string   `toml:"ext"`
 	Compile          []string `toml:"compile"`
+	DebugCompile     []string `toml:"debug_compile,omitempty"` // optional full build command for failed tests
 	Run              []string `toml:"run"`
 	CFCompilerID     int      `toml:"cf_compiler_id"`
 	TimeMultiplier   float64  `toml:"time_multiplier"`

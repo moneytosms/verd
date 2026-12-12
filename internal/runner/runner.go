@@ -480,10 +480,17 @@ func clipLine(s string) string {
 // sanitizerMarks are what a sanitizer or libstdc++ debug-mode abort prints.
 var sanitizerMarks = []string{"Sanitizer", "runtime error:", "Error: attempt to"}
 
-// debugArgv turns a gcc/clang compile line into one that finds memory errors: -g, address and
-// undefined-behavior sanitizers, bounds-checked std containers, -O1. nil if the compiler is not gcc-like.
-func debugArgv(compile []string) []string {
-	if len(compile) == 0 || !strings.Contains(filepath.Base(compile[0]), "g++") && !strings.Contains(filepath.Base(compile[0]), "gcc") {
+// debugArgv uses the profile's complete diagnostic build command if set.
+// Otherwise keep the automatic sanitizer build for recognized drivers.
+func debugArgv(lang config.Lang) []string {
+	compile := lang.Compile
+	if len(compile) == 0 {
+		return nil
+	}
+	if len(lang.DebugCompile) > 0 {
+		return lang.DebugCompile
+	}
+	if !strings.Contains(filepath.Base(compile[0]), "g++") && !strings.Contains(filepath.Base(compile[0]), "gcc") {
 		return nil
 	}
 	out := []string{compile[0], "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined"}
@@ -506,7 +513,7 @@ func (r *run) sanitize(t workspace.Test, res Result) Result {
 	if r.dbg == nil {
 		spec := r.spec
 		spec.OnFailure = nil
-		spec.Lang.Compile = debugArgv(r.spec.Lang.Compile)
+		spec.Lang.Compile = debugArgv(r.spec.Lang)
 		r.dbg = &run{spec: spec, ctx: r.ctx}
 		if spec.Lang.Compile == nil {
 			r.dbgBad = true
@@ -518,6 +525,17 @@ func (r *run) sanitize(t workspace.Test, res Result) Result {
 		return res
 	}
 	d := r.dbg.runTest(t)
+	if len(r.spec.Lang.DebugCompile) > 0 {
+		// Other toolchains can report useful diagnostics without GCC markers.
+		// Keep the original failure, but avoid repeating identical stderr.
+		if d.Stderr != "" && d.Stderr != res.Stderr {
+			if res.Stderr != "" && !strings.HasSuffix(res.Stderr, "\n") {
+				res.Stderr += "\n"
+			}
+			res.Stderr += "[verd: debug rerun]\n" + d.Stderr
+		}
+		return res
+	}
 	for _, m := range sanitizerMarks {
 		if strings.Contains(d.Stderr, m) {
 			res.Stderr = "[verd: rerun with sanitizers]\n" + d.Stderr

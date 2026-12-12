@@ -19,7 +19,7 @@ import (
 )
 
 // LangFields is the shared order for the Settings editor and CLI.
-var LangFields = []string{"ext", "compile", "run", "template", "cf_compiler_id", "time_multiplier", "memory_multiplier", "float_eps"}
+var LangFields = []string{"ext", "compile", "run", "template", "cf_compiler_id", "time_multiplier", "memory_multiplier", "float_eps", "debug_compile"}
 
 // LangPreset supplies an editable local toolchain. It never guesses a remote compiler ID.
 func LangPreset(name string) Lang {
@@ -40,6 +40,7 @@ func (l Lang) Fields() map[string]string {
 	f := func(x float64) string { return strconv.FormatFloat(x, 'g', -1, 64) }
 	return map[string]string{
 		"ext": l.Ext, "compile": commandText(l.Compile), "run": commandText(l.Run), "template": l.Template,
+		"debug_compile":  commandText(l.DebugCompile),
 		"cf_compiler_id": strconv.Itoa(l.CFCompilerID), "time_multiplier": f(l.TimeMultiplier), "memory_multiplier": f(l.MemoryMultiplier), "float_eps": f(l.FloatEps),
 	}
 }
@@ -107,6 +108,14 @@ func CheckLang(l Lang, look func(string) (string, error)) error {
 		}
 		return nil
 	}
+	if len(l.DebugCompile) > 0 {
+		if len(l.Compile) == 0 {
+			return errors.New("debug_compile requires a compiled language")
+		}
+		if err := check("debug_compile", l.DebugCompile, "{src}", "{bin}"); err != nil {
+			return err
+		}
+	}
 	if len(l.Compile) > 0 {
 		if err := check("compile", l.Compile, "{src}", "{bin}"); err != nil {
 			return err
@@ -135,7 +144,7 @@ func parseLangField(key, value string) (any, error) {
 			value = filepath.Join(dir, value[2:])
 		}
 		return value, nil
-	case "compile", "run":
+	case "compile", "debug_compile", "run":
 		return parseArgv(value)
 	case "cf_compiler_id":
 		return strconv.Atoi(value)

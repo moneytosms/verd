@@ -96,6 +96,12 @@ The compile cache tracks source, compile arguments, the resolved compiler and wo
 - A Custom Test whose `.ans` is empty is not judged: it shows `??` and the output, so it doubles as a scratch run.
 - A failing line in the full view shows `want: ...` under it, and the header counts how many lines differ.
 
+### Diagnostic reruns
+
+For a different compiler or sanitizer, set **Settings → Language profiles → debug_compile** or use [`verd lang edit`](./config.md#languages). Provide the **entire** trusted build command including `{src}` and `{bin}`, not just extra flags. Verd runs the argument list directly, without a shell. The profile's normal `run` command must also work with the diagnostic binary.
+
+Only WA and RE trigger this build. A custom diagnostic run appends distinct stderr under `[verd: debug rerun]` without changing the original output, verdict or timings. If the build fails, the original result stands. Leave the field blank for the normal automatic sanitizer detection. Interpreted profiles do not use a diagnostic build.
+
 ### Checker and validator (optional)
 
 Drop a file next to the Solution in the same language and verd picks it up. Nothing to configure.

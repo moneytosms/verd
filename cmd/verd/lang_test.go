@@ -78,3 +78,41 @@ func TestCompiledProfileRebuild(t *testing.T) {
 		}
 	}
 }
+
+func TestLanguageDebugCompileRerun(t *testing.T) {
+	if _, err := exec.LookPath("g++"); err != nil {
+		t.Skip("g++ unavailable")
+	}
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
+	root, path, cache, detail := setup(t, `#include <cstdio>
+int main() {
+#ifdef DIAG
+    fprintf(stderr, "diagnostic %d\n", DIAG);
+#else
+    fprintf(stderr, "original\n");
+#endif
+    puts("0");
+}`, "main.cpp", sumDetail)
+	var out bytes.Buffer
+	for _, flag := range []string{"1", "2"} {
+		cmd := "g++ -DDIAG=" + flag + " -o {bin} {src}"
+		if err := run([]string{"lang", "edit", "cpp", "--debug-compile", cmd}, &out); err != nil {
+			t.Fatal(err)
+		}
+		out.Reset()
+		if err := run([]string{"lang", "show", "cpp"}, &out); err != nil || !strings.Contains(out.String(), "debug_compile = "+cmd) {
+			t.Fatalf("show: %v %s", err, out.String())
+		}
+		cfg, err := config.Load(filepath.Join(config.Dir(), "config.toml"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		cfg.Workspace = root.Workspace
+		out.Reset()
+		err = testCmd(context.Background(), &out, cfg, cache, detail, nil, path, testOpts{verbose: true})
+		if exitCode(err) != 1 || !strings.Contains(out.String(), "WA") || !strings.Contains(out.String(), "original") || !strings.Contains(out.String(), "diagnostic "+flag) {
+			t.Fatalf("diagnostic %s: %v %s", flag, err, out.String())
+		}
+	}
+}

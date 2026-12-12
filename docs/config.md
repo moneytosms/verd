@@ -58,6 +58,8 @@ verd lang add rust
 verd lang add ruby --ext rb --run 'ruby {src}'
 verd lang edit cpp --compile 'g++ -std=c++23 -O2 -I{include} -o {bin} {src}'
 verd lang edit python --run '["python3", "-O", "{src}"]' --time-multiplier 2
+verd lang edit cpp --debug-compile 'g++ -std=c++20 -g -fsanitize=undefined -I{include} -o {bin} {src}'
+verd lang edit cpp --debug-compile ''  # restore automatic detection
 verd lang rm ruby
 verd doctor
 ```
@@ -90,6 +92,7 @@ cf_compiler_id = 75
 | --- | --- |
 | `ext` | File extension of Solutions. |
 | `compile` | Build command. Omit for interpreted languages. |
+| `debug_compile` | Optional full build command for [diagnostic reruns](./testing.md#diagnostic-reruns) on WA or RE. Compiled languages only. Include `{src}` and `{bin}`; blank restores automatic detection. |
 | `run` | Run command. With no `compile`, it runs `{src}` directly. |
 | `cf_compiler_id` | The Codeforces `programTypeId`, used by [direct submit](./submit.md#direct-mode). |
 | `time_multiplier` | Scales this language's time limit (overrides global `time_multiplier`; `0` = inherit). Use for slow languages like Python or JVM. |
