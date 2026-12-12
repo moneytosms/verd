@@ -39,7 +39,13 @@ jobs:
         with: {go-version-file: go.mod}
       - uses: actions/setup-node@v4
         with: {node-version: 22}
-      - run: sudo apt-get update && sudo apt-get install -y tmux neovim
+      - run: |
+          # Only Ubuntu packages are needed, not the runner's third-party feeds.
+          sources=/etc/apt/sources.list.d/ubuntu.sources
+          test -s "$sources"
+          apt_opts=(-o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${apt_opts[@]}" update
+          sudo apt-get "${apt_opts[@]}" install -y tmux neovim
       - run: go test ./...
       - run: bash .github/release/build-v1.sh
       - uses: actions/upload-artifact@v4
@@ -65,8 +71,12 @@ jobs:
             desktop/go.sum
       - if: runner.os == 'Linux'
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev xdg-utils
+          # Only Ubuntu packages are needed, not the runner's third-party feeds.
+          sources=/etc/apt/sources.list.d/ubuntu.sources
+          test -s "$sources"
+          apt_opts=(-o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${apt_opts[@]}" update
+          sudo apt-get "${apt_opts[@]}" install -y build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev xdg-utils
       - name: Build and check matching desktop, CLI and judge helper
         shell: bash
         run: |
@@ -141,6 +151,20 @@ jobs:
           test "$(gh api "$api/git/matching-refs/tags/v1.0.0" --jq 'length')" = 0
           existing=$(gh api --paginate "$api/releases" --jq '.[] | select(.tag_name=="v1.0.0") | .id')
           test -z "$existing"
+          cat > "$RUNNER_TEMP/verd-notes.md" <<'NOTES'
+          **Start in the terminal.** Pick a Codeforces problem or enable CSES, read the statement, run samples and stress-test your solution. Save the failing input for the next run. For a first solve without an account, install the CLI and run `verd learn --lang python` with Python 3.
+
+          - **Contests:** track the clock and results, then review a Markdown report.
+          - **Reader:** keep formulas and diagrams with the question. Image quality depends on your terminal.
+          - **Desktop:** split the statement and editor, or focus on code. Vim bindings and language servers are optional.
+          - **Chrome and Firefox:** use Focus on Codeforces or pair a client for **Solve in Verd**.
+          - **Neovim and LazyVim:** use the optional plugin with the same CLI.
+          - **Stats:** export a local SVG, PNG or PDF card.
+
+          **Downloads:** the installer includes the CLI and TUI for Linux and macOS on AMD64 and ARM64. Desktop (Linux x64, Apple silicon) and the browser ZIPs are separate unsigned developer previews. Keep the desktop bundle intact. Local test results are not official verdicts.
+
+          [Install](https://moneytosms.github.io/verd/install.html) · [Guide](https://moneytosms.github.io/verd/guide/index.html) · [Watch the film](https://moneytosms.github.io/verd/#film) · [Setup and limitations](https://github.com/moneytosms/verd/blob/v1.0.0/docs/next-release.md)
+          NOTES
           gh release create v1.0.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title 'Verd 1.0' --notes 'Verd CLI and TUI for Linux and macOS. The desktop bundles and Chrome/Firefox companion ZIPs are unsigned developer previews. Keep each desktop bundle intact. See https://github.com/moneytosms/verd/blob/v1.0.0/docs/next-release.md for setup and limitations.' \
+            --title 'Verd 1.0' --notes-file "$RUNNER_TEMP/verd-notes.md" \
             *.tar.gz *.zip checksums.txt
