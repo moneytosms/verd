@@ -9,7 +9,7 @@
 .ve-pane:focus-within { border-color:var(--accent) }
 .ve-pane .cm-editor { height:clamp(230px,calc(100vh - 335px),76vh); font-size:.91rem; outline:none }
 .ve-pane .cm-scroller { font:inherit; font-family:var(--mono); line-height:1.58; overflow:auto; overscroll-behavior:contain }
-.ve-pane .cm-content,.ve-pane .cm-gutter { padding-block:10px; caret-color:var(--accent) }
+.ve-pane .cm-content { padding-block:10px; caret-color:var(--accent) }
 .ve-pane .cm-gutters { background:var(--panel); color:var(--quiet); border-color:var(--line) }
 .ve-pane .cm-lineNumbers .cm-gutterElement { min-width:3em; padding-inline:8px }
 .ve-pane .cm-line { padding-inline:10px }

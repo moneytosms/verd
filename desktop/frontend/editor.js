@@ -48,20 +48,18 @@ function review(parent,{request,id,url,lang},source) {
   const result = element(dialog,'p','ve-feedback','');
   result.setAttribute('role','status');
   const row = element(dialog,'div','ve-actions');
-  const controls = [];
   function action(css,title,fn) {
     const b = button(row,css,title,async()=>{
-      controls.forEach(c=>c.disabled=true);
+      b.disabled=true;
       try {
         result.textContent = '';
         result.textContent = await fn();
       } catch(err) {
         result.textContent = err.message || String(err);
       } finally {
-        controls.forEach(c=>c.disabled=false);
+        b.disabled=false;
       }
     });
-    controls.push(b);
   }
   action('primary ve-copy','Copy code',async()=>{
     await copy(source);

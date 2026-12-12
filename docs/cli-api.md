@@ -51,6 +51,17 @@ not a verdict. Use `verd help api` for human-readable usage.
 - **edit ID [--lang LANG]** returns `{id, path, line, lang}`. It prepares the
   solution using the selected or CLI default language, but never opens an
   editor, runs code or submits. The path is absolute; line numbers start at 1.
+- **read ID --lang LANG [--expect-path ABSOLUTE_PATH]** returns
+  `{path, revision, source}` for an existing solution. The language is required.
+  The revision is a lowercase SHA-256 digest of the exact bytes.
+- **save ID --lang LANG --revision SHA256 [--expect-path ABSOLUTE_PATH]**
+  accepts source on stdin, not the command line, and returns the same shape
+  as read with the new revision. Use the exact path and language from edit.
+  A path assertion guards against changed config and never selects the file.
+  Both commands require regular, non-linked UTF-8 files up to 1 MiB, without
+  NULs. On `conflict`, keep your draft and compare with a fresh read. On
+  `source`, check input encoding and size. Do not retry with a new revision
+  without reviewing the external edits.
 - **doctor** returns `{healthy, workspace, handle, lang, languages, checks}`.
   Each check has `level` (ok, warn, fail), `name`, and `detail`. A missing
   Codeforces handle or terminal can fail a check without blocking offline work.
