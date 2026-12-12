@@ -1,0 +1,34 @@
+// Bundle against pinned local inputs; no fetches, source maps or runtime CDN.
+import {build} from 'esbuild';
+import {readFileSync, writeFileSync, readdirSync, unlinkSync} from 'node:fs';
+import {basename} from 'node:path';
+import {gzipSync} from 'node:zlib';
+
+const outdir='../frontend';
+const buildResult=await build({
+  entryPoints:{'cm-editor':'code.js'},outdir,format:'esm',target:'es2020',
+  bundle:true,splitting:true,minify:true,charset:'ascii',chunkNames:'cm-[name]-[hash]',
+  legalComments:'none',metafile:true,write:false
+});
+const packages = new Set();
+for (const file of Object.keys(buildResult.metafile.inputs)) {
+  const parts=file.match(/^node_modules\/((?:@[^/]+\/)?[^/]+)\//);
+  if (parts) packages.add(parts[1]);
+}
+const licenses=[...packages].sort().map(name=>{
+  const dir='node_modules/'+name;
+  const meta=JSON.parse(readFileSync(dir+'/package.json'));
+  const license=readdirSync(dir).find(n=>/^licen[sc]e(\.md|\.txt)?$/i.test(n));
+  if (!license) throw Error('No license text: '+name);
+  return name+' '+meta.version+'\n\n'+readFileSync(dir+'/'+license,'utf8').trim();
+});
+const bytes=buildResult.outputFiles.reduce((sum,f)=>sum+f.contents.length,0);
+if (bytes>675000||buildResult.outputFiles.some(f=>f.contents.length>520000)) throw Error('Editor bundle size limit');
+for (const f of readdirSync(outdir)) {
+  if (/^cm-(?:editor|(?:chunk|vim)-[A-Z0-9]+)\.js$/.test(f) && !buildResult.outputFiles.some(o=>basename(o.path)===f)) unlinkSync(outdir+'/'+f);
+}
+for (const file of buildResult.outputFiles) {
+  console.log(basename(file.path),file.contents.length,'bytes, gzip',gzipSync(file.contents).length);
+  writeFileSync(file.path,file.contents);
+}
+writeFileSync('LICENSES.txt',licenses.join('\n\n------\n\n')+'\n');

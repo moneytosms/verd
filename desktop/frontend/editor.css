@@ -1,0 +1,32 @@
+.editorTab { min-width:0; max-width:100%; overflow-wrap:normal; color:var(--ink) }
+.ve-toolbar,.ve-actions,.ve-session { display:flex; align-items:center; flex-wrap:wrap; gap:6px }
+.ve-toolbar { margin:8px 0; font-size:.82rem }
+.ve-name { font:500 .86rem var(--mono); text-overflow:ellipsis; overflow:hidden; white-space:nowrap; max-width:13em }
+.ve-status { color:var(--quiet); margin-right:auto; padding-right:.4em }
+.ve-warning { color:var(--bad); margin:8px 0; font-size:.86rem; overflow-wrap:anywhere }
+.ve-warning:empty,.ve-feedback:empty { display:none }
+.ve-pane { border:1px solid var(--line); background:var(--bg); border-radius:var(--radius); overflow:hidden }
+.ve-pane:focus-within { border-color:var(--accent) }
+.ve-pane .cm-editor { height:clamp(230px,calc(100vh - 335px),76vh); font-size:.91rem; outline:none }
+.ve-pane .cm-scroller { font:inherit; font-family:var(--mono); line-height:1.58; overflow:auto; overscroll-behavior:contain }
+.ve-pane .cm-content,.ve-pane .cm-gutter { padding-block:10px; caret-color:var(--accent) }
+.ve-pane .cm-gutters { background:var(--panel); color:var(--quiet); border-color:var(--line) }
+.ve-pane .cm-lineNumbers .cm-gutterElement { min-width:3em; padding-inline:8px }
+.ve-pane .cm-line { padding-inline:10px }
+.ve-pane .cm-activeLine,.ve-pane .cm-activeLineGutter { background:var(--lift) }
+.ve-pane .cm-activeLineGutter { color:var(--accent) }
+.ve-pane .cm-cursor { border-color:var(--accent) }
+.ve-pane .cm-editor .cm-selectionBackground,.ve-pane .cm-focused .cm-selectionBackground,
+.ve-pane .cm-searchMatch,.ve-pane .cm-selectionMatch { background:var(--blue); opacity:.35 }
+.ve-pane .cm-editor .cm-content .cm-matchingBracket { color:var(--on); background:var(--accent) }
+.ve-pane .cm-panels { background:var(--panel); color:var(--ink); border-color:var(--line); overflow-wrap:anywhere }
+.ve-pane .cm-panel.cm-search { padding:.45rem }
+.ve-pane .cm-panel.cm-search input,.ve-pane .cm-panel.cm-search button { background:var(--lift); color:var(--text); border-color:var(--outline); padding:4px }
+.ve-pane .cm-vim-panel { font:.84rem var(--mono); color:var(--accent); padding:6px 8px }
+.ve-pane .cm-vim-panel input { color:var(--ink) }
+.ve-dialog { width:min(680px,93vw); font-size:.92rem }
+.ve-dialog p,.ve-session { margin:12px 0; color:var(--text) }
+.ve-dialog .ve-feedback { color:var(--accent) }
+.ve-source { max-height:38vh; overflow:auto; padding:14px; border-radius:var(--radius); background:var(--bg); font-size:.89rem; line-height:1.55; white-space:pre; user-select:text; -webkit-user-select:text }
+.ve-session { cursor:pointer; font-size:.87rem }
+.ve-close { margin-left:auto }
