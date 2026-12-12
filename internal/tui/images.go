@@ -35,6 +35,7 @@ type blockFrame struct {
 // Keep large decoded images and block strings only for this statement. Fetch
 // still uses the disk cache; a previously failed image can retry on reload.
 func (m *Model) resetDiagrams() {
+	m.diagram = nil
 	m.imgs, m.imgErr, m.imgBlocks = nil, nil, nil
 	m.imgSent = map[string]image.Point{}
 }
@@ -206,7 +207,8 @@ func (m Model) imageLines(plain string, tm, urls []string, mode img.Mode, w int)
 	for _, r := range rowsText {
 		out = append(out, pad+r)
 	}
-	return append(out, ""), raw.String()
+	hint := m.kx("{problem.diagram} inspect diagram")
+	return append(out, m.styles().Dim.Render(pad+xansi.Truncate(hint, max(1, w-margin), ""))), raw.String()
 }
 
 // scrimText is a line with colours removed for the dimmed background of a modal; picture cells

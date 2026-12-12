@@ -18,7 +18,11 @@ Switching tabs does not close a problem; it waits for you on its own tab.
 
 **Diagrams.** Use `verd config set images auto` for native pixels in kitty or Ghostty, outside a multiplexer. Verd keeps the original resolution up to 2,560 pixels on either side and 3,145,728 pixels total. Resizing the pane refits the picture without uploading another PNG. A small source image still has only its original detail.
 
-On other terminals and inside tmux, screen or zellij, Verd fits the diagram to the pane with adaptive half- and quadrant-block characters. Each cell approximates four samples with two colours. Widen the pane for finer detail; for small labels, press `o` for the original Problem. Use `images blocks` to force text graphics or `images off` for links only. Supported raster formats are PNG, JPEG, GIF (first frame) and WebP.
+On other terminals and inside tmux, screen or zellij, Verd fits the diagram to the pane with adaptive half- and quadrant-block characters. Each cell approximates four samples with two colours. Widen the pane for finer detail. Use `images blocks` to force text graphics or `images off` for links only. Supported raster formats are PNG, JPEG, GIF (first frame) and WebP.
+
+**Read small labels.** Press `D` in a Problem with loaded diagrams. Zoom with `+` / `-` or the wheel, pan with arrows or `hjkl`, reset with `0`, and switch between diagrams with `[` / `]`. Press `Esc` to resume reading where you left off.
+
+In the inspector, `O` sends a full-resolution PNG to the system viewer on a graphical desktop. Verd re-encodes the decoded image in its local cache without fetching it again. In a headless terminal, use zoom and pan instead. Text graphics approximate the source; zooming reveals finer regions but cannot recover details missing from the original. Outside the inspector, `o` still opens the Problem in your browser.
 
 ## Edit
 

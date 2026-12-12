@@ -212,10 +212,11 @@ type Model struct {
 	imgErr    map[string]string      // why an image could not be loaded
 	imgSent   map[string]image.Point // current Kitty placement by address
 	imgPaneH  int                    // height used to fit this statement's diagrams (zero for text only)
-	imgBlocks map[string]blockFrame  // one raster per diagram in the active statement
-	imgWant   bool                   // the statement just loaded: fetch its images
-	rawOut    string                 // terminal escape sequences to write after this update
-	zen       bool                   // session-only: hide the header, footer and Problem info; keep the statement and tests
+	diagram   *diagramView
+	imgBlocks map[string]blockFrame // one raster per diagram in the active statement
+	imgWant   bool                  // the statement just loaded: fetch its images
+	rawOut    string                // terminal escape sequences to write after this update
+	zen       bool                  // session-only: hide the header, footer and Problem info; keep the statement and tests
 	deps      Deps
 	status    map[string]store.Status
 
@@ -804,7 +805,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	nm, cmd := m.update(msg)
 	if mm, ok := nm.(Model); ok {
-		nm = mm.rewrap().clampTestViews(m, msg)
+		mm = mm.rewrap().clampTestViews(m, msg)
+		if mm.diagram != nil {
+			mm = mm.prepareDiagram()
+		}
+		nm = mm
 		if n := nm.(Model); n.imgWant || n.rawOut != "" {
 			cmds := []tea.Cmd{cmd}
 			if n.imgWant {
@@ -847,6 +852,30 @@ func (m Model) rewrap() Model {
 }
 
 func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if m.diagram != nil {
+		switch event := msg.(type) {
+		case tea.KeyPressMsg:
+			return m.diagramKey(event.String())
+		case tea.MouseWheelMsg:
+			if event.Button == tea.MouseWheelUp {
+				return m.diagramKey("+")
+			}
+			if event.Button == tea.MouseWheelDown {
+				return m.diagramKey("-")
+			}
+			return m, nil
+		case tea.MouseMsg, tea.PasteMsg:
+			return m, nil // don't click or paste through to a hidden editor
+		case diagramOpened:
+			if event.view == m.diagram && event.index == m.diagram.index {
+				m.diagram.status = "Full-resolution PNG sent to viewer"
+				if event.err != nil {
+					m.diagram.status = "Cannot open PNG: " + clean(event.err.Error())
+				}
+			}
+			return m, nil
+		}
+	}
 	if m.tour != 0 {
 		if next, ok := m.tourInput(msg); ok {
 			return next, nil
@@ -1440,6 +1469,7 @@ func (m Model) viewing() bool { return m.open != nil && m.tab == m.openTab }
 
 func (m Model) closeProblem() Model {
 	m = m.stopTests().stopStress()
+	m.diagram = nil
 	if m.watchCancel != nil {
 		m.watchCancel()
 		m.watchCancel = nil
@@ -1610,6 +1640,8 @@ func (m Model) problemEdit(k string) (tea.Model, tea.Cmd, bool) {
 		return m.openTM(true), nil, true
 	case "m":
 		return m.toggleMark(*m.open), nil, true
+	case "D":
+		return m.inspectDiagram(), nil, true
 	case "o":
 		return m.openBrowser()
 	}

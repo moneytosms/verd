@@ -133,6 +133,7 @@ var keyActions = []keyAction{
 	{"problem", "diff", "diff the selected failing test", ks("d")},
 	{"problem", "refetch", "refetch statement", ks("r")},
 	{"problem", "open_browser", "open in the browser", ks("o")},
+	{"problem", "diagram", "inspect diagrams: zoom, pan or open the full-resolution PNG", ks("D")},
 	{"problem", "mark_solved", "mark a CSES task solved or not", ks("m")},
 	{"problem", "toggle_tags", "show or hide the tags", ks("v")},
 	{"problem", "reading_palette", "cycle the reading palette: app, paper, sepia, cool, night, mono, contrast, auto", ks("P")},

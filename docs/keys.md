@@ -173,6 +173,7 @@ Contexts: `common`, `tabs`, `app`, `problems`, `contests`, `contest`, `contest_m
 | `d` | `diff` | diff the selected failing test |
 | `r` | `refetch` | refetch statement |
 | `o` | `open_browser` | open in the browser |
+| `D` | `diagram` | inspect diagrams: zoom, pan or open the full-resolution PNG |
 | `m` | `mark_solved` | mark a CSES task solved or not |
 | `v` | `toggle_tags` | show or hide the tags |
 | `P` | `reading_palette` | cycle the reading palette: app, paper, sepia, cool, night, mono, contrast, auto |
