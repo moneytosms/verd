@@ -83,6 +83,9 @@ type Started struct {
 // Offline is detected first (before anything is copied or opened). Every update's Submission is
 // upserted into the store.
 func (s *submitter) begin(ctx context.Context, p cf.Problem, lang string) (*Started, error) {
+	if p.ContestID <= 0 {
+		return nil, errors.New("local practice has no remote judge; run verd test instead")
+	}
 	ref, err := solutionRef(s.cfg, p, lang)
 	if err != nil {
 		return nil, err
@@ -208,5 +211,16 @@ func absSolutionProblem(cfg config.Config, path string) (cf.Problem, string, err
 	if err != nil {
 		return cf.Problem{}, "", err
 	}
-	return cf.Problem{ContestID: ref.Contest, Index: ref.Index}, ref.Lang, nil
+	if ref.Contest <= 0 {
+		return cf.Problem{}, "", errors.New("local practice has no remote judge; run verd test instead")
+	}
+	p := cf.Problem{ContestID: ref.Contest, Index: ref.Index}
+	main, err := solutionRef(cfg, p, ref.Lang)
+	if err != nil {
+		return cf.Problem{}, "", err
+	}
+	if main.Path != ref.Path {
+		return cf.Problem{}, "", fmt.Errorf("submit the main solution explicitly: %s", main.Path)
+	}
+	return p, ref.Lang, nil
 }

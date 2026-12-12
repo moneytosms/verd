@@ -25,6 +25,7 @@ type Program struct {
 }
 
 type Spec struct {
+	OnFailure            func(Result) // one saved case after the search, never a speculative worker result
 	Gen, Solution, Brute Program
 	Validator            Program // optional: reads an input on stdin, exits non-zero if it breaks the Problem's constraints
 	CacheDir             string
@@ -89,6 +90,9 @@ func Run(ctx context.Context, spec Spec) <-chan Event {
 			case <-ctx.Done():
 			}
 		})
+		if spec.OnFailure != nil && ctx.Err() == nil && (res.Kind == Mismatch || res.Kind == SolutionRE || res.Kind == SolutionTLE) {
+			spec.OnFailure(res)
+		}
 		ch <- Event{Iter: res.Iterations, Seed: res.Seed, Done: true, Result: res}
 	}()
 	return ch
@@ -354,9 +358,9 @@ func (h *hunt) solve(wctx context.Context, i int, in string, limit time.Duration
 	case wctx.Err() != nil:
 		return "", nil, false
 	case stle:
-		return "", &Result{Kind: SolutionTLE, Iterations: i, Seed: i, Input: in}, true
+		return "", &Result{Kind: SolutionTLE, Iterations: i, Seed: i, Input: in, Got: got, Err: se}, true
 	case sc != 0:
-		return "", &Result{Kind: SolutionRE, Iterations: i, Seed: i, Input: in, Err: se}, true
+		return "", &Result{Kind: SolutionRE, Iterations: i, Seed: i, Input: in, Got: got, Err: se}, true
 	}
 	return got, nil, true
 }

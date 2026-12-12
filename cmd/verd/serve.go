@@ -66,7 +66,7 @@ func testHandler(cfg config.Config, cacheDir string, detail detailFunc, savedMod
 		shown := make(chan runner.Event, 256)
 		attach(tui.ExternalRun{Problem: cf.Problem{ContestID: prep.ref.Contest, Index: prep.ref.Index}, Events: shown})
 		defer close(shown)
-		for ev := range runner.Run(ctx, prep.spec) {
+		for ev := range runRecorded(ctx, cfg, prep.spec) {
 			if m := ipc.FromEvent(ev); m.Kind != "" {
 				emit(m)
 			}
@@ -171,7 +171,7 @@ func stressHandler(cfg config.Config, cacheDir string, detail detailFunc, savedM
 		shown := make(chan stress.Event, 64)
 		attach(tui.ExternalRun{Problem: cf.Problem{ContestID: ref.Contest, Index: ref.Index}, Stress: shown})
 		defer close(shown)
-		for e := range stress.Run(ctx, spec) {
+		for e := range recordedStress(ctx, cfg, spec) {
 			if e.Done {
 				emit(ipc.Message{Kind: "stress", Final: true, Stress: &e.Result})
 				select {

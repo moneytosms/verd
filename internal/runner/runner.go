@@ -39,10 +39,13 @@ const (
 )
 
 type Spec struct {
-	Solution string // path to the source file
-	Lang     config.Lang
-	CacheDir string // compiled binaries live here
-	Tests    []workspace.Test
+	// OnFailure receives the first failed case before its input is closed.
+	// Read synchronously: Result.Input is only a preview for large cases.
+	OnFailure func(Result, io.Reader)
+	Solution  string // path to the source file
+	Lang      config.Lang
+	CacheDir  string // compiled binaries live here
+	Tests     []workspace.Test
 
 	TimeLimitMS int // the Problem's limit; 0 = unlimited
 	MemoryMB    int // soft: reported and flagged MLE, not enforced; 0 = unchecked
@@ -363,6 +366,10 @@ func (r *run) runTest(t workspace.Test) Result {
 
 	timedOut := killed || (r.spec.TimeLimitMS > 0 && elapsed > limit)
 	r.judge(t, &res, timedOut, stdout.overflow, waitErr, outCap)
+	if r.spec.OnFailure != nil && res.Verdict != AC && res.Verdict != Unk && r.ctx.Err() == nil {
+		r.spec.OnFailure(res, io.NewSectionReader(in, 0, 1<<63-1))
+		r.spec.OnFailure = nil
+	}
 	return res
 }
 
@@ -498,6 +505,7 @@ func (r *run) sanitize(t workspace.Test, res Result) Result {
 	}
 	if r.dbg == nil {
 		spec := r.spec
+		spec.OnFailure = nil
 		spec.Lang.Compile = debugArgv(r.spec.Lang.Compile)
 		r.dbg = &run{spec: spec, ctx: r.ctx}
 		if spec.Lang.Compile == nil {
