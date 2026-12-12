@@ -34,10 +34,14 @@ func locateCLI(exe, digest string) (string, error) {
 		}
 		return exec.LookPath("verd")
 	}
-	path := filepath.Join(filepath.Dir(exe), "verd")
+	return sibling(exe, "verd", digest)
+}
+
+func sibling(exe, name, digest string) (string, error) {
+	path := filepath.Join(filepath.Dir(exe), name)
 	info, err := os.Lstat(path)
 	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0111 == 0 {
-		return "", errors.New("missing bundled verd executable; rebuild the desktop package")
+		return "", fmt.Errorf("missing bundled %s executable; rebuild the desktop package", name)
 	}
 	f, err := os.Open(path)
 	if err != nil {
@@ -49,7 +53,7 @@ func locateCLI(exe, digest string) (string, error) {
 		return "", err
 	}
 	if fmt.Sprintf("%x", sum.Sum(nil)) != digest {
-		return "", errors.New("bundled verd checksum mismatch; rebuild the desktop package")
+		return "", fmt.Errorf("bundled %s checksum mismatch; rebuild the desktop package", name)
 	}
 	return path, nil
 }

@@ -38,6 +38,7 @@ type App struct {
 	files      map[string]bool
 	prepared   map[string]solution
 	writing    sync.Mutex
+	judgeMu    sync.Mutex
 	cancelRun  context.CancelFunc
 }
 
@@ -121,6 +122,9 @@ func (a *App) browser(action string) payload {
 
 func (a *App) close() {
 	a.stop()
+	// CommandContext terminates the isolated judge helper. Reap it before exit.
+	a.judgeMu.Lock()
+	a.judgeMu.Unlock()
 	a.bridgeMu.Lock()
 	defer a.bridgeMu.Unlock()
 	if a.server != nil {
@@ -270,8 +274,8 @@ func (a *App) Request(action string, args []string) payload {
 	if action == "export" {
 		return a.exportStats(args)
 	}
-	if action == "submitPage" && len(args) == 1 {
-		return submitPage(args[0])
+	if action == "submitPage" {
+		return a.submitPage(args)
 	}
 	if action == "read" || action == "save" {
 		return a.editSource(action, args)

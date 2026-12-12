@@ -68,3 +68,15 @@ func TestRealEditorCLI(t *testing.T) {
 		t.Fatal(string(got), err)
 	}
 }
+
+func TestJudgeWindowRequiresNativeHelper(t *testing.T) {
+	app := isolated(t, "")
+	url := "https://codeforces.com/contest/42/problem/B"
+	// No executable is bound in an unbundled go test binary.
+	for _, mode := range []string{"compact", "remember"} {
+		requireFailure(t, app.Request("submitPage", []string{url, mode}), "window")
+	}
+	for _, args := range [][]string{{}, {url, "--remember"}, {url, "compact", "remember"}, {url, "file:///"}} {
+		requireFailure(t, app.Request("submitPage", args), "arguments")
+	}
+}

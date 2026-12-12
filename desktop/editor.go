@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"regexp"
 	"runtime"
@@ -32,9 +33,8 @@ func (a *App) prepare(response payload) {
 
 var revisionPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
-// File actions use an opaque lookup into the previous edit result. Neither an
-// arbitrary WebView path nor source text is accepted. The prepared path
-// is passed back to the CLI as an assertion, not as its file selector.
+// Source text travels on stdin only. The prepared path goes back to the CLI
+// as an assertion, not as its file selector.
 func (a *App) editSource(action string, args []string) payload {
 	if action == "read" && len(args) != 1 || action == "save" && len(args) != 3 {
 		return failure("arguments", "Expected a prepared file and, for save, the revision and text.")
@@ -92,13 +92,54 @@ func judgePage(raw string) (string, error) {
 	return fmt.Sprintf("%s/%s/%d/submit/%s", cf.BaseURL, route, p.ContestID, p.Index), nil
 }
 
-func submitPage(raw string) payload {
-	if len(raw) > 4096 {
+var judgeSHA256 string
+
+func judgeBinary() (string, error) {
+	if judgeSHA256 == "" {
+		return "", fmt.Errorf("the private judge window is unavailable in this build")
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	return sibling(exe, "verd-judge", judgeSHA256)
+}
+
+func (a *App) submitPage(args []string) payload {
+	if len(args) < 1 || len(args) > 2 || len(args[0]) > 4096 {
 		return failure("arguments", "Expected an official problem URL.")
 	}
-	url, err := judgePage(raw)
+	url, err := judgePage(args[0])
 	if err != nil {
 		return failure("arguments", err.Error())
+	}
+	if len(args) == 2 {
+		if args[1] != "compact" && args[1] != "remember" {
+			return failure("arguments", "Unknown window type.")
+		}
+		if !a.judgeMu.TryLock() {
+			return failure("busy", "Close the existing judge window first.")
+		}
+		defer a.judgeMu.Unlock()
+		exe, err := judgeBinary()
+		if err != nil {
+			return failure("window", err.Error()+". Choose the system browser instead.")
+		}
+		argv := []string{url}
+		if args[1] == "remember" {
+			argv = append(argv, "--remember")
+		}
+		// No shell, no code or credentials passed, and no automatic browser fallback.
+		cmd := exec.CommandContext(a.ctx, exe, argv...)
+		err = cmd.Run()
+		if err == nil {
+			return success(payload{"url": url})
+		}
+		// Only the helper's explicit "Use browser" gesture returns status 3.
+		exit, ok := err.(*exec.ExitError)
+		if !ok || exit.ExitCode() != 3 || a.ctx.Err() != nil {
+			return failure("window", "The judge window could not complete this page. Choose the system browser to continue manually.")
+		}
 	}
 	opener := "xdg-open"
 	if runtime.GOOS == "darwin" {

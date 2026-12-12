@@ -22,12 +22,18 @@ case "$(go env GOOS)" in
   *) echo 'Build Verd Desktop on Linux or macOS.' >&2; exit 1 ;;
 esac
 CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w" -o "$out/verd" ./cmd/verd
-if command -v sha256sum >/dev/null; then
-  sum=$(sha256sum < "$out/verd")
-else
-  sum=$(shasum -a 256 < "$out/verd")
-fi
+sh desktop/judge/build.sh "$out"
+checksum() {
+  if command -v sha256sum >/dev/null; then
+    sum=$(sha256sum < "$1")
+  else
+    sum=$(shasum -a 256 < "$1")
+  fi
+  printf '%s' "${sum%% *}"
+}
+cli_hash=$(checksum "$out/verd")
+judge_hash=$(checksum "$out/verd-judge")
 cd desktop
 CGO_ENABLED=1 go build -mod=readonly -trimpath -tags "$tags" \
-  -ldflags="-s -w -X main.cliSHA256=${sum%% *}" -o "$out/verd-desktop" .
+  -ldflags="-s -w -X main.cliSHA256=$cli_hash -X main.judgeSHA256=$judge_hash" -o "$out/verd-desktop" .
 printf 'Built %s\n' "$out/verd-desktop"

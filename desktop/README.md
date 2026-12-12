@@ -20,19 +20,27 @@ From the repository root:
 open dist/Verd.app
 ```
 
-Keep the whole Linux directory or macOS bundle together. Both contain `verd` and `verd-desktop`. The latter checks its sibling's SHA-256 at startup. This detects a mismatched pair, not a malicious replacement of both binaries. Rebuild both after changing either module. These are local, unsigned development builds, not a notarized or store release. On Linux the target system must have GTK 3, WebKitGTK 4.1 and a graphical session. Install the compiler or interpreter for the languages you plan to run. If Finder's PATH misses a tool, start `./dist/Verd.app/Contents/MacOS/verd-desktop` from your configured terminal and check **Setup**.
+Keep the whole Linux directory or macOS bundle together. Both contain `verd`, `verd-desktop` and a separate `verd-judge` helper. Desktop checks the CLI checksum at startup and the judge checksum before launching it. This detects a mismatched pair, not a malicious replacement of both binaries. Rebuild both after changing either module. These are local, unsigned development builds, not a notarized or store release. On Linux the target system must have GTK 3, WebKitGTK 4.1 and a graphical session. Install the compiler or interpreter for the languages you plan to run. If Finder's PATH misses a tool, start `./dist/Verd.app/Contents/MacOS/verd-desktop` from your configured terminal and check **Setup**.
 
 ## Your first solve
 
 1. Choose **Setup**, check your tools and confirm the workspace. The folder picker edits the same `workspace` option as `verd config set workspace`. Use an absolute, private folder that you trust. Changing it does not move files. Restart an existing terminal session to pick up the new setting.
-2. Try the offline lesson using Python 3, C or C++. Prepare the solution. Open it with the system handler (text editor on macOS), or copy the path to Neovim. Save before running tests. The starter intentionally fails two examples. Rerun after correcting it. Local test verdicts are not online submissions.
+2. Try the offline lesson using Python 3, C or C++. Select **Start solving** to open the built-in editor. Press Ctrl/Cmd + S to save, then run local tests. Desktop refuses a stale save if the file changed in another editor. To use your OS handler instead, choose **Settings → Editor → External (OS)**, or copy the path to Neovim. The starter intentionally fails two examples. Rerun after correcting it. Local test verdicts are not online submissions.
 3. Refresh the archive explicitly for online problems. Normal list and filter requests read the local catalog. Paste an official problem URL into search and press Enter to retain a contest or Gym route. Site permissions and network availability still apply.
+
+Use Ctrl/Cmd + K for the command palette. In Settings, choose the reader typeface and size, a theme, matte/frosted/high-contrast surfaces, and optional Vim navigation. The editor loads its pinned local modules on demand. For source rebuilds, see [the editor guide](editor/README.md).
 
 The app reads Verd's usual XDG config and data directories. It never executes a solution from a browser click. Only run code you trust: the CLI's local compiler, toolchain and programs run with your permissions, not in an isolation sandbox. The host rejects arbitrary commands and file actions outside the active workspace. Run cancellation asks the CLI to stop child processes and bounds the wait. The JSON response limit is 8 MiB.
 
+## Review before submitting
+
+For a real online problem, review your saved solution first. The compact judge window uses an isolated WebKit process without the desktop bridge. It opens only supported official judge routes. Temporary sessions are the default. Enable remembered sign-in only on a private computer if supported. Closing Verd closes this helper. This window does not use your regular browser's session.
+
+If sign-in or navigation is blocked, choose the system browser explicitly. No automatic fallback, credential handoff or submission occurs. Check the contest, problem, language and code on the judge before clicking Submit yourself. The offline lesson has no submission page.
+
 ## Export a local stats card
 
-Choose PNG, SVG or PDF and pick a theme. Profile and recent problem links are opt-in. Review these options before sharing. The native save dialog supplies the destination. Choose a **new** filename with the selected extension; existing files are never overwritten. The export is local, not uploaded.
+Open Progress from the command palette. The dashboard uses local history. Choose PNG, SVG or PDF and a palette. Profile and sample problem links are opt-in. The native save dialog supplies the destination. Choose a **new** filename with the selected extension; existing files are not overwritten. Nothing is uploaded.
 
 ## Solve from a browser
 
@@ -42,7 +50,7 @@ A signed request queues one preview for a running desktop, not a test, editor la
 
 ## Verify and profile
 
-Run the native package check without a display. It checks the bundled CLI hash and one real list request, not rendering, input latency or user interaction.
+Run the native package check without a display. It verifies the CLI and judge helper hashes, checks the helper without opening a page, and runs a real list request, not rendering, input latency or user interaction.
 
 ```sh
 bin="$PWD/dist/verd-linux" # macOS: bin="$PWD/dist/Verd.app/Contents/MacOS"

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"log"
 	"os"
+	"os/exec"
 	"sync/atomic"
 
 	"github.com/wailsapp/wails/v2"
@@ -28,12 +29,21 @@ func main() {
 	defer app.close()
 	if len(os.Args) == 2 && os.Args[1] == "--check" {
 		// Exercise the actual bundled process, including the JSON protocol, without a display.
+		if judgeSHA256 != "" {
+			judge, err := judgeBinary()
+			if err != nil {
+				log.Fatal(err)
+			}
+			if err = exec.Command(judge, "--check").Run(); err != nil {
+				log.Fatal("judge preflight: ", err)
+			}
+		}
 		res := app.Request("list", []string{"--limit", "1"})
 		if res["ok"] != true {
 			_ = json.NewEncoder(os.Stderr).Encode(res)
 			os.Exit(1)
 		}
-		_ = json.NewEncoder(os.Stdout).Encode(success(payload{"bundled": cliSHA256 != ""}))
+		_ = json.NewEncoder(os.Stdout).Encode(success(payload{"bundled": cliSHA256 != "", "judge": judgeSHA256 != ""}))
 		return
 	}
 	files, err := fs.Sub(assets, "frontend")
