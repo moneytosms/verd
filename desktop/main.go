@@ -71,6 +71,16 @@ func main() {
 					Filters: []runtime.FileFilter{{DisplayName: "Stats card (*." + format + ")", Pattern: "*." + format}},
 				})
 			}
+			app.pickServer = func() (string, error) {
+				return runtime.OpenFileDialog(ctx, runtime.OpenDialogOptions{Title: "Choose a trusted language server executable"})
+			}
+			app.trustTool = func(prompt string) bool {
+				answer, err := runtime.MessageDialog(ctx, runtime.MessageDialogOptions{
+					Type: runtime.QuestionDialog, Title: "Language server", Message: prompt,
+					Buttons: []string{"Cancel", "Continue"}, DefaultButton: "Cancel", CancelButton: "Cancel",
+				})
+				return err == nil && (answer == "Continue" || answer == "Yes")
+			}
 			app.choose = func() (string, error) {
 				return runtime.OpenDirectoryDialog(ctx, runtime.OpenDialogOptions{Title: "Choose the shared Verd workspace"})
 			}

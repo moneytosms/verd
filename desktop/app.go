@@ -24,6 +24,8 @@ type App struct {
 	stop       context.CancelFunc
 	path       string
 	cliErr     error
+	pickServer func() (string, error)
+	trustTool  func(string) bool
 	choose     func() (string, error)
 	save       func(string) (string, error)
 	dialog     sync.Mutex
@@ -277,6 +279,9 @@ func (a *App) Request(action string, args []string) payload {
 			return blocked
 		}
 		return a.open(args[0])
+	}
+	if action == "languageTools" {
+		return a.languageTools(args)
 	}
 	if action == "export" {
 		return a.exportStats(args)
