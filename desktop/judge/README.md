@@ -31,6 +31,8 @@ cc -std=c11 -Wall -Wextra -Werror -DPOLICY_TEST judge.c policy_test.c -o ./polic
 ./policy-test
 ```
 
+On Linux, run `sh desktop/judge/layout-test.sh` from the repo root with Xvfb, xauth and dbus-run-session. This separate test binary replaces page loads with a recorder. It checks native controls and the blank WebKit viewport at 730 × 410 for both judges and both modes, including close versus explicit browser fallback. It cannot test the layout of a remote judge form.
+
 The offline tests do not log in, contact a judge, or submit code. Before release on **each target OS**, test a practice problem without submitting:
 
 1. Open a private form. Verify the title and site, keyboard paste and **Return to form**. Check that file selection and unrelated links cannot leave the allowed flow.

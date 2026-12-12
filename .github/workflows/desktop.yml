@@ -51,6 +51,9 @@ jobs:
           go vet ./...
           go test -race ./...
           go test -run '^$' -bench . -benchmem -count 3
+      - name: Check compact judge layout and explicit browser fallback offline
+        if: runner.os == 'Linux'
+        run: sh desktop/judge/layout-test.sh
       - name: Verify the actual Wails and WebKit reader
         if: runner.os == 'Linux'
         run: sh desktop/webview-smoke.sh

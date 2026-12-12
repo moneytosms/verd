@@ -167,6 +167,7 @@ int show_window(const Judge *judge) {
     g_signal_connect(view, "context-menu", G_CALLBACK(menu), NULL);
 
     window = gtk_window_new(GTK_WINDOW_TOPLEVEL);
+    gtk_widget_set_size_request(window, 730, 410);
     gtk_window_set_default_size(GTK_WINDOW(window), 920, 690);
     gtk_window_set_title(GTK_WINDOW(window), judge->remember ? "Verd · Judge profile" : "Verd · Private window");
     GtkWidget *box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
