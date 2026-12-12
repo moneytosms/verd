@@ -7,6 +7,7 @@
   <title>verd</title>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="editor.css">
+  <link rel="stylesheet" href="workbench.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -28,9 +29,10 @@
     <button data-icon="setup" id="setup" title="Setup and shortcuts (?)">Setup</button>
     <button data-icon="settings" id="settings" title="Settings (Ctrl/Cmd + ,)">Settings</button>
   </nav>
-  <aside aria-label="Browse problems">
+  <aside id="catalog" aria-label="Browse problems">
     <header class="row">
       <h1 id="view">Problems</h1>
+      <button data-icon="close" id="closeCatalog" title="Close problems" aria-label="Close problems"></button>
       <button data-icon="refresh" id="refresh" title="Sync catalog" aria-label="Sync catalog"></button>
       <button data-icon="filter" id="filters" title="Filter problems" aria-label="Filter problems" aria-expanded="false" aria-controls="filterbar"></button>
     </header>
@@ -68,8 +70,9 @@
     </div>
   </aside>
   <main>
-    <header class="row toolbar">
-      <button data-icon="panel" id="panel" aria-label="Focus mode" aria-pressed="false" title="Toggle focus mode (Z)"></button>
+    <header id="toolbar" class="row toolbar">
+      <button data-icon="expand" id="panel" aria-label="Focus mode" aria-pressed="false" title="Toggle focus mode (Z)"></button>
+      <button id="statementToggle" aria-controls="task" title="Toggle statement" data-icon="panel" hidden>Statement</button>
       <span id="crumb">Workspace</span>
       <div class="spacer"></div>
       <button data-icon="commands" id="commands" aria-label="Commands" title="Commands (Ctrl/Cmd + K)"></button>
@@ -105,9 +108,9 @@
       </div>
       <div id="detail" hidden></div>
     </article>
-    <footer hidden>
+    <footer id="dock" hidden>
       <div id="notice" role="status"></div>
-      <div class="actions">
+      <div id="operations" class="actions">
         <select aria-label="Solution language" id="language"></select>
         <button id="prepare" class="secondary" data-icon="file">Start solving</button>
         <button id="open" class="secondary" data-icon="external" hidden>Open externally</button>
@@ -172,6 +175,7 @@
     <details>
       <summary>Keyboard shortcuts</summary>
       <p><kbd>/</kbd> Search · <kbd>↑</kbd> <kbd>↓</kbd> Navigate list · <kbd>Enter</kbd> Read</p>
+      <p><kbd>Ctrl / Cmd + Enter</kbd> Run from editor · <kbd>F6</kbd> Focus mode</p>
       <p><kbd>Z</kbd> Focus · <kbd>B</kbd> Save · <kbd>E</kbd> Edit solution · <kbd>T</kbd> Test · <kbd>?</kbd> Setup</p>
       <p><kbd>Ctrl / Cmd + K</kbd> Commands · <kbd>Ctrl / Cmd + ,</kbd> Settings</p>
     </details>

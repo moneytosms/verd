@@ -25,7 +25,7 @@ func TestPreferencesPersistence(t *testing.T) {
 		t.Fatal("unexpected settings")
 	}
 	path := filepath.Join(filepath.Dir(configPath()), "desktop.json")
-	current := `{"intelligence":"manual","theme":"dusk","surface":"glass","font":"mono","size":"20","density":"compact","after":"open","spoilers":true,"vim":true,"reduce":false}`
+	current := `{"statementWidth":31,"statementView":"visible","testHeight":32,"intelligence":"manual","theme":"dusk","surface":"glass","font":"mono","size":"20","density":"compact","after":"open","spoilers":true,"vim":true,"reduce":false}`
 	requireResult(t, app.Request("savePreferences", []string{current}))
 	info, err := os.Stat(path)
 	if err != nil || info.Mode().Perm() != 0600 {
@@ -35,14 +35,14 @@ func TestPreferencesPersistence(t *testing.T) {
 	defer reopened.close()
 	r := requireResult(t, reopened.Request("preferences", nil))
 	p := r["preferences"].(payload)
-	if p["theme"] != "dusk" || p["vim"] != true || p["intelligence"] != "manual" || len(p) != 10 {
+	if p["theme"] != "dusk" || p["vim"] != true || p["intelligence"] != "manual" || p["statementWidth"] != 31.0 || p["testHeight"] != 32.0 || p["statementView"] != "visible" || len(p) != 13 {
 		t.Fatal(r)
 	}
 	after, err := os.ReadFile(configPath())
 	if err != nil || !bytes.Equal(before, after) {
 		t.Fatal("changed shared config")
 	}
-	for _, data := range []string{`{"theme":"unknown"}`, `{"intelligence":"other"}`, `{"secret":"test"}`, `{"spoilers":"false"}`, `{"after":{}}`, `{"vim":null}`, `null`, `[]`, `{}` + `{}`, string(bytes.Repeat([]byte(" "), maxPreferences+1))} {
+	for _, data := range []string{`{"statementWidth":51}`, `{"statementWidth":29.9}`, `{"testHeight":19}`, `{"testHeight":"32"}`, `{"statementView":false}`, `{"theme":"unknown"}`, `{"intelligence":"other"}`, `{"secret":"test"}`, `{"spoilers":"false"}`, `{"after":{}}`, `{"vim":null}`, `null`, `[]`, `{}` + `{}`, string(bytes.Repeat([]byte(" "), maxPreferences+1))} {
 		requireFailure(t, app.Request("savePreferences", []string{data}), "arguments")
 	}
 	requireFailure(t, app.Request("preferences", []string{configPath()}), "arguments")

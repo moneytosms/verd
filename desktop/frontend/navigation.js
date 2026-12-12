@@ -4,6 +4,7 @@ import {focusSearch} from './catalog.js';
 const actions = [
   ['Find a problem','search','/'], ['Focus mode','panel','Z'], ['Save or remove problem','bookmark','B'],
   ['Start solving','prepare','E'], ['Edit solution','editor','E'], ['Open externally','open','E'], ['Run tests','run','T'],
+  ['Toggle statement','statementToggle'], ['Local tests','tests'],
   ['Cancel run','cancel'], ['Offline lesson','start'], ['Practice history','practice'],
   ['Progress and exports','stats'], ['Workspace setup','setup','?'], ['Settings','settings','Ctrl / Cmd ,']
 ];
@@ -45,7 +46,7 @@ function vim(e) {
     const index = top ? 0 : end ? rows.length - 1 : rows.indexOf(row) + (down ? n : -n);
     rows[Math.max(0,Math.min(index,rows.length-1))]?.focus();
   } else {
-    const reader = $('reader');
+    const reader = $('task') || $('reader');
     reader.scrollTop = top ? 0 : end ? reader.scrollHeight :
       reader.scrollTop + (down ? 1 : -1) * (half ? reader.clientHeight / 2 : 48);
   }
@@ -74,7 +75,13 @@ export function shortcuts() {
   document.addEventListener('keydown', e => {
     if (e.isComposing || e.altKey || document.querySelector('dialog[open]')) return;
     const key = e.key.toLowerCase();
-    if (e.target.closest('input, select, textarea, [contenteditable], .editorTab')) return;
+    if (key === 'f6' && !e.repeat) { e.preventDefault(); $('panel').click(); return; }
+    if (key === 'enter' && (e.ctrlKey || e.metaKey) && e.target.closest('.cm-content')) {
+      e.preventDefault();
+      if (!e.repeat) invoke('run');
+      return;
+    }
+    if (e.target.closest('input, select, textarea, [contenteditable]')) return;
     if (vim(e)) { e.preventDefault(); return; }
     if (e.repeat) return;
     if (e.metaKey || e.ctrlKey) {

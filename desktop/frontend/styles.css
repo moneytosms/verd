@@ -226,10 +226,6 @@ progress.cses::-webkit-progress-value { background:var(--accent) }
   #logo { margin-bottom:7px }
 }
 #reader,.story,.block pre,#numbers,#workspace,#pairing { --wails-draggable:no-drag; user-select:text; -webkit-user-select:text }
-#reader #detail:has(.editorTab) { max-width:none; padding:16px 22px }
-#detail:has(.editorTab) .limits { display:none }
-#detail:has(.editorTab) h2 { font-size:1.18rem }
-#detail:has(.editorTab) .tabs { margin-block:5px 10px }
 
 /* The full-window modal captures focus. No click reaches the highlighted tool. */
 #tour { position:fixed; inset:0; width:100vw; height:100vh; max-width:none; max-height:none; padding:0; margin:0; background:none; box-shadow:none; border:0; overflow:hidden; -webkit-backdrop-filter:none; backdrop-filter:none }

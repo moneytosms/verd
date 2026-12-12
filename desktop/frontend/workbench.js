@@ -1,0 +1,150 @@
+import {$,button,copy,el,group,icon,persist,prefs,pressed} from './ui.js';
+import {mountEditor} from './editor.js';
+
+// Save shares, not pixels. The keyboard and pointer have the same bounds.
+function splitter(pane, label, key, min, max, collapse) {
+  const vertical = key === 'statementWidth';
+  const bar = el('div','splitter');
+  bar.tabIndex = 0;
+  bar.setAttribute('role','separator');
+  bar.setAttribute('aria-label',label);
+  bar.setAttribute('aria-orientation',vertical ? 'vertical' : 'horizontal');
+  bar.setAttribute('aria-controls',pane.id);
+  bar.setAttribute('aria-valuemin',min);
+  bar.setAttribute('aria-valuemax',max);
+  function display(value) {
+    const percent = Math.max(min,Math.min(max,Math.round(value)));
+    bar.setAttribute('aria-valuenow',percent);
+    bar.setAttribute('aria-valuetext',percent + '%');
+    pane.style.setProperty('--share',percent + '%');
+  }
+  function commit() {
+    const next = Number(bar.getAttribute('aria-valuenow'));
+    if (next === prefs[key]) return;
+    prefs[key] = next;
+    persist();
+  }
+  bar.onkeydown = e => {
+    const less = vertical ? 'ArrowLeft' : 'ArrowDown';
+    const more = vertical ? 'ArrowRight' : 'ArrowUp';
+    if (e.key === 'Enter') { e.preventDefault(); collapse(); return; }
+    if (!['Home','End',less,more].includes(e.key)) return;
+    e.preventDefault();
+    display(e.key === 'Home' ? min : e.key === 'End' ? max : prefs[key] + (e.key === more ? 2 : -2));
+    commit();
+  };
+  bar.onpointerdown = e => {
+    if (!e.isPrimary || e.button !== 0) return;
+    bar.focus();
+    bar.setPointerCapture(e.pointerId);
+  };
+  bar.onpointermove = e => {
+    if (!bar.hasPointerCapture(e.pointerId)) return;
+    const r = bar.parentElement.getBoundingClientRect();
+    display(100 * (vertical ? (e.clientX-r.left)/r.width : (r.bottom-e.clientY)/r.height));
+  };
+  bar.onlostpointercapture = commit;
+  bar.ondblclick = collapse;
+  return {bar,refresh:()=>display(prefs[key])};
+}
+
+export function workbench(state,{heading,story,queue,request,report}) {
+  const {p,path,lang,line} = state;
+  const body = document.body;
+  const narrow = matchMedia('(max-width:999px)');
+  const toggle = $('statementToggle');
+  const task = el('section','task');
+  task.id = 'task';
+  task.tabIndex = 0;
+  task.setAttribute('aria-label','Problem statement');
+  const title = group('taskHeading');
+  const redo = button('Queue redo',queue,'link','redo');
+  const label = group('taskBar',icon('file'),'Statement',group('spacer'),redo);
+  task.append(label,title,story(p));
+  const node = group('editorTab');
+  const metadata = group('metadata');
+  const results = el('section','results');
+  results.id = 'testOutput';
+  results.tabIndex = 0;
+  results.setAttribute('aria-label','Local test results');
+  results.hidden = true;
+  const verdict = el('span','verdict');
+  verdict.setAttribute('role','status');
+  const tests = button('Local tests',()=>showTests(results.hidden),'testToggle','terminal');
+  tests.id = 'tests';
+  tests.setAttribute('aria-controls',results.id);
+  tests.append(verdict,icon('up'));
+  const dock = group('testDock',tests,group('spacer'),metadata);
+  const row = splitter(results,'Test results height','testHeight',20,65,()=>{
+    showTests(false);
+    tests.focus();
+  });
+  const col = splitter(task,'Statement width','statementWidth',24,50,()=>{
+    toggle.click();
+    toggle.focus();
+  });
+  const solution = group('solution',node,row.bar,dock,results);
+  const content = group('workbench',task,col.bar,solution);
+  content.id = 'content';
+  $('detail').replaceChildren(content);
+  $('toolbar').append($('operations'));
+  body.classList.add('coding');
+  toggle.hidden = false;
+  function layout() {
+    task.hidden = col.bar.hidden = body.classList.contains('focus') ||
+      (prefs.statementView === 'auto' ? narrow.matches : prefs.statementView === 'hidden');
+    toggle.setAttribute('aria-expanded',String(!task.hidden));
+    row.refresh();
+    col.refresh();
+  }
+  toggle.onclick = () => {
+    body.classList.remove('focus');
+    pressed($('panel'),false);
+    prefs.statementView = task.hidden ? 'visible' : 'hidden';
+    persist();
+    layout();
+  };
+  function showTests(open) {
+    results.hidden = row.bar.hidden = !open;
+    tests.setAttribute('aria-expanded',String(open));
+  }
+  function updateTests(open) {
+    const {running,error,result} = state;
+    const passed = result?.verdict === 'AC';
+    verdict.className = 'verdict ' + (passed ? 'good' : 'warn');
+    verdict.textContent = running ? 'Running…' : error ? 'Stopped' :
+      result ? [result.verdict,result.total ? result.passed + '/' + result.total : ''].filter(Boolean).join(' · ') : '';
+    results.replaceChildren(report());
+    results.scrollTop = 0;
+    if (open) showTests(true);
+  }
+  function refresh() {
+    const position = task.scrollTop;
+    title.replaceChildren(...heading(p));
+    task.scrollTop = position;
+    layout();
+  }
+  function focusMode() {
+    if (body.classList.contains('focus')) showTests(false);
+    layout();
+  }
+  narrow.addEventListener('change',layout);
+  $('panel').addEventListener('click',focusMode);
+  showTests(state.tab === 'tests');
+  updateTests(false);
+  refresh();
+  state.editor = mountEditor(node,{path,id:p.id,url:p.url,lang,line,metadata,copyPath:()=>copy(path),
+    vim:prefs.vim,intelligence:prefs.intelligence,request});
+  return {
+    refresh,updateTests,
+    dispose() {
+      narrow.removeEventListener('change',layout);
+      $('panel').removeEventListener('click',focusMode);
+      toggle.hidden = true;
+      toggle.onclick = null;
+      $('dock').append($('operations'));
+      body.classList.remove('coding','browsing');
+    }
+  };
+}
+

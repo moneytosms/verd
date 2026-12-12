@@ -63,6 +63,11 @@ export function block(label, text = '') {
 }
 
 const paths = {
+  expand:'M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5',
+  code:'M7 7l-5 5 5 5m10-10 5 5-5 5m-3-14-4 18',
+  disk:'M4 3h13l4 4v14H3V3h1m3 0v7h9V3M7 21v-7h10v7',
+  terminal:'M4 4h16q1 0 1 1v14q0 1-1 1H4q-1 0-1-1V5q0-1 1-1M7 9l3 3-3 3m6 0h4',
+  up:'M6 15l6-6 6 6',
   library:'M4 4v16M9 4v16M14 4l6 15M14 16l5-2',
   save:'M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4z',
   clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2',
@@ -96,6 +101,10 @@ export function icon(name) {
   return svg;
 }
 export function decorate() {
+  for (const node of all('nav button')) {
+    node.title ||= node.textContent;
+    node.setAttribute('aria-label',node.textContent);
+  }
   for (const node of all('[data-icon]')) node.prepend(icon(node.dataset.icon));
   for (let y = 2; y < 110; y += 5) {
     const use = document.createElementNS('http://www.w3.org/2000/svg','use');
@@ -108,10 +117,12 @@ export function decorate() {
 
 const defaults = {
   theme:'night', surface:'matte', font:'sans', size:'16', density:'regular',
-  spoilers:false, vim:false, reduce:false, after:'stay', intelligence:'off'
+  spoilers:false, vim:false, reduce:false, after:'stay', intelligence:'off',
+  statementView:'auto', statementWidth:30, testHeight:36
 };
 export const prefs = {...defaults};
 const options = {
+  statementView:['auto','visible','hidden'],
   theme:['night','day','dusk','system'], surface:['matte','glass','solid'], font:['sans','serif','mono'],
   size:['14','16','18','20'], density:['regular','compact'], after:['stay','open'], intelligence:['off','manual','auto']
 };
@@ -119,12 +130,15 @@ function knownSettings(values) {
   const safe = {};
   for (const key of Object.keys(defaults)) {
     const value = values?.[key];
-    if (options[key]?.includes(value) || (!options[key] && typeof value === 'boolean')) safe[key] = value;
+    if (key === 'statementWidth' || key === 'testHeight') {
+      const [min,max] = key === 'statementWidth' ? [24,50] : [20,65];
+      if (Number.isInteger(value) && value >= min && value <= max) safe[key] = value;
+    } else if (options[key]?.includes(value) || (!options[key] && typeof value === 'boolean')) safe[key] = value;
   }
   return safe;
 }
 let nativeSettings = false, pending = Promise.resolve();
-function persist() {
+export function persist() {
   const values = knownSettings(prefs);
   if (!nativeSettings) { save('prefs',values); return; }
   // Preserve click order even when a previous save is still syncing to disk.

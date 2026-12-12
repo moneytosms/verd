@@ -1,5 +1,5 @@
 import {$, el, group, button, block, icon, pressed, copy, message, request, prefs, toast} from './ui.js';
-import {mountEditor} from './editor.js';
+import {workbench} from './workbench.js';
 import {sourceName, reference, mark} from './catalog.js';
 
 let sequence = 0, page, lastRun;
@@ -54,29 +54,34 @@ function testReport(data) {
   box.append(el('p','quiet','These are local results, not a submission.'));
   return box;
 }
+function report() {
+  const {running,error,result,p,path} = page;
+  if (running) return el('p','report','Running locally…');
+  if (error) return el('p','report bad',error);
+  if (result) return testReport(result);
+  return el('p','report',p.interactive ? 'Interactive problems cannot be tested locally.' :
+    path ? 'Run tests to check this solution locally.' : 'Choose Start solving to create or reopen your solution.');
+}
 function renderTab() {
-  const content = $('content');
-  if (!content || !page) return;
-  const {p,tab,path,running,error,result} = page;
+  if (!page) return;
+  const {p,tab,path} = page;
+  if (page.bench) {
+    if (tab === 'tests') page.bench.updateTests(true);
+    return;
+  }
+  if (tab === 'editor' && path) {
+    page.builtIn = true;
+    page.bench = workbench(page,{heading,story,queue,request,report});
+    actionBar();
+    return;
+  }
   pressed($('statement'),tab === 'statement');
   pressed($('tests'),tab === 'tests');
-  if ($('editor')) pressed($('editor'),tab === 'editor');
-  if (tab === 'editor' && path) {
-    if (!page.editor) {
-      page.node = group('editorTab');
-      content.replaceChildren(page.node);
-      page.editor = mountEditor(page.node,{path,id:p.id,url:p.url,lang:page.lang,line:page.line,vim:prefs.vim,intelligence:prefs.intelligence,request});
-    } else content.replaceChildren(page.node);
-  }
-  else if (tab === 'statement') content.replaceChildren(story(p));
-  else if (running) content.replaceChildren(el('p','report','Running locally. You can keep reading or cancel below.'));
-  else if (error) content.replaceChildren(el('p','report bad',error));
-  else if (result) content.replaceChildren(testReport(result));
-  else content.replaceChildren(el('p','report',p.interactive ? 'Interactive problems cannot be tested locally.' :
-    path ? 'Save your changes in your editor, then run tests here.' : 'Choose Start solving to create or reopen your solution.'));
+  if ($('editor')) pressed($('editor'),false);
+  $('content').replaceChildren(tab === 'statement' ? story(p) : report());
 }
 function actionBar() {
-  document.querySelector('footer').hidden = !page;
+  $('dock').hidden = !page || Boolean(page.bench);
   $('copyLink').hidden = !page?.p.url;
   $('bookmark').hidden = !page;
   $('running').hidden = !lastRun || (page === lastRun && !page.running);
@@ -92,6 +97,7 @@ function actionBar() {
   $('prepare').className = path ? 'secondary' : 'primary';
   $('cancel').hidden = !running;
   $('notice').replaceChildren();
+  if (page.bench) return;
   if (path) {
     const file = button(path,() => copy(path),'link');
     file.title = 'Copy path';
@@ -99,25 +105,35 @@ function actionBar() {
   } else $('notice').textContent = pending ? 'Preparing your solution…' : 'Run only code you trust.';
   if (page.problemError) $('notice').append(el('p','bad',page.problemError));
 }
-export function redraw() {
-  if (!page) return;
-  const {p} = page;
-  $('crumb').textContent = sourceName(p) + '  /  ' + p.id;
-  const detail = $('detail');
-  detail.replaceChildren(el('h2','',p.name || p.id));
+function heading(p) {
   const limits = group('limits');
   if (p.time_limit_ms) limits.append(group('row',icon('clock'),p.time_limit_ms / 1000 + ' s'));
   if (p.memory_limit_mb) limits.append(group('row',icon('memory'),p.memory_limit_mb + ' MB'));
   if (!prefs.spoilers && p.rating) limits.append(el('span','',p.rating + ' rating'));
   if (p.status && p.status !== 'unsolved') limits.append(el('span','good',p.status));
-  detail.append(limits);
+
   if (!prefs.spoilers && p.tags?.length) {
     const tags = el('details','topics');
     tags.append(el('summary','','Topics'),group('tags',...p.tags.map(t => el('span','',t))));
     limits.append(tags);
   }
+  return [el('h2','',p.name || p.id),limits];
+}
+export function redraw() {
+  if (!page) return;
+  const {p} = page;
+  $('crumb').textContent = sourceName(p) + '  /  ' + p.id;
+  $('crumb').title = p.name || p.id;
   page.editor?.updateVim(prefs.vim);
   page.editor?.updateIntelligence(prefs.intelligence);
+  if (page.bench) {
+    page.bench.refresh();
+    actionBar();
+    return;
+  }
+  if (page.tab === 'editor' && page.path) return renderTab();
+  const detail = $('detail');
+  detail.replaceChildren(...heading(p));
   const tabs = group('tabs');
   const labels = [['statement','Statement'],['tests','Local tests']];
   if (page.path) labels.splice(1,0,['editor','Solution']);
@@ -147,13 +163,14 @@ export function dirty() { return Boolean(page?.editor?.dirty()); }
 function release() {
   if (!page) return true;
   if (dirty()) {
-    page.tab = 'editor';
-    renderTab();
+    document.body.classList.remove('browsing');
+    page.editor.focus();
     toast('Save or reload your solution before leaving.');
     return false;
   }
   page.editor?.dispose();
-  page.editor = page.node = undefined;
+  page.bench?.dispose();
+  page.editor = page.bench = undefined;
   return true;
 }
 function activate(state) {
@@ -178,6 +195,7 @@ export async function read(target) {
   try {
     const p = await request('problem',[target]);
     if (ticket !== sequence) return;
+    if (lastRun?.p.id === p.id && lastRun.running && lastRun.builtIn) lastRun.tab = 'editor';
     activate(lastRun?.p.id === p.id && lastRun.running ? lastRun : {p,lang:$('language').value,tab:'statement'});
   } catch (err) {
     if (ticket !== sequence) return;
@@ -236,15 +254,16 @@ async function run() {
   }
   tick();
   const timer = setInterval(tick,200);
-  redraw();
-  $('reader').scrollTop = 0;
+  if (page.bench) { page.bench.updateTests(true); actionBar(); }
+  else { redraw(); $('reader').scrollTop = 0; }
   try { state.result = await request('test',[state.path]); }
   catch (err) { state.error = message(err); }
   finally {
     clearInterval(timer);
     state.running = false;
     $('running').textContent = state.p.id + ' · ' + (state.result?.verdict || 'Run ended');
-    if (page === state && state.tab === 'tests') renderTab();
+    if (page === state && page.bench) page.bench.updateTests(false);
+    else if (page === state && state.tab === 'tests') renderTab();
     actionBar();
   }
 }
@@ -275,8 +294,9 @@ export function reader() {
   };
   $('running').onclick = () => {
     if (lastRun !== page && !release()) return;
-    lastRun.tab = 'tests';
+    lastRun.tab = lastRun.builtIn ? 'editor' : 'tests';
     activate(lastRun);
+    lastRun.bench?.updateTests(true);
   };
   $('language').onchange = () => {
     if (!release()) { $('language').value = page.lang; return; }

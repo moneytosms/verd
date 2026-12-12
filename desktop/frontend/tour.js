@@ -19,7 +19,8 @@ export function tour() {
     if (!tour.open) return;
     const key = steps[index][0];
     const editing = key === 'edit';
-    document.body.classList.toggle('showTools',editing || key === 'run');
+    document.body.classList.toggle('showTools',!document.body.classList.contains('coding') && (editing || key === 'run'));
+    document.body.classList.toggle('tourCatalog',key === 'search' || key === 'refresh');
     const target = editing ? ($('editor') || $('prepare')) : key === 'run' && !$('cancel').hidden ? $('cancel') : $(key);
     target.scrollIntoView({block:'nearest',inline:'nearest'});
     const r = target.getBoundingClientRect();
@@ -72,7 +73,7 @@ export function tour() {
   };
   tour.onclose = () => {
     window.removeEventListener('resize',position);
-    document.body.classList.remove('showTools');
+    document.body.classList.remove('showTools','tourCatalog');
     if (wasFocused) { document.body.classList.add('focus'); pressed($('panel'),true); }
     if (fromSettings) $('prefs').showModal();
     original.focus({preventScroll:true});

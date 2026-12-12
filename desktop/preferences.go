@@ -15,13 +15,14 @@ import (
 const maxPreferences = 2048
 
 var choices = map[string][]string{
-	"theme":        {"night", "day", "dusk", "system"},
-	"surface":      {"matte", "glass", "solid"},
-	"font":         {"sans", "serif", "mono"},
-	"size":         {"14", "16", "18", "20"},
-	"density":      {"regular", "compact"},
-	"after":        {"stay", "open"},
-	"intelligence": {"off", "manual", "auto"},
+	"statementView": {"auto", "visible", "hidden"},
+	"theme":         {"night", "day", "dusk", "system"},
+	"surface":       {"matte", "glass", "solid"},
+	"font":          {"sans", "serif", "mono"},
+	"size":          {"14", "16", "18", "20"},
+	"density":       {"regular", "compact"},
+	"after":         {"stay", "open"},
+	"intelligence":  {"off", "manual", "auto"},
 }
 
 // This is not a generic key/value store. Reject arbitrary strings, unknown
@@ -34,6 +35,15 @@ func decodePreferences(data []byte) (payload, error) {
 	}
 	for key, value := range settings {
 		switch key {
+		case "statementWidth", "testHeight":
+			n, ok := value.(float64)
+			lo, hi := 24.0, 50.0
+			if key == "testHeight" {
+				lo, hi = 20, 65
+			}
+			if !ok || n < lo || n > hi || n != float64(int(n)) {
+				return nil, invalid
+			}
 		case "spoilers", "vim", "reduce":
 			if _, ok := value.(bool); !ok {
 				return nil, invalid

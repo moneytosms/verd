@@ -131,7 +131,8 @@ async function sync() {
   }
 }
 export function focusSearch() {
-  document.body.classList.remove('focus');
+  if (document.body.classList.contains('focus')) $('panel').click();
+  if (document.body.classList.contains('coding')) document.body.classList.add('browsing');
   pressed($('panel'),false);
   $('search').focus();
   $('search').select();
@@ -155,7 +156,29 @@ export function mark(p, toggle = false) {
 }
 export function catalog(open) {
   select = open;
-  for (const b of all('[data-view]')) b.onclick = () => setView(b.dataset.view);
+  function closeCatalog() {
+    document.body.classList.remove('browsing');
+    $('editor')?.click();
+  }
+  $('closeCatalog').onclick = closeCatalog;
+  for (const b of all('[data-view]')) b.onclick = () => {
+    if (document.body.classList.contains('coding')) {
+      if (view === b.dataset.view && document.body.classList.contains('browsing')) return closeCatalog();
+      focusSearch();
+      if (view === b.dataset.view) return;
+    }
+    setView(b.dataset.view);
+  };
+  document.addEventListener('focusin',e=>{
+    if (e.target.closest('main')) document.body.classList.remove('browsing');
+  });
+  $('catalog').addEventListener('keydown',e=>{
+    if (e.key === 'Escape' && document.body.classList.contains('coding') && !(e.target === $('search') && $('search').value)) {
+      e.preventDefault();
+      e.stopPropagation();
+      closeCatalog();
+    }
+  },true);
   for (const b of all('[data-source]')) b.onclick = () => { setSource(b.dataset.source); update(); };
   $('filters').onclick = () => {
     $('filterbar').hidden = !$('filterbar').hidden;

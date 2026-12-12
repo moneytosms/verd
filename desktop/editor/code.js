@@ -22,7 +22,7 @@ const colors = HighlightStyle.define([
   {tag:t.comment, color:'var(--quiet)',fontStyle:'italic'}
 ]);
 
-export function createView(parent,{source,path,onChange,onSave,line=1}) {
+export function createView(parent,{source,path,onChange,onSave,onPosition,line=1}) {
   const mode = new Compartment();
   const intel = new Compartment();
   const language = languages[path.split('.').pop()];
@@ -37,9 +37,19 @@ export function createView(parent,{source,path,onChange,onSave,line=1}) {
       'aria-label':'Solution source. Escape then Tab moves focus out of the editor.',
       'aria-multiline':'true', spellcheck:'false', autocapitalize:'off', autocorrect:'off'
     }),
-    EditorView.updateListener.of(u=>{ if (u.docChanged) onChange(u.state.doc); })
+    EditorView.updateListener.of(u=>{
+      if (u.docChanged) onChange(u.state.doc);
+      if (u.docChanged || u.selectionSet) position(u.state);
+    })
   ]});
+  function position(state) {
+    if (!onPosition) return;
+    const at = state.selection.main.head;
+    const row = state.doc.lineAt(at);
+    onPosition(row.number,at-row.from+1);
+  }
   const view = new EditorView({parent,state});
+  position(state);
   if (line>1 && line<=state.doc.lines) {
     const anchor = state.doc.line(line).to;
     view.dispatch({selection:{anchor},scrollIntoView:true});

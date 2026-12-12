@@ -1,3 +1,5 @@
+import {icon} from './ui.js';
+
 // Keep source out of localStorage, URLs and the working directory of the webview.
 // Only this prepared solution is accepted by the desktop bridge.
 function element(parent, tag, css, text) {
@@ -84,15 +86,33 @@ export function mountEditor(node, options) {
   let editor, clean, revision, eol;
   let changed = false, disposed = false, pending = false;
   const top = element(node,'div','ve-toolbar');
-  const name = element(top,'span','ve-name',path.split('/').pop());
+  const name = button(top,'ve-name',path.split('/').pop(),()=>editor?.focus());
+  name.id = 'editor';
+  name.prepend(icon('code'));
   name.title = path;
-  const status = element(top,'span','ve-status');
+  const meta = options.metadata || top;
+  const status = element(meta,'span','ve-status');
+  const caret = element(meta,'span','ve-caret');
+  const ending = element(meta,'span','ve-eol');
+  function onPosition(line,column) { caret.textContent = 'Ln ' + line + ', Col ' + column; }
   status.setAttribute('role','status');
-  const reload = button(top,'ve-reload','Reload',()=>changed?confirmReload(node,load):load());
-  const write = button(top,'primary ve-save','Save',save);
+  if (options.copyPath) {
+    const copyPath = button(top,'ve-path','',options.copyPath);
+    copyPath.title = 'Copy path: ' + path;
+    copyPath.setAttribute('aria-label','Copy solution path');
+    copyPath.append(icon('copy'));
+  }
+  element(top,'div','spacer');
+  const reload = button(top,'ve-reload','',()=>changed?confirmReload(node,load):load());
+  reload.title = 'Reload from disk';
+  reload.setAttribute('aria-label',reload.title);
+  reload.append(icon('refresh'));
+  const write = button(top,'ve-save','Save',save);
+  write.prepend(icon('disk'));
   write.title = 'Save (Ctrl / Cmd + S)';
   const submit = button(top,'secondary ve-review','Review submission',openReview);
   submit.hidden = !url;
+  submit.prepend(icon('external'));
   const warning = element(node,'p','ve-warning');
   warning.setAttribute('role','alert');
   const tools = element(top,'select','ve-intelligence');
@@ -103,6 +123,7 @@ export function mountEditor(node, options) {
     item.value=value;
     item.disabled=!value;
   }
+  top.insertBefore(tools,reload);
   tools.selectedIndex=0;
   tools.hidden=true;
   tools.onchange=()=>{
@@ -131,6 +152,7 @@ export function mountEditor(node, options) {
 
   function sync() {
     status.textContent = pending ? 'Working…' : changed ? 'Unsaved' : editor ? 'Saved' : '';
+    name.classList.toggle('modified',changed);
     reload.disabled = pending;
     write.disabled = pending || !changed;
     submit.disabled = pending || !editor;
@@ -172,12 +194,13 @@ export function mountEditor(node, options) {
       if (disposed) return;
       valid(file);
       if (before !== editor?.doc()) throw Error('Edited while reloading. Your draft has been kept.');
-      const next = cm.createView(pane,{source:file.source,path,line,onSave:save,onChange:doc=>mark(!doc.eq(clean))});
+      const next = cm.createView(pane,{source:file.source,path,line,onPosition,onSave:save,onChange:doc=>mark(!doc.eq(clean))});
       editor?.destroy();
       editor = next;
       clean = editor.doc();
       revision = file.revision;
       eol = file.source.includes('\r\n') ? '\r\n' : '\n';
+      ending.textContent = eol.length === 2 ? 'CRLF' : 'LF';
       mark(false);
       if (vim) await editor.vim(true);
       await configure();
@@ -218,7 +241,7 @@ export function mountEditor(node, options) {
   node.addEventListener('keydown',shortcut,true);
   load();
   return {
-    save, dirty:()=>changed,
+    save, focus:()=>editor?.focus(), dirty:()=>changed,
     updateIntelligence(setting) {
       if (intelligence===setting) return;
       intelligence=setting;

@@ -245,6 +245,7 @@ async function test() {
     await page.keyboard.press('Control+Home');
     await page.keyboard.type('// draft');
     await page.keyboard.press('Enter');
+    await click('[data-view=library]');
     await page.locator('.problem').nth(1).click();
     assert.equal(await page.textContent('#detail h2'),'Pair Sum');
     await click('#run');
@@ -268,7 +269,7 @@ async function test() {
     await click('#cancel');
     await page.waitForSelector('.report.bad');
     assert.equal(await page.textContent('.report.bad'),'Run cancelled.');
-    await click('.tabs button.link');
+    await click('.taskBar button.link');
     await click('#practice');
     await click('#history button:text("Done")');
     assert.match(await page.textContent('#history'),/Queue redo/);
