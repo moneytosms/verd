@@ -164,6 +164,7 @@ Contexts: `common`, `tabs`, `app`, `problems`, `contests`, `contest`, `contest_m
 | `c` | `cycle_mode` | cycle Comparison Mode |
 | `n` | `next_test` | select next test |
 | `p` | `prev_test` | select previous test |
+| `!` | `failed_only` | toggle failed tests only |
 | `]` | `next_failure` | jump to next failing test |
 | `[` | `prev_failure` | jump to previous failing test |
 | `space` | `mark_test` | mark or unmark the selected test for a partial run |

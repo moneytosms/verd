@@ -124,6 +124,7 @@ var keyActions = []keyAction{
 	{"problem", "cycle_mode", "cycle Comparison Mode", ks("c")},
 	{"problem", "next_test", "select next test", ks("n")},
 	{"problem", "prev_test", "select previous test", ks("p")},
+	{"problem", "failed_only", "toggle failed tests only", ks("!")},
 	{"problem", "next_failure", "jump to next failing test", ks("]")},
 	{"problem", "prev_failure", "jump to previous failing test", ks("[")},
 	{"problem", "mark_test", "mark or unmark the selected test for a partial run", ks("space")},

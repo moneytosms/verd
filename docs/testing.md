@@ -22,6 +22,8 @@ Run tests with `t` in the TUI, by saving the Solution (`autotest`), or with `ver
 
 ## Inspecting a failure
 
+Press `!` after a run to show just failed tests. Counts still cover the whole suite; unjudged and unrun tests are not failures. Press `Esc` or `!` to restore all tests, keeping the selected case. Starting a new run or opening the test manager also clears the filter. Use `F` to rerun failures.
+
 When the editor or contest rail leaves too little room for two columns, verd shows a tab strip. Press `Tab` or `Shift+Tab` to switch between **Statement**, **Tests** and **Output**, or click a tab. The tests and output tabs share the same selection. In a roomy terminal the same keys move focus between the visible panes.
 
 - `j` / `k` select a test in **Tests** and scroll in **Output**. `G` goes to the bottom, `g` to the top.

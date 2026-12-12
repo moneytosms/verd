@@ -216,7 +216,7 @@ Your terminal sets the font. What verd controls is how a statement is laid out a
 
 | Key | Values | Effect |
 | --- | --- | --- |
-| `images` | `auto`, `kitty`, `blocks`, `off` | Statement images, drawn in the terminal. `auto` uses the Kitty graphics protocol in kitty and Ghostty (real pixels, scrolls like text) and colour half-blocks everywhere else, Alacritty and tmux included. `off` leaves a link. Images are fetched over https from any public host (authors use imgur and similar), never from loopback or private addresses, up to 10 MB and 16 megapixels, and cached under the cache directory. When one cannot be loaded, the statement says why next to `[image]`. |
+| `images` | `auto`, `kitty`, `blocks`, `off` | Statement images, drawn in the terminal. `auto` uses the Kitty graphics protocol in kitty and Ghostty (real pixels, scrolls like text) and adaptive colour blocks everywhere else, Alacritty and tmux included. `off` leaves a link. Images are fetched over https from any public host (authors use imgur and similar), never from loopback or private addresses, up to 10 MB and 16 megapixels, and cached under the cache directory. When one cannot be loaded, the statement says why next to `[image]`. |
 | `reading_width` | `0` or `40`-`200` | Cap the statement's line length (0 = the whole pane). Narrow columns read faster. |
 | `reading_margin` | `0`-`8` | Left margin in columns. |
 | `reading_spacing` | `compact`, `normal`, `relaxed` | Blank lines between paragraphs. |

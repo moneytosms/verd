@@ -16,19 +16,21 @@ import (
 
 // testRun is the state of the latest Test Run for the open Problem.
 type testRun struct {
-	id       int
-	cancel   context.CancelFunc
-	running  bool
-	compile  string // "", "compiling...", "ok", "ok (cached)", or compiler output
-	results  []runner.Result
-	overall  string
-	diff     bool
-	diffOff  int
-	diffInit bool
-	only     bool           // rerun of selected tests
-	suiteKey string         // results may only be combined within this suite
-	total    int            // test count before filtering
-	live     *runner.Result // partial output of the running test (Live runs)
+	failedOnly     bool
+	priorSelection int
+	id             int
+	cancel         context.CancelFunc
+	running        bool
+	compile        string // "", "compiling...", "ok", "ok (cached)", or compiler output
+	results        []runner.Result
+	overall        string
+	diff           bool
+	diffOff        int
+	diffInit       bool
+	only           bool           // rerun of selected tests
+	suiteKey       string         // results may only be combined within this suite
+	total          int            // test count before filtering
+	live           *runner.Result // partial output of the running test (Live runs)
 }
 
 type testEventMsg struct {
@@ -76,6 +78,7 @@ func (m Model) runTests(only []string) (Model, tea.Cmd) {
 	if run.only && m.run != nil {
 		run.results, run.suiteKey, run.total = m.run.results, m.run.suiteKey, m.run.total
 	}
+	m = m.clearFailureFilter()
 	m.run = run
 	m = m.loadCases()
 	return m, listen(id, ch)
@@ -91,6 +94,7 @@ func (m Model) attachRun(ch <-chan runner.Event) (Model, tea.Cmd) {
 		id = m.run.id + 1
 	}
 	m.errMsg = ""
+	m = m.clearFailureFilter()
 	m.run = &testRun{id: id, running: true}
 	return m, listen(id, ch)
 }
@@ -99,6 +103,7 @@ func (m Model) stopTests() Model {
 	if m.run != nil && m.run.cancel != nil {
 		m.run.cancel()
 	}
+	m = m.clearFailureFilter()
 	m.run = nil
 	return m
 }
@@ -204,6 +209,12 @@ func (m Model) editAtError() (tea.Model, tea.Cmd) {
 func (m Model) updateTests(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 	r := m.run
 	switch msg.String() {
+	case "!":
+		return m.toggleFailureFilter(), nil, true
+	case "esc":
+		if r != nil && r.failedOnly {
+			return m.clearFailureFilter(), nil, true
+		}
 	case "t":
 		nm, cmd := m.startTests()
 		return nm, cmd, true
@@ -235,7 +246,7 @@ func (m Model) updateTests(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 		var failed []string
 		if r != nil {
 			for _, res := range r.results {
-				if res.Verdict != runner.AC {
+				if isFailure(&res) {
 					failed = append(failed, res.Name)
 				}
 			}
@@ -260,7 +271,7 @@ func (m Model) updateTests(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 
 // markedNames are the marked tests in list order.
 func (m Model) markedNames() (names []string) {
-	for _, row := range m.rows() {
+	for _, row := range m.allRows() {
 		if m.marks[row.Name] {
 			names = append(names, row.Name)
 		}
@@ -291,7 +302,11 @@ func (m Model) testsPanel() []string {
 	if r == nil {
 		return []string{st.Dim.Render(m.kx(fmt.Sprintf("Tests [%s]: press {problem.run_tests} to run (samples and custom tests), {problem.cycle_mode} mode, {problem.language} language", m.tag())))}
 	}
-	head := fmt.Sprintf("Tests [%s]", m.tag())
+	if r.failedOnly {
+		list, _ := m.testRowLines(m.rows())
+		return append([]string{st.Accent.Render(m.testsTitle())}, list...)
+	}
+	head := m.testsTitle()
 	switch {
 	case r.running:
 		head += "  running..."

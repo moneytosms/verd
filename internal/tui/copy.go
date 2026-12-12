@@ -42,7 +42,7 @@ func (m Model) copyText() (what, text string) {
 		for _, l := range m.stmtLines() {
 			b.WriteString(strings.TrimRight(xansiStrip(l), " ") + "\n")
 		}
-		for _, r := range m.rows() {
+		for _, r := range m.allRows() {
 			writeCase(&b, r)
 		}
 	}

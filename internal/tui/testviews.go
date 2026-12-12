@@ -60,7 +60,7 @@ func (m Model) viewCompact(b *strings.Builder) string {
 		return "{problem.back} back  {problem.pane_next} pane  {problem.edit} edit  {problem.stress} stress  {problem.run_tests} test  {problem.notes} note  {problem.submit} submit  {problem.add_test} add test  {problem.language} lang  {problem.cycle_mode} mode  {problem.down}/{problem.up} scroll  {problem.refetch} refetch  {problem.open_browser} browser  {common.help} help  {problem.quit} quit"
 	case paneTests:
 		lines, note, _ := m.testsLines(w-4, h-2)
-		for _, line := range box("Tests ["+m.tag()+"]", lines, note, w, h, true, st, m.borderStyle()) {
+		for _, line := range box(m.testsTitle(), lines, note, w, h, true, st, m.borderStyle()) {
 			b.WriteString(line + "\n")
 		}
 	case paneDetail:
@@ -75,7 +75,7 @@ func (m Model) viewCompact(b *strings.Builder) string {
 			b.WriteString(line + "\n")
 		}
 	}
-	return "{problem.pane_next} pane  {problem.prev_failure}/{problem.next_failure} failed  {problem.fullview} full  {problem.diff} diff  {problem.run_tests} run  {problem.down}/{problem.up} move  {common.help} help"
+	return "{problem.pane_next} pane  {problem.failed_only} failed only  {problem.prev_failure}/{problem.next_failure} failed  {problem.fullview} full  {problem.diff} diff  {problem.run_tests} run  {problem.down}/{problem.up} move  {common.help} help"
 }
 
 func (m Model) clickCompact(x, y int) Model {
@@ -103,7 +103,7 @@ func (m Model) jumpFailure(forward bool) Model {
 	}
 	for n := 1; n <= len(rows); n++ {
 		i := (m.tsel + n*d + len(rows)) % len(rows)
-		if res := rows[i].Res; res != nil && res.Verdict != "" && res.Verdict != runner.AC && res.Verdict != runner.Unk {
+		if isFailure(rows[i].Res) {
 			m.tsel, m.detScroll, m.fullOff, m.fullX = i, 0, 0, 0
 			if !m.full {
 				m.pane = paneDetail
