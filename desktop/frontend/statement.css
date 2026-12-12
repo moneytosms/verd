@@ -1,0 +1,32 @@
+.story.rich { white-space:normal; overflow-wrap:anywhere; min-width:0 }
+.rich p,.rich pre,.rich blockquote,.rich table,.rich figure,.rich ul,.rich ol { margin:.75em 0 }
+.rich p:first-child { margin-top:0 }
+.rich strong,.rich dt { font-weight:700; color:var(--ink) }
+.rich mark { color:var(--ink); background:var(--tint) }
+.rich :is(ul,ol,dd) { padding-inline-start:1.5em }
+.rich li { margin:.25em 0 }
+.rich li p { margin:0 }
+.rich blockquote { padding-left:1em; border-left:3px solid var(--outline) }
+.rich .legacy,.rich var { font-family:Georgia,serif; font-size:1.06em }
+.rich .center,.rich figcaption { display:block; text-align:center }
+.rich .statementLink { display:inline; user-select:text; -webkit-user-select:text; color:var(--accent); text-decoration:underline; text-underline-offset:.18em; padding:0; font:inherit; text-align:inherit }
+.rich pre,.rich code,.rich .raw { font: .9em/1.55 var(--mono); background:var(--lift); border-radius:4px; padding:.12em .3em }
+.rich pre { white-space:pre; overflow:auto; padding:.75em 1em }
+.rich pre code { padding:0; font-size:inherit }
+.rich .statementTable { overflow:auto; max-width:100% }
+.rich table { border-collapse:collapse; font-size:.94em; margin-inline:auto }
+.rich td,.rich th { border:1px solid var(--outline); padding:.36em .65em; vertical-align:middle; overflow-wrap:normal }
+.rich th { background:var(--lift); color:var(--ink) }
+.rich hr { border:none; border-top:1px solid var(--line) }
+.rich .formula { display:inline-block; max-width:100%; color:var(--ink); vertical-align:middle; overflow:auto; padding:.08em .03em }
+.rich .formula.display { display:block; padding:.6em 0; text-align:center }
+.rich .formula math { font-size:1.1em; font-family:math, 'STIX Two Math', 'Cambria Math', 'Latin Modern Math', serif }
+.rich .formula.raw { user-select:text; white-space:pre-wrap; text-align:left; color:var(--quiet) }
+.rich .diagram { display:flex; max-width:100%; margin:1em auto; padding:4px; border:1px solid var(--line); background:var(--panel); cursor:zoom-in }
+.rich .diagram img { display:block; max-width:100%; height:auto; background:white; border-radius:3px }
+.rich .diagram:not(:has(img)) { padding:8px 12px; cursor:pointer }
+.diagramView { width: min(96vw,1500px); padding:16px; max-height:96vh }
+.diagramView>.row { margin:0 0 12px; gap:8px }
+.diagramView .diagramSurface { overflow:auto; max-height:calc(90vh - 90px); background:white; border-radius:5px }
+.diagramSurface img { display:block; margin-inline:auto; max-width:100%; max-height:calc(90vh - 90px) }
+.diagramSurface.actual img { max-width:none; max-height:none }

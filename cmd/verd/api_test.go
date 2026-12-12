@@ -78,6 +78,13 @@ func TestAPICatalog(t *testing.T) {
 	if d.Name != "Water" || d.Statement != "Hello" || d.URL != "https://codeforces.com/contest/1900/problem/A" || len(d.Samples) != 1 || d.Samples[0].Output != "2" {
 		t.Fatal(d)
 	}
+	if d.Rich != nil {
+		t.Fatal("render tree exported without --rich")
+	}
+	expectAPI(t, 0, "", &d, "problem", "1900A", "--rich")
+	if len(d.Rich) != 1 || d.Rich[0].Kind != "p" || d.Statement != "Hello" {
+		t.Fatal(d)
+	}
 	var h apiHealth
 	expectAPI(t, 1, "", &h, "doctor")
 	if h.Healthy || len(h.Checks) == 0 || !filepath.IsAbs(h.Workspace) || len(h.Languages) == 0 {

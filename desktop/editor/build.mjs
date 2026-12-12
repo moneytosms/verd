@@ -38,3 +38,18 @@ for (const file of buildResult.outputFiles) {
   writeFileSync(file.path,file.contents);
 }
 writeFileSync('LICENSES.txt',notice);
+
+// MathML is drawn by the WebView, not by a downloaded font or remote script.
+// Import this separate bundle only when a statement contains a formula.
+const math = await build({
+  entryPoints:['node_modules/katex/dist/katex.mjs'], format:'esm', target:'es2020',
+  bundle:true, minify:true, charset:'ascii', legalComments:'none', write:false
+});
+const katex = JSON.parse(readFileSync('node_modules/katex/package.json'));
+const copyright = readFileSync('node_modules/katex/LICENSE','utf8');
+if (copyright.includes('*/')) throw Error('Unsafe license comment');
+const katexBytes = Buffer.concat([math.outputFiles[0].contents,
+  Buffer.from('/*! KaTeX '+katex.version+'\n'+copyright+'*/\n')]);
+if (katexBytes.length > 350000) throw Error('Math bundle size limit');
+writeFileSync(outdir+'/katex.js',katexBytes);
+console.log('katex.js',katexBytes.length,'bytes, gzip',gzipSync(katexBytes).length);

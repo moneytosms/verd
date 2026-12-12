@@ -19,6 +19,7 @@ import (
 
 // App exposes exactly Request and Cancel to local web assets.
 type App struct {
+	diagrams   diagramStore
 	intel      intelligenceService
 	ctx        context.Context
 	stop       context.CancelFunc
@@ -244,6 +245,9 @@ func (a *App) Request(action string, args []string) payload {
 	if a.ctx.Err() != nil {
 		return failure("shutdown", "Desktop has closed.")
 	}
+	if action == "diagram" {
+		return a.diagrams.load(a.ctx, args)
+	}
 	if action == "preferences" || action == "savePreferences" {
 		return a.preferences(action, args)
 	}
@@ -322,7 +326,13 @@ func (a *App) Request(action string, args []string) payload {
 		a.mu.Unlock()
 		defer func() { a.mu.Lock(); a.cancelRun = nil; a.mu.Unlock() }()
 	}
+	if action == "problem" {
+		argv = append(argv, "--rich")
+	}
 	response := execute(ctx, a.path, argv)
+	if action == "problem" && response["ok"] == true {
+		a.diagrams.register(response)
+	}
 	if response["ok"] == true && (action == "edit" || action == "learn" || action == "redo" || action == "replay") {
 		a.remember(response)
 		if action == "edit" || action == "learn" {

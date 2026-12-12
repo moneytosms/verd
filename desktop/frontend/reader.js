@@ -1,4 +1,5 @@
 import {$, el, group, button, block, icon, pressed, copy, message, request, prefs, toast} from './ui.js';
+import {formatted,clearDiagrams} from './statement.js';
 import {workbench} from './workbench.js';
 import {sourceName, reference, mark} from './catalog.js';
 
@@ -8,10 +9,10 @@ const verdict = {
   MLE:'Memory limit exceeded', RE:'Runtime error', '??':'Not judged'
 };
 function story(p) {
-  const node = group('story');
-  // Statement text has already been flattened by verd. Never render remote HTML.
+  const node = p.rich?.length ? formatted(p.rich,p.url) : group('story');
+  // Older snapshots and the offline lesson retain the plain reader.
   const sections = (p.statement || 'No statement available.').split(/^(Input|Output|Constraints|Note|Notes|Interaction|Scoring)\s*:?\s*$/gmi);
-  for (let i = 0; i < sections.length; i++) {
+  for (let i = 0; !p.rich?.length && i < sections.length; i++) {
     if (sections[i].trim()) node.append(el(i % 2 ? 'h3' : 'p','',sections[i].trim()));
   }
   const samples = group('samples');
@@ -69,6 +70,7 @@ function renderTab() {
     if (tab === 'tests') page.bench.updateTests(true);
     return;
   }
+  clearDiagrams();
   if (tab === 'editor' && path) {
     page.builtIn = true;
     page.bench = workbench(page,{heading,story,queue,request,report});
@@ -168,6 +170,7 @@ function release() {
     toast('Save or reload your solution before leaving.');
     return false;
   }
+  clearDiagrams();
   page.editor?.dispose();
   page.bench?.dispose();
   page.editor = page.bench = undefined;

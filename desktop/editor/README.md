@@ -32,6 +32,10 @@ or runtime network is needed. Change `code.js` (editor features), `vim.js`
 (optional bindings), `../frontend/editor.js` (integration, save, review) or
 `../frontend/editor.css` (layout). Rebuild only when bundle inputs change.
 
+The same command regenerates the separate `../frontend/katex.js` module from
+the pinned KaTeX distribution. It includes the license and loads only when
+typesetting a statement. Verd uses MathML output, not KaTeX web fonts.
+
 From the repository root, using Node 24 and npm 11:
 
 ```sh

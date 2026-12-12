@@ -30,6 +30,22 @@ Choose **Take a tour** on the starting screen or **Settings → Start tour** any
 2. Try the offline lesson using Python 3, C or C++. Select **Start solving** to open the built-in editor. Press Ctrl/Cmd + S to save, then run local tests. Desktop refuses a stale save if the file changed in another editor. To use your OS handler instead, choose **Settings → Editor → External (OS)**, or copy the path to Neovim. The starter intentionally fails two examples. Rerun after correcting it. Local test verdicts are not online submissions.
 3. Refresh the archive explicitly for online problems. Normal list and filter requests read the local catalog. Paste an official problem URL into search and press Enter to retain a contest or Gym route. Site permissions and network availability still apply.
 
+### Reading a problem
+
+The full statement, editor split and narrow reader use the same structured
+view. Emphasis, scripts, lists, code and tables stay intact. Supported
+inline and display TeX is typeset offline with [KaTeX](https://katex.org/)
+and native MathML. Unrecognized formulas keep their source. Select a
+statement link to copy its address without navigating the app.
+
+Click a diagram to fit it to the window, see actual pixels, or zoom to 2×.
+Press Esc to return. Desktop loads visible public judge diagrams without
+login cookies, not arbitrary external URLs. Only bounded raster images are
+decoded and re-encoded as PNG. External hosts, SVGs, oversized diagrams
+and unrecognized image routes may require the original problem page.
+A failed load can be retried. An older snapshot without structured content
+falls back to the plain statement.
+
 ### Working in the editor
 
 The catalog folds away when the built-in editor opens. Choose Problems, Saved or Recent on the rail to browse without replacing your code. An unsaved draft blocks switching files.
@@ -84,7 +100,7 @@ go test -run '^$' -bench . -benchmem -count 5
 
 The real CLI test uses a temporary workspace and Python 3, exercises the offline lesson from wrong answer to accepted, and never touches your solution folder. Without `VERD_TEST_CLI` the integration test and CLI transport benchmark skip. The list benchmark uses a warm **empty** local database and includes launching a fresh CLI per operation. The handoff benchmark is entirely in-process. Neither number is a frame-time measurement.
 
-On Linux, with Xvfb, xauth and dbus-run-session installed, run `./desktop/webview-smoke.sh` from the repository root after building. This uses a disposable copy with an appended probe, the real Wails runtime and the normal content security policy. It clicks the lesson button and asserts three cases render before preparing a temporary solution. It does not alter the distributed package.
+On Linux, with Xvfb, xauth and dbus-run-session installed, run `./desktop/webview-smoke.sh` from the repository root after building. This uses a disposable copy with an appended probe, the real Wails runtime and the normal content security policy. It clicks the lesson button and asserts three cases and a MathML fraction render before preparing a temporary solution. It does not alter the distributed package.
 
 For local development only, a host built directly with `go build -tags desktop,production,webkit2_41` (omit `webkit2_41` on macOS) uses an absolute `VERD_CLI` override or `verd` on PATH instead of a pinned sibling. Use a CLI from the same checkout.
 

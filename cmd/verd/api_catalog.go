@@ -42,11 +42,12 @@ type apiSample struct {
 }
 type apiDetail struct {
 	apiProblem
-	Statement     string      `json:"statement"`
-	Samples       []apiSample `json:"samples"`
-	TimeLimitMS   int         `json:"time_limit_ms"`
-	MemoryLimitMB int         `json:"memory_limit_mb"`
-	Interactive   bool        `json:"interactive"`
+	Statement     string                 `json:"statement"`
+	Samples       []apiSample            `json:"samples"`
+	TimeLimitMS   int                    `json:"time_limit_ms"`
+	MemoryLimitMB int                    `json:"memory_limit_mb"`
+	Interactive   bool                   `json:"interactive"`
+	Rich          []scrape.StatementNode `json:"rich,omitempty"`
 }
 type apiSolution struct {
 	ID   string `json:"id"`
@@ -138,6 +139,10 @@ func parseTarget(arg string) (cf.Problem, error) {
 }
 
 func apiTarget(ctx context.Context, cfg config.Config, s *store.Store, action string, args []string) (any, error) {
+	rich := action == "problem" && len(args) == 2 && args[1] == "--rich"
+	if rich {
+		args = args[:1]
+	}
 	lang := cfg.CLIDefaultLang()
 	if action == "edit" && len(args) == 3 && args[1] == "--lang" {
 		lang = args[2]
@@ -200,7 +205,10 @@ func apiTarget(ctx context.Context, cfg config.Config, s *store.Store, action st
 	if err != nil {
 		return nil, problemError("detail", err)
 	}
-	r := apiDetail{summary, text, make([]apiSample, 0, len(d.Samples)), d.TimeLimitMS, d.MemoryLimitMB, d.Interactive}
+	r := apiDetail{summary, text, make([]apiSample, 0, len(d.Samples)), d.TimeLimitMS, d.MemoryLimitMB, d.Interactive, nil}
+	if rich && !local {
+		r.Rich = scrape.RichStatement(d.Statement, summary.URL)
+	}
 	for _, sample := range d.Samples {
 		r.Samples = append(r.Samples, apiSample{sample.Input, sample.Output})
 	}

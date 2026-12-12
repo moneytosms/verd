@@ -60,11 +60,42 @@ function fixture() {
           const start = +get('--offset');
           return ok({problems:data.slice(start,start + +get('--limit')),total:data.length});
         }
+        case 'diagram': {
+          if(args[0]!=='a'.repeat(64)) return fail('Missing diagram');
+          const canvas=document.createElement('canvas');
+          canvas.width=1000;canvas.height=194;
+          const c=canvas.getContext('2d');
+          c.fillStyle='#fff';c.fillRect(0,0,1000,194);
+          c.strokeStyle='#2563eb';c.lineWidth=4;c.beginPath();
+          c.moveTo(384,95);c.lineTo(384,41);c.lineTo(820,41);c.lineTo(820,95);c.stroke();
+          c.font='600 32px sans-serif';c.textAlign='center';c.textBaseline='middle';
+          for(const [i,n] of [2,7,5,1].entries()){
+            const x=166+i*218;
+            c.fillStyle=i%2?'#215eba':'#ecf0f6';c.beginPath();c.roundRect(x-88,78,176,92,15);c.fill();
+            c.fillStyle=i%2?'white':'#334155';c.fillText(n,x,125);
+          }
+          return ok({png:canvas.toDataURL().split(',')[1]});
+        }
         case 'problem': {
           const p = problems.find(p => p.url === args[0] || p.id === args[0]);
           const statement = 'You are given a sequence of integers and a target sum. Find two distinct positions whose values add up to the target.\n\nIf several pairs work, return any one of them.\nInput\nThe first line contains two integers n and x. The next line contains n integers.\nOutput\nPrint the two positions, or IMPOSSIBLE if there is no such pair.';
           if (!p && args[0] !== '0First') return fail('Problem unavailable');
-          return ok({...(p || {id:'0First',name:'First lesson'}),statement,time_limit_ms:1000,memory_limit_mb:256,
+          const text = text => ({kind:'text',text});
+          const tag = (kind,...children) => ({kind,children});
+          const rich = p?.id === '1400A' ? [
+            tag('p',text('Find '),tag('strong',text('two distinct positions')),text(' in the array whose values add up to the target $$$x$$$. If several pairs work, print '),tag('em',text('any one')),text(' of them.')),
+            tag('p',text('$$$$$$a_i + a_j = x, \\qquad 1 \\le i < j \\le n$$$$$$')),
+            {kind:'img',diagram:'a'.repeat(64),text:'Pair sum example'},
+            tag('h3',text('Input')),
+            tag('p',text('The first line contains two integers $$$n$$$ and $$$x$$$. The next line contains $$$n$$$ integers.')),
+            tag('h3',text('Output')),
+            tag('p',text('Print the two positions, or '),tag('code',text('IMPOSSIBLE')),text(' if there is no such pair.')),
+            tag('h3',text('Constraints')),
+            tag('ul',tag('li',text('$$$1 \\le n \\le 2 \\cdot 10^5$$$')),tag('li',text('$$$1 \\le x, a_i \\le 10^9$$$'))),
+            tag('table',tag('tbody',tag('tr',tag('th',text('Position')),tag('th',text('Value'))),
+              tag('tr',tag('td',text('2')),tag('td',text('7'))),tag('tr',tag('td',text('4')),tag('td',text('1')))))
+          ] : undefined;
+          return ok({...(p || {id:'0First',name:'First lesson'}),statement,rich,time_limit_ms:1000,memory_limit_mb:256,
             samples:[{input:'4 8\n2 7 5 1\n',output:'2 4\n'}]});
         }
         case 'edit':return ok({path:'/tmp/verd/1400/A/main.cpp'});
@@ -217,6 +248,7 @@ async function test() {
     await page.waitForSelector('.problem');
     assert.equal(await page.locator('.problem').count(),50);
     const initial = [...loaded].reduce((n,f) => n + fs.statSync(path.join(dir,f)).size,0);
+    assert(!loaded.has('katex.js'),'Math must load lazily');
     await snapshot('welcome');
     const prefsBefore = await page.evaluate(() => JSON.stringify(localStorage));
     const writes = () => page.evaluate(() => calls.filter(([action]) => !['preferences','handoff','list','doctor'].includes(action)));
@@ -297,7 +329,40 @@ async function test() {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('Enter');
     assert.equal(await page.textContent('#detail h2'),'Pair Sum');
+    await page.waitForSelector('.rich .display math');
+    await page.waitForSelector('.rich .diagram img');
+    assert.equal(await page.locator('.rich strong').first().textContent(),'two distinct positions');
+    assert.equal(await page.locator('.rich em').first().textContent(),'any one');
+    assert.equal(await page.locator('.rich .raw').count(),0);
+    assert.equal(await page.locator('.rich th').count(),2);
+    assert.equal(await page.locator('.rich li').count(),2);
+    assert.equal(await page.locator('.rich .diagram img').evaluate(img=>img.naturalWidth),1000);
     await snapshot('reader');
+    await click('.rich .diagram');
+    await click('.diagramView button:has-text("Actual size")');
+    assert.equal(await page.locator('.diagramView .actual img').evaluate(img=>img.offsetWidth),1000);
+    await click('.diagramView button:has-text("2×")');
+    assert.equal(await page.locator('.diagramView .actual img').evaluate(img=>img.offsetWidth),2000);
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.diagramView[open]').count(),0);
+    await page.evaluate(async()=>{
+      const {formatted}=await import('./statement.js');
+      const sample=formatted([
+        {kind:'script',children:[{kind:'text',text:'other'}]},
+        {kind:'text',text:'$$$\\frac{1}{2}$$$ $$$\\unknownMath{x}$$$'},
+        {kind:'text',text:'$$$\\includegraphics{https://example.invalid/image.png}$$$'},
+        {kind:'code',children:[{kind:'text',text:'$$$x$$$'}]},
+        {kind:'link',url:'javascript:alert(1)',children:[{kind:'text',text:'not a button'}]},
+        {kind:'text',text:'<img src=x onerror=alert(1)>'}
+      ]);
+      sample.id='untrusted';
+      document.body.append(sample);
+    });
+    await page.waitForSelector('#untrusted math mfrac',{state:'attached'});
+    assert.equal(await page.locator('#untrusted :is(script,button,iframe,img,a)').count(),0);
+    assert.equal(await page.locator('#untrusted code').textContent(),'$$$x$$$');
+    assert.match(await page.locator('#untrusted .raw').first().textContent(),/unknownMath/);
+    await page.locator('#untrusted').evaluate(n=>n.remove());
     await click('.samples .block button');
     assert.equal(await page.evaluate(() => window.copied),'4 8\n2 7 5 1\n');
     await click('#bookmark');
@@ -311,6 +376,8 @@ async function test() {
     await page.waitForSelector('.cm-content[contenteditable=true]');
     assert.equal(await page.isVisible('#open'),false);
     assert.equal(await page.evaluate(() => calls.some(c => c[0] === 'open')),false);
+    await page.waitForSelector('#task .rich math');
+    await page.waitForSelector('#task .rich .diagram img');
     await workbench(page,click,snapshot);
     await click('.ve-review');
     await page.waitForSelector('.ve-dialog[open]');

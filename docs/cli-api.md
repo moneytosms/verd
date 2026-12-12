@@ -44,10 +44,14 @@ not a verdict. Use `verd help api` for human-readable usage.
   only that catalog. On failure retry without refresh for cached data.
   This does not sync submissions; status is derived from cached submissions
   and marks, not from running local samples.
-- **problem ID** returns the same fields as a single list entry plus
+- **problem ID [--rich]** returns the same fields as a single list entry plus
   `statement` (plain text), `time_limit_ms`, `memory_limit_mb`, `interactive`
   and `samples: [{input, output}]`. It uses the local statement cache before
-  contacting the judge. Use `url` to see original diagrams and formatting.
+  contacting the judge. The optional `--rich` adds a `rich` array of
+  semantic nodes (`kind`, optional `text`, `children`, `url`, `rows`, `cols`).
+  The CLI does not fetch these image references. Treat all URLs as untrusted
+  and never inject source text as HTML. Consumers should fall back to
+  `statement` if the tree is absent, e.g. for the lesson or oversized input.
 - **edit ID [--lang LANG]** returns `{id, path, line, lang}`. It prepares the
   solution using the selected or CLI default language, but never opens an
   editor, runs code or submits. The path is absolute; line numbers start at 1.
