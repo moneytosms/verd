@@ -27,6 +27,7 @@ var settingDefs = []settingDef{
 	{"Layout", "header", "Show header", "Toggle the tab bar and rule beneath it. Tab keys (1-5, tab) still work.", "bool", true},
 	{"Layout", "footer", "Show footer", "Toggle the footer with key hints and status badges.", "bool", true},
 	{"Layout", "tabs", "Tab order", "Visible tabs in order (comma-separated): problems,contests,stats,picker,settings. Settings cannot be hidden.", "text", true},
+	{"General", "restart_tour", "Restart tour", "Explore navigation, testing, contests and progress. Your current work stays in place.", "tour", true},
 	{"General", "handle", "Handle", "Your Codeforces handle: where solved marks, stats and Submissions come from.", "text", false},
 	{"General", "workspace", "Workspace", "Where Solutions and tests live: <workspace>/<contest>/<index>/. A relative path is resolved against where verd starts; verd --here does that for one run.", "text", false},
 	{"General", "resume", "Resume", "Start where you left off: tab, filter, sort, open contest and Problem.", "bool", true},
@@ -211,6 +212,8 @@ func (m Model) applyLive(key, value string) Model {
 // step moves an enum or bool setting by dir (+1/-1).
 func (m Model) step(d settingDef, dir int) Model {
 	switch d.kind {
+	case "tour":
+		return m.startTour()
 	case "profiles":
 		return m.openProfiles()
 	case "keys":
@@ -502,9 +505,19 @@ func (m Model) settingIdxs() []int {
 	return out
 }
 
-// keepSettingVisible moves the selection onto a setting the filter still shows.
+// Prefer a literal label match while typing over a fuzzy hit in a long
+// description. Otherwise preserve the current row while it's still visible.
 func (m Model) keepSettingVisible() Model {
-	if vis := m.settingIdxs(); len(vis) > 0 && !slices.Contains(vis, m.setSel) {
+	vis := m.settingIdxs()
+	if query := strings.ToLower(strings.TrimSpace(m.setQ)); query != "" {
+		for _, i := range vis {
+			if strings.Contains(strings.ToLower(settingDefs[i].label), query) {
+				m.setSel = i
+				return m
+			}
+		}
+	}
+	if len(vis) > 0 && !slices.Contains(vis, m.setSel) {
 		m.setSel = vis[0]
 	}
 	return m
@@ -555,7 +568,7 @@ func (m Model) settingValue(d settingDef, i int, val string, st theme.Styles) st
 		return st.Dim.Render(fmt.Sprintf("enter to edit (%d changed)", len(m.km.user)))
 	case "snippets":
 		return st.Dim.Render("‹ ") + st.Accent.Render(m.snippetLang()) + st.Dim.Render(" ›  enter to edit")
-	case "action", "pair":
+	case "action", "pair", "tour":
 		return st.Dim.Render("enter to run")
 	case "snippetedit", "snippetadd":
 		return st.Dim.Render("enter to pick a snippet")
@@ -669,6 +682,8 @@ func (m Model) settingInfo(d settingDef, rw int, st theme.Styles) []string {
 // settingKindHelp is the hint lines shown under the description, by setting kind.
 func settingKindHelp(kind string, st theme.Styles) []string {
 	switch kind {
+	case "tour":
+		return []string{st.Dim.Render("enter starts · esc skips")}
 	case "profiles", "keys":
 		return []string{st.Dim.Render("enter opens the editor")}
 	case "snippets":

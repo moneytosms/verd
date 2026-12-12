@@ -24,6 +24,8 @@ func (m Model) modalBox() []string {
 // otherModalBox is the open modal other than the update question, or nil.
 func (m Model) otherModalBox() []string {
 	switch {
+	case m.tour != 0:
+		return m.tourBox()
 	case m.card != nil:
 		return m.cardBox()
 	case m.news != nil:

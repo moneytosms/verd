@@ -251,6 +251,7 @@ type Model struct {
 	toast       *toast
 	news        []relnotes.Release // What's new: release notes shown on this launch (nil = closed)
 	newsOff     int
+	tour        int    // current guided step, zero outside the tour
 	updAsk      string // a newer release offered in the update question modal ("" = none)
 	updHint     string // a newer release left for later, shown at the bottom
 	toastSeq    int
@@ -840,6 +841,11 @@ func (m Model) rewrap() Model {
 }
 
 func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if m.tour != 0 {
+		if next, ok := m.tourInput(msg); ok {
+			return next, nil
+		}
+	}
 	if req, ok := msg.(BrowserOpen); ok {
 		return m.browserOpen(req)
 	}

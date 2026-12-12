@@ -36,6 +36,9 @@ func (m Model) solvedText(p cf.Problem) string {
 // session contest's ratings, tags and solved counts and replaces its marks with the session's own.
 func (m Model) applySession(d Data) Model {
 	m.sess, m.sessResult = d.Session, session.Result{}
+	if m.sess != nil {
+		m.tour = 0
+	}
 	if m.sess == nil {
 		m.cm = cmState{rail: m.cm.rail}
 		return m

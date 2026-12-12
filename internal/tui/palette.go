@@ -50,6 +50,8 @@ func (m Model) palItems(ctx string) []palItem {
 	}
 	for i, d := range settingDefs {
 		switch {
+		case d.kind == "tour":
+			out = append(out, palItem{title: d.label, group: d.group, setting: i})
 		case d.kind == "bool": // flips in place, from any screen
 			out = append(out, palItem{title: "Toggle: " + d.label + " (" + m.boolWord(d) + ")", group: d.group, setting: i})
 		case !m.viewing(): // the rest open in the Settings tab
@@ -125,6 +127,9 @@ func (m Model) updatePalette(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m = m.step(d, 1)
 			m.Notice = d.label + ": " + m.boolWord(d)
 			return m, nil
+		}
+		if it.setting >= 0 && settingDefs[it.setting].kind == "tour" {
+			return m.startTour(), nil
 		}
 		if it.setting >= 0 {
 			m.tab, m.setQ, m.setFind, m.setSel = 4, "", false, it.setting

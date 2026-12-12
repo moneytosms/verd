@@ -68,6 +68,15 @@ at this local checkout. Start Neovim from the same shell or set its `bin`
 to the absolute path of the preview CLI. Try `:checkhealth verd`,
 `:VerdLearn python`, then `:VerdTest` on the saved file.
 
+## Take the tour
+
+- **Desktop:** select **Take a tour** on the start screen, or **Settings >
+  Start tour** later. The highlight follows the actual controls.
+- **TUI:** choose **Settings > Restart tour**, or press **Ctrl+K**, search for
+  **Restart tour** and press Enter. Use the arrow keys or click **Back** and
+  **Next**. Esc skips the rest. The tour previews tabs without changing your
+  filters, launching an editor or testing code. It stays out of contest sessions.
+
 ## Keep one workspace
 
 The TUI, desktop and editor use the same configured solution folder, language
