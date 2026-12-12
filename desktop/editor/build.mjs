@@ -31,7 +31,7 @@ editor.contents=Buffer.concat([editor.contents,Buffer.from('/*!\n'+notice+'*/\n'
 const bytes=buildResult.outputFiles.reduce((sum,f)=>sum+f.contents.length,0);
 if (bytes>675000||buildResult.outputFiles.some(f=>f.contents.length>520000)) throw Error('Editor bundle size limit');
 for (const f of readdirSync(outdir)) {
-  if (/^cm-(?:editor|(?:chunk|vim)-[A-Z0-9]+)\.js$/.test(f) && !buildResult.outputFiles.some(o=>basename(o.path)===f)) unlinkSync(outdir+'/'+f);
+  if (/^cm-(?:editor|(?:chunk|vim|intelligence)-[A-Z0-9]+)\.js$/.test(f) && !buildResult.outputFiles.some(o=>basename(o.path)===f)) unlinkSync(outdir+'/'+f);
 }
 for (const file of buildResult.outputFiles) {
   console.log(basename(file.path),file.contents.length,'bytes, gzip',gzipSync(file.contents).length);

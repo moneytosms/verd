@@ -24,10 +24,11 @@ const colors = HighlightStyle.define([
 
 export function createView(parent,{source,path,onChange,onSave,line=1}) {
   const mode = new Compartment();
+  const intel = new Compartment();
   const language = languages[path.split('.').pop()];
   const doc = source.replace(/\r\n?/g,'\n');
   const state = EditorState.create({doc,extensions:[
-    mode.of([]), lineNumbers(), highlightActiveLineGutter(), highlightActiveLine(),
+    mode.of([]), intel.of([]), lineNumbers(), highlightActiveLineGutter(), highlightActiveLine(),
     history(), drawSelection(), highlightSelectionMatches(), bracketMatching(),
     indentUnit.of('    '),EditorState.tabSize.of(4),
     language ? StreamLanguage.define(language) : [], syntaxHighlighting(colors),
@@ -43,7 +44,7 @@ export function createView(parent,{source,path,onChange,onSave,line=1}) {
     const anchor = state.doc.line(line).to;
     view.dispatch({selection:{anchor},scrollIntoView:true});
   }
-  let toggle=0;
+  let toggle=0, generation=0, session;
   return {
     doc:()=>view.state.doc,
     focus:()=>view.focus(),
@@ -52,6 +53,18 @@ export function createView(parent,{source,path,onChange,onSave,line=1}) {
       const extensions = enabled ? (await import('./vim.js')).bindings(view,onSave) : [];
       if (seq===toggle) view.dispatch({effects:mode.reconfigure(extensions)});
     },
-    destroy(){++toggle;view.destroy();}
+    async intelligence(options){
+      const id=++generation;
+      session?.disconnect();
+      session=undefined;
+      view.dispatch({effects:intel.reconfigure([])});
+      if (!['manual','auto'].includes(options.mode)) return;
+      const {connect}=await import('./intelligence.js');
+      if (id!==generation) return;
+      session=connect(view,options);
+      view.dispatch({effects:intel.reconfigure(session.extensions)});
+    },
+    command(name){return session?.command(name);},
+    destroy(){++toggle;++generation;session?.disconnect();view.destroy();}
   };
 }

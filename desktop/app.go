@@ -19,6 +19,7 @@ import (
 
 // App exposes exactly Request and Cancel to local web assets.
 type App struct {
+	intel      intelligenceService
 	ctx        context.Context
 	stop       context.CancelFunc
 	path       string
@@ -122,6 +123,7 @@ func (a *App) browser(action string) payload {
 }
 
 func (a *App) close() {
+	a.intel.stop("")
 	a.stop()
 	// CommandContext terminates the isolated judge helper. Reap it before exit.
 	a.judgeMu.Lock()
@@ -168,6 +170,7 @@ func (a *App) workspace() payload {
 		}
 		clear(a.files)
 		clear(a.prepared)
+		a.intel.stop("")
 	}
 	return success(payload{"workspace": dir})
 }
@@ -280,6 +283,9 @@ func (a *App) Request(action string, args []string) payload {
 	}
 	if action == "submitPage" {
 		return a.submitPage(args)
+	}
+	if action == "intelligence" {
+		return a.languageQuery(args)
 	}
 	if action == "read" || action == "save" {
 		return a.editSource(action, args)

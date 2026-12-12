@@ -65,7 +65,7 @@ function renderTab() {
     if (!page.editor) {
       page.node = group('editorTab');
       content.replaceChildren(page.node);
-      page.editor = mountEditor(page.node,{path,id:p.id,url:p.url,lang:page.lang,line:page.line,vim:prefs.vim,request});
+      page.editor = mountEditor(page.node,{path,id:p.id,url:p.url,lang:page.lang,line:page.line,vim:prefs.vim,intelligence:prefs.intelligence,request});
     } else content.replaceChildren(page.node);
   }
   else if (tab === 'statement') content.replaceChildren(story(p));
@@ -117,6 +117,7 @@ export function redraw() {
     limits.append(tags);
   }
   page.editor?.updateVim(prefs.vim);
+  page.editor?.updateIntelligence(prefs.intelligence);
   const tabs = group('tabs');
   const labels = [['statement','Statement'],['tests','Local tests']];
   if (page.path) labels.splice(1,0,['editor','Solution']);

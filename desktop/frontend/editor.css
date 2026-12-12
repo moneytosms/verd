@@ -30,3 +30,9 @@
 .ve-source { max-height:38vh; overflow:auto; padding:14px; border-radius:var(--radius); background:var(--bg); font-size:.89rem; line-height:1.55; white-space:pre; user-select:text; -webkit-user-select:text }
 .ve-session { cursor:pointer; font-size:.87rem }
 .ve-close { margin-left:auto }
+.ve-intelligence { max-width:7.9em; color:var(--text); font-size:.83rem }
+.ve-hint { display:flex; align-items:flex-start; justify-content:space-between; background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); margin-top:6px }
+.ve-docs { font:.84rem/1.5 var(--mono); white-space:pre-wrap; overflow-wrap:anywhere; max-height:12rem; overflow:auto; padding:.65rem .8rem; margin:0; color:var(--text); user-select:text; -webkit-user-select:text }
+.ve-pane .cm-tooltip { background:var(--panel); border-color:var(--outline); color:var(--ink); border-radius:5px; max-width:min(42vw,36rem) }
+.ve-pane .cm-tooltip-autocomplete ul li[aria-selected] { background:var(--tint); color:var(--accent) }
+.ve-pane .cm-tooltip-autocomplete ul li { font: .85rem/1.65 var(--mono) }

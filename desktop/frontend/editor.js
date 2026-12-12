@@ -80,6 +80,7 @@ function review(parent,{request,id,url,lang},source) {
 export function mountEditor(node, options) {
   const {request,path,url,line} = options;
   let vim = Boolean(options.vim);
+  let intelligence = options.intelligence || "off";
   let editor, clean, revision, eol;
   let changed = false, disposed = false, pending = false;
   const top = element(node,'div','ve-toolbar');
@@ -94,7 +95,39 @@ export function mountEditor(node, options) {
   submit.hidden = !url;
   const warning = element(node,'p','ve-warning');
   warning.setAttribute('role','alert');
+  const tools = element(top,'select','ve-intelligence');
+  tools.setAttribute('aria-label','Code intelligence');
+  for (const [value,label] of [['','Code help'],['completion','Complete · Ctrl+Space'],['hover','Docs · Shift+F1'],
+    ['signatureHelp','Parameters · Ctrl+Shift+Space'],['definition','Definition · F12']]) {
+    const item=element(tools,'option','',label);
+    item.value=value;
+    item.disabled=!value;
+  }
+  tools.selectedIndex=0;
+  tools.hidden=true;
+  tools.onchange=()=>{
+    const value=tools.value;
+    tools.selectedIndex=0;
+    editor?.command(value);
+  };
   const pane = element(node,'div','ve-pane');
+  const hint=element(node,'div','ve-hint');
+  hint.hidden=true;
+  const info=element(hint,'pre','ve-docs');
+  info.setAttribute('role','status');
+  button(hint,'','Dismiss',()=>report(''));
+  function report(text){
+    info.textContent=text;
+    hint.hidden=!text;
+  }
+  async function configure(){
+    tools.hidden=true;
+    if (!editor) return;
+    const target=editor;
+    await target.intelligence({mode:intelligence,request,path,report});
+    if (target===editor && !disposed) tools.hidden=!['manual','auto'].includes(intelligence);
+  }
+
 
   function sync() {
     status.textContent = pending ? 'Working…' : changed ? 'Unsaved' : editor ? 'Saved' : '';
@@ -147,6 +180,7 @@ export function mountEditor(node, options) {
       eol = file.source.includes('\r\n') ? '\r\n' : '\n';
       mark(false);
       if (vim) await editor.vim(true);
+      await configure();
     });
   }
   function save() {
@@ -185,6 +219,11 @@ export function mountEditor(node, options) {
   load();
   return {
     save, dirty:()=>changed,
+    updateIntelligence(setting) {
+      if (intelligence===setting) return;
+      intelligence=setting;
+      configure().catch(showError);
+    },
     updateVim(enabled) {
       if (vim === Boolean(enabled)) return;
       vim = Boolean(enabled);
