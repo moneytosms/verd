@@ -14,6 +14,7 @@
     show = false,
     openButton,
     destination,
+    selectedClient,
     message,
     fallback,
     focusButton,
@@ -61,13 +62,26 @@
         : "Focus on statement and samples";
     }
   }
+  async function copyCommand(nvim) {
+    const command = (nvim ? ":VerdOpen " : "verd open ") + Verd.problemURL(p);
+    try {
+      await navigator.clipboard.writeText(command);
+      message.textContent = nvim
+        ? "Copied. Paste in Neovim with verd.nvim."
+        : "Copied. Keep Verd running and paste in another terminal.";
+    } catch {
+      message.textContent = "Copy manually: " + command;
+    }
+  }
   async function launch(b) {
+    // A page cannot trigger a copy by rewriting a select in the shared DOM.
+    if (selectedClient === "nvim") return copyCommand(true);
     b.disabled = true;
     message.textContent = "Connecting…";
     fallback.hidden = true;
     const id = epoch;
     try {
-      const r = await send("open", { client: destination.value });
+      const r = await send("open", { client: selectedClient });
       if (id !== epoch) return;
       message.textContent = r.error || "Sent to " + Verd.clients[r.client];
       fallback.hidden = !r.error;
@@ -194,7 +208,9 @@
     if (submit && prefs.fill) offerFill();
     if (!p) return;
     const title = document.querySelector(
-      ".problem-statement .header .title,.title-block h1,.content h1,h1",
+      p.source === "cf"
+        ? ".problem-statement .header .title"
+        : ".title-block h1,.content h1",
     );
     if (title && (prefs.open || prefs.blind || prefs.rating || canFocus)) {
       const ui = container(title);
@@ -207,10 +223,25 @@
         for (const [key, label] of Object.entries({
           auto: "Auto",
           ...Verd.clients,
+          nvim: "Neovim · copy",
         })) {
           destination.add(new Option(label, key));
         }
-        destination.value = prefs.destination;
+        selectedClient = prefs.destination;
+        destination.value = selectedClient;
+        function updateLabel() {
+          openButton.textContent =
+            selectedClient === "nvim" ? "Copy :VerdOpen" : "Solve in Verd";
+          openButton.title = openButton.textContent + " (Alt+V)";
+        }
+        updateLabel();
+        destination.addEventListener("change", (event) => {
+          if (event.isTrusted) selectedClient = destination.value;
+          else destination.value = selectedClient;
+          updateLabel();
+          fallback.hidden = true;
+          message.textContent = "";
+        });
         message = document.createElement("span");
         message.setAttribute("role", "status");
         fallback = document.createElement("span");
@@ -220,12 +251,9 @@
           ["Copy terminal command", "verd open "],
           ["Copy :VerdOpen", ":VerdOpen "],
         ]) {
-          const copy = button(fallback, label, async () => {
-            await navigator.clipboard.writeText(cmd + url);
-            message.textContent = cmd.startsWith(":")
-              ? "Paste in Neovim with verd.nvim."
-              : "Run with verd open in another terminal.";
-          });
+          const copy = button(fallback, label, () =>
+            copyCommand(cmd.startsWith(":")),
+          );
           copy.title = cmd + url;
         }
         ui.append(destination, message, fallback);

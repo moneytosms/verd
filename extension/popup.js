@@ -4,6 +4,10 @@ const statusText = (t) => {
   el("status").textContent = t;
 };
 async function ping(client, candidate) {
+  if (client === "nvim")
+    return statusText(
+      "Paste the copied :VerdOpen command in Neovim. No pairing needed.",
+    );
   try {
     const r = await api.runtime.sendMessage({
       type: "ping",
@@ -35,7 +39,7 @@ async function init() {
   el("destination").onchange = async () => {
     const destination = el("destination").value;
     await storage.set({ destination });
-    if (destination !== "auto") {
+    if (Object.hasOwn(Verd.clients, destination)) {
       select.value = destination;
       select.onchange();
     }
@@ -82,7 +86,10 @@ async function init() {
         if (
           box.checked &&
           ((flag === "fill" && !prefs.key) ||
-            (flag === "open" && !prefs.desktopKey && !prefs.key))
+            (flag === "open" &&
+              el("destination").value !== "nvim" &&
+              !prefs.desktopKey &&
+              !prefs.key))
         ) {
           el("connection").open = true;
           if (flag === "fill") select.value = "terminal";
@@ -142,14 +149,17 @@ async function init() {
       el("fill").checked = false;
     }
     if (!prefs.key && !prefs.desktopKey) {
-      await storage.set({ open: false });
-      el("open").checked = false;
+      if (el("destination").value !== "nvim") {
+        await storage.set({ open: false });
+        el("open").checked = false;
+      }
       await api.permissions.remove(Verd.loopback);
     }
     select.onchange();
     statusText("Key removed. Rotate it in Verd to revoke access.");
   };
-  if (prefs.key || prefs.desktopKey) await ping();
+  if (prefs.key || prefs.desktopKey || prefs.destination === "nvim")
+    await ping(prefs.destination);
   else statusText("Not paired · Practice tools work on their own.");
 }
 init().catch(() => statusText("Could not load extension settings."));

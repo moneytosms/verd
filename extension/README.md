@@ -1,35 +1,60 @@
 # Verd companion · developer preview
 
-No build step, bundler, analytics or account. Each feature starts off. The companion never registers for contests, reads login cookies, clicks Submit, or opens arbitrary URLs in Verd.
+Read a Codeforces statement without clutter, or send the current problem to an open Verd client. No account, bundler or background daemon. All features start off. The companion never registers for contests, reads login cookies, submits answers or launches arbitrary commands.
 
-## Open a problem without an extension
+## Install locally
 
-Leave Verd running and try this in another terminal:
+- **Chrome / Chromium:** in `chrome://extensions`, enable Developer mode, select **Load unpacked**, then choose the `extension/` directory.
+- **Firefox 128+:** open `about:debugging#/runtime/this-firefox`, select **Load Temporary Add-on**, then choose `manifest.json`. A temporary installation disappears on browser restart.
+- Allow the problem sites you use, pin the extension, then reload existing Codeforces or CSES problem tabs.
+
+For browser-specific ZIPs, run `python3 extension/pack.py` from the checkout. This produces two unsigned development archives in `dist/`, including only runtime assets and the relevant background configuration. Extract the ZIP first for Chrome. No store listing or signing is required for a temporary test.
+
+## Pick your setup
+
+**Browser only.** Turn on **Focus** to reduce Codeforces navigation and side panels while keeping the original statement, samples and countdown. Click **Exit focus** or press **Esc** outside a text field to restore the page. Turn off Focus in the popup to stop applying it to new problems. Reader typography, sample copying and hiding tags are independent options.
+
+**Neovim / LazyVim.** Install the repository's Verd plugin. Choose **Neovim · copy :VerdOpen** and enable **Show Solve in Verd**. Clicking **Copy :VerdOpen** or pressing **Alt+V** copies the current problem command for you to paste in Neovim. No pairing or editor listener. Alternatively, use the paired Terminal route with `:terminal verd`.
+
+**Terminal or Desktop.** Pair the clients you want, then enable **Show Solve in Verd**. The button beside a problem title and **Alt+V** use the saved destination. The selector on the page overrides it for that problem.
+
+- **Auto** checks only paired, running clients. If both reply, it uses the most recent successful destination, initially Desktop.
+- **Desktop** and **Terminal** never switch to another client silently. If the client declines the request or times out, check your work before retrying. The extension sends the problem at most once per click. It does not start a closed application.
+- A missing connection offers commands you can copy. To use the terminal route without pairing, keep `verd` running and paste this in another terminal:
 
 ```sh
 verd open https://codeforces.com/contest/1900/problem/A
 verd open https://cses.fi/problemset/task/1068/
 ```
 
-This uses the existing Unix socket. Enable the relevant Source in Verd first. A running session, editor, dialog or test run blocks external navigation so it cannot interrupt work.
+Enable the relevant source in Verd first. Problemset, contest and Gym URLs on Codeforces and CSES task URLs are supported. Site access restrictions still apply. A handoff carries a problem identifier and route, never a copy of the page, cookies or sign-in data.
 
-## Install from this checkout
+## Pair a running client
 
-- **Chromium:** open `chrome://extensions`, enable developer mode, choose **Load unpacked** and select this `extension/` folder.
-- **Firefox 121+:** open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and choose `manifest.json`. A temporary installation disappears on browser restart.
-- Reload any Codeforces or CSES problem tabs that predate installation. Pin the popup to choose individual tools.
+1. Set the base port with `verd config set extension_port 27184`, then restart Verd. Alternatively enable browser integration in Desktop. Zero disables the listeners after restart. If the port is occupied, choose a different one from 1024 to 65535.
+2. In **Terminal**, search Settings for **Pair browser** and press Enter twice to rotate and copy the key (requires OSC 52). In **Desktop**, use the browser pairing control in Settings. The keys are independent.
+3. Open the extension popup and expand **Manage pairing**. Select the matching client, enter the configured **base** port and paste the key. Click **Pair** and allow local access. The popup saves the key after verifying a signed response. Repeat for the other client if desired. The terminal uses the base port; Desktop uses the next one (65534 if the base is 65535).
+4. Use **Check** to test that client. Only one browser origin is pinned per client. Switching browser profiles may require a new key. If upgrading from an older extension without the loopback permission, pair again.
 
-**No pairing needed:** copy a sample, hide tags until you reveal them, add a rating badge for rated Codeforces problems, or toggle reader styling. Ratings use Codeforces' public problemset, cached for a day. Reminders ask separately for alarm and notification access. They poll the public contest list every six hours and notify once near the selected time while the browser is available. Clicking a reminder opens the contest on Codeforces. Switching them off clears alarms. No live contest content is fetched ahead of start.
+**Manual fill is terminal only.** After opting in and using `s` in browser mode, verify the problem and language on the Codeforces submit page. On a generic form, enter the problem code first. Click **Fill from Verd** only on a blank form. Review the result and press Submit yourself. Expired offers or unsupported editors require manual paste.
 
-## Pair the TUI
+**Privacy and permissions.** The extension runs on Codeforces and CSES. Loopback permission is requested when pairing. The key stays in local extension storage, not browser sync. Verd stores keys in separate mode-0600 files, `browser-pairing.json` and `desktop-browser-pairing.json`, in its data directory. Never paste a key into a webpage. **Forget key** clears the browser copy; rotate in Verd to revoke the old key. A paired terminal can provide a single matching source offer for two minutes (at most 1 MiB, memory only). Desktop cannot provide source.
 
-1. Run `verd config set extension_port 27184`, or set **Extension port** in Settings. Restart Verd. If the port is busy, choose a different port from 1024 to 65535 in both places. Nothing listens when the setting is zero (default), on a headless command, or after quitting the TUI.
-2. In Verd Settings search for **Pair browser**, press Enter twice to rotate the secret and copy it via OSC 52. This replaces the clipboard. Only paste into Verd's extension popup, never a page. If your terminal blocks clipboard escapes, use `verd open` instead.
-3. Paste into **Private pairing key** in the popup, choose the same port, and click **Pair**. The first valid connection pins that browser extension origin. Enable **Open in Verd**; choose the button next to a problem title or press **Alt+V**. Supported addresses include Codeforces problemset, contest and Gym problems, plus CSES tasks. Site access restrictions still apply; no authenticated Gym import.
-4. For optional source handoff, enable **Offer manual Codeforces fill**. After using `s` in browser mode, check that you are on the correct Codeforces submit form. On a generic problemset submit page, enter the problem code first. Click **Fill from Verd** to fill a matching empty form and the configured Codeforces compiler ID. Review the result and press Submit yourself. Unsupported forms, mismatched targets, a full editor or expired handoffs require normal manual paste.
+Optional ratings use the public Codeforces problemset, cached for a day. Reminders ask for separate alarm and notification permissions, refresh the public contest list every six hours and notify once near the selected time while the browser is available. Clicking a reminder opens the contest on Codeforces.
 
-**Privacy:** The popup stores the pairing key locally, not in browser sync. Verd stores its copy in `browser-pairing.json` in the data directory, with mode 0600. Treat this file as private. Anyone with the paired extension and secret can request the most recent Codeforces browser handoff for two minutes. The process keeps only one matching, single-use offer (at most 1 MiB), never persists it and does not log it. Select **Forget key** to remove it from the browser. Rotate in Verd to revoke the old pairing, or set `extension_port` to 0 and restart to disable the bridge.
+## Verify before publishing
 
-## Verification
+```sh
+node --test extension/test.cjs
+go test ./internal/bridge ./internal/tui ./internal/config
+go test -run '^$' -bench SignedBridgeOpen -benchmem -count 5 ./internal/bridge
+```
 
-Run `node --test extension/test.cjs` on Node 20+, then `go test ./internal/bridge ./internal/tui ./internal/config`. The extension itself needs no Node packages. Before distribution, verify both browsers with a clean profile: pairing and re-pairing, port in use, disabled sources, no button on a non-problem page, multiline samples, tag reveal, reader toggle, notifications disabled/enabled, and user-reviewed fill on a blank disposable form. Do not submit as part of testing.
+The benchmark includes request signing, in-memory HTTP validation, dispatch to a no-op handler and response signing. It does not measure browser, network or workspace latency.
+
+Optional clean-profile Chrome fixture: with Node 20+ and `playwright-core` on your Node module path, install the matching Chromium build (`npx playwright-core install chromium`) and run `node extension/smoke.cjs`. It uses an offline statement and no keys. On both browsers, manually check these cases before distribution:
+
+- Unpaired: focus keeps the contest clock and samples visible. Esc restores the page. Alt+V does nothing while typing. No buttons on standings or login pages.
+- Pair, rotate and forget each client. Deny optional permissions. Check occupied ports, disabled sources and a busy workspace.
+- With both paired, send one problem to Desktop, override it to Terminal and confirm Auto remembers Terminal. Close Terminal and verify Auto selects Desktop.
+- Check multiline samples, tag reveal, Neovim command copying, reminder timing and user-reviewed fill on a disposable blank form. Do not submit as part of testing.
