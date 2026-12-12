@@ -43,6 +43,7 @@ type Server struct {
 	server                      *http.Server
 	addr, file, version, handle string
 	open                        func(cf.Problem) error
+	desktop                     bool
 	now                         func() time.Time
 	started                     int64
 	mu                          sync.Mutex
@@ -57,10 +58,32 @@ var indexPattern = regexp.MustCompile(`^[A-Z][A-Z0-9]{0,7}$`)
 var noncePattern = regexp.MustCompile(`^[a-f0-9]{32}$`)
 
 func newServer(port int, dir, version, handle string, open func(cf.Problem) error) (*Server, error) {
+	return newClient(port, dir, version, handle, open, false)
+}
+
+// DesktopPort reserves the adjacent port for Desktop without expanding the
+// configured port range. A zero base disables both endpoints.
+func DesktopPort(base int) int {
+	switch {
+	case base < 1024 || base > 65535:
+		return 0
+	case base == 65535:
+		return 65534
+	default:
+		return base + 1
+	}
+}
+
+func newClient(port int, dir, version, handle string, open func(cf.Problem) error, desktop bool) (*Server, error) {
 	if port < 1024 || port > 65535 {
 		return nil, errors.New("extension_port must be 1024-65535")
 	}
 	s := &Server{addr: "127.0.0.1:" + strconv.Itoa(port), file: filepath.Join(dir, "browser-pairing.json"), version: version, handle: handle, open: open, now: time.Now, seen: make(map[string]int64), started: time.Now().UnixMilli()}
+	if desktop {
+		s.desktop = true
+		s.file = filepath.Join(dir, "desktop-browser-pairing.json")
+		s.addr = "127.0.0.1:" + strconv.Itoa(DesktopPort(port))
+	}
 	b, err := os.ReadFile(s.file)
 	if err == nil {
 		info, e := os.Lstat(s.file)
@@ -79,7 +102,17 @@ func newServer(port int, dir, version, handle string, open func(cf.Problem) erro
 
 // Listen binds a literal IPv4 loopback address. If binding fails the TUI still runs.
 func Listen(port int, dir, version, handle string, open func(cf.Problem) error) (*Server, error) {
-	s, err := newServer(port, dir, version, handle, open)
+	return listen(port, dir, version, handle, open, false)
+}
+
+// ListenDesktop uses a separate key and port. Only the running desktop app
+// should call this, with the configured base port (not the adjacent port).
+func ListenDesktop(port int, dir, version, handle string, open func(cf.Problem) error) (*Server, error) {
+	return listen(port, dir, version, handle, open, true)
+}
+
+func listen(port int, dir, version, handle string, open func(cf.Problem) error, desktop bool) (*Server, error) {
+	s, err := newClient(port, dir, version, handle, open, desktop)
 	if err != nil {
 		return nil, err
 	}
@@ -149,7 +182,7 @@ func (s *Server) Offer(p cf.Problem, compiler int, src []byte) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.clearLocked()
-	if s.pair.Origin == "" || compiler < 1 || len(src) == 0 || len(src) > 1<<20 || !indexPattern.MatchString(p.Index) {
+	if s.desktop || s.pair.Origin == "" || compiler < 1 || len(src) == 0 || len(src) > 1<<20 || !indexPattern.MatchString(p.Index) {
 		return
 	}
 	n := &pending{p.ContestID, p.Index, compiler, string(src), s.now().Add(2 * time.Minute)}
@@ -263,9 +296,18 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			w.WriteHeader(405)
 			return
 		}
-		reply(200, map[string]string{"version": s.version, "handle": s.handle})
+		client := "terminal"
+		if s.desktop {
+			client = "desktop"
+		}
+		reply(200, map[string]string{"version": s.version, "handle": s.handle, "client": client})
 		return
-	case "/open", "/pending-submit":
+	case "/pending-submit":
+		if s.desktop {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+	case "/open":
 	default:
 		w.WriteHeader(404)
 		return

@@ -143,3 +143,76 @@ func TestNativeOpenURL(t *testing.T) {
 		}
 	}
 }
+
+func TestIndependentDesktopEndpoint(t *testing.T) {
+	for base, want := range map[int]int{0: 0, 1023: 0, 1024: 1025, 27184: 27185, 65535: 65534, 65536: 0} {
+		if got := DesktopPort(base); got != want {
+			t.Fatalf("DesktopPort(%d) = %d; want %d", base, got, want)
+		}
+	}
+	dir := t.TempDir()
+	terminal, err := newServer(27184, dir, "", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, err := terminal.Pair()
+	if err != nil {
+		t.Fatal(err)
+	}
+	desktop, err := newClient(27184, dir, "", "", func(p cf.Problem) error {
+		if p.Code() != "1900A" {
+			t.Fatalf("wrong target: %v", p)
+		}
+		return nil
+	}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if desktop.addr != "127.0.0.1:27185" || desktop.file == terminal.file {
+		t.Fatal("endpoint collision")
+	}
+	check(t, desktop, signed(desktop, chrome, key, "/ping", "{}", 1), 403)
+	keyD, err := desktop.Pair()
+	if err != nil {
+		t.Fatal(err)
+	}
+	check(t, terminal, signed(terminal, chrome, keyD, "/ping", "{}", 2), 403)
+	for _, tc := range []struct {
+		server      *Server
+		key, client string
+	}{{desktop, keyD, "desktop"}, {terminal, key, "terminal"}} {
+		reply := check(t, tc.server, signed(tc.server, chrome, tc.key, "/ping", "{}", 3), 200)
+		if !strings.Contains(reply, `"client":"`+tc.client+`"`) {
+			t.Fatal(reply)
+		}
+	}
+	check(t, desktop, signed(desktop, chrome, keyD, "/open", prob, 4), 200)
+	check(t, desktop, signed(desktop, chrome, keyD, "/pending-submit", prob, 5), 404)
+	desktop.Offer(cf.Problem{ContestID: 1900, Index: "A"}, 1, []byte("example"))
+	if desktop.next != nil {
+		t.Fatal("desktop must not retain source")
+	}
+}
+
+func BenchmarkSignedBridgeOpen(b *testing.B) {
+	s, err := newServer(27184, b.TempDir(), "", "", func(cf.Problem) error { return nil })
+	if err != nil {
+		b.Fatal(err)
+	}
+	key, err := s.Pair()
+	if err != nil {
+		b.Fatal(err)
+	}
+	now := time.Now()
+	s.now = func() time.Time { return now }
+	b.ReportAllocs()
+	for i := 0; b.Loop(); i++ {
+		// Simulate a steady session, letting the replay cache expire.
+		now = now.Add(250 * time.Millisecond)
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, signed(s, chrome, key, "/open", prob, i))
+		if w.Code != 200 {
+			b.Fatal(w.Code)
+		}
+	}
+}
