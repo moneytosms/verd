@@ -1,0 +1,112 @@
+-- Result data goes into a scratch buffer as text, never through an Ex command.
+local M = {}
+
+local function block(lines, title, value)
+  table.insert(lines, title)
+  local raw = (value or ""):gsub("\n$", "")
+  for line in vim.gsplit(raw == "" and "(empty)" or raw, "\n", { plain = true }) do
+    table.insert(lines, "  " .. line)
+  end
+end
+
+function M.test(result, quickfix)
+  local lines = {
+    ("%s  %s  %d/%d passed%s"):format(result.id, result.verdict, result.passed, result.total,
+      result.cached and "  (cached build)" or ""),
+    result.path,
+  }
+  if result.truncated then table.insert(lines, "Output preview truncated by Verd.") end
+  if (result.compile_error or "") ~= "" then
+    block(lines, "Compiler", result.compile_error)
+  end
+  for _, test in ipairs(result.tests or {}) do
+    local name = ("%s  %s  %d ms  %.1f MB"):format(test.verdict, test.name, test.time_ms or 0, test.memory_mb or 0)
+    table.insert(lines, "")
+    table.insert(lines, name)
+    if test.verdict ~= "AC" then
+      if (test.detail or "") ~= "" then block(lines, "Detail", test.detail) end
+      if (test.hint or "") ~= "" then block(lines, "Hint", test.hint) end
+      block(lines, "Input", test.input)
+      block(lines, "Expected", test.expected)
+      block(lines, "Actual", test.actual)
+    end
+    if (test.stderr or "") ~= "" then block(lines, "Stderr", test.stderr) end
+  end
+
+  if quickfix then
+    local items = {}
+    for _, d in ipairs(result.diagnostics or {}) do
+      table.insert(items, {
+        filename = (d.file or "") ~= "" and d.file or result.path,
+        lnum = d.line, col = d.column or 1, text = d.message,
+        type = ({ warning = "W", note = "I" })[d.severity] or "E",
+      })
+    end
+    -- Never clear another tool's active list on a successful build.
+    local ours = vim.fn.getqflist({ title = 1 }).title == "verd.nvim"
+    if #items > 0 or ours then
+      vim.fn.setqflist({}, ours and "r" or " ", { title = "verd.nvim", items = items })
+    end
+    if #items > 0 then table.insert(lines, "Use :copen or :cnext for compiler diagnostics.") end
+  end
+  return lines
+end
+
+function M.problem(result)
+  local lines = { result.id .. "  " .. result.name, result.url or "", "" }
+  vim.list_extend(lines, vim.split(result.statement or "", "\n", { plain = true }))
+  for i, sample in ipairs(result.samples or {}) do
+    table.insert(lines, "")
+    block(lines, "Sample " .. i .. "  Input", sample.input)
+    block(lines, "Output", sample.output)
+  end
+  return lines
+end
+
+function M.replay(result)
+  local lines = { result.id .. "  " .. result.verdict .. "  " .. result.name, result.path }
+  if result.truncated then table.insert(lines, "Output preview truncated by Verd.") end
+  block(lines, "Input", result.input)
+  block(lines, "Expected", result.expected)
+  block(lines, "Actual", result.actual)
+  if (result.stderr or "") ~= "" then block(lines, "Stderr", result.stderr) end
+  return lines
+end
+
+function M.doctor(result)
+  local lines = { result.healthy and "Verd is ready" or "Verd needs attention" }
+  for _, check in ipairs(result.checks or {}) do
+    table.insert(lines, ("[%s] %s: %s"):format(check.level, check.name, check.detail))
+  end
+  return lines
+end
+
+local panel
+function M.visible()
+  return panel and vim.api.nvim_buf_is_valid(panel) and vim.fn.bufwinid(panel) ~= -1
+end
+
+function M.show(lines, height)
+  if not panel or not vim.api.nvim_buf_is_valid(panel) then
+    panel = vim.api.nvim_create_buf(false, true)
+    vim.bo[panel].bufhidden = "hide"
+    vim.bo[panel].modeline = false
+    vim.bo[panel].filetype = "verd"
+    vim.keymap.set("n", "q", "<cmd>close<cr>", { buffer = panel, silent = true, desc = "Close Verd output" })
+  end
+  vim.bo[panel].modifiable = true
+  vim.api.nvim_buf_set_lines(panel, 0, -1, false, lines)
+  vim.bo[panel].modifiable = false
+  local win = vim.fn.bufwinid(panel)
+  if win == -1 then
+    win = vim.api.nvim_open_win(panel, false, { split = "below", height = height })
+    vim.wo[win].number = false
+    vim.wo[win].relativenumber = false
+    vim.wo[win].wrap = true
+    vim.wo[win].linebreak = true
+    vim.wo[win].winfixheight = true
+  end
+  vim.api.nvim_win_set_cursor(win, { 1, 0 })
+end
+
+return M
