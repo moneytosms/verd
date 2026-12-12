@@ -1,0 +1,139 @@
+// Only locally defined path data is used in icons; API data is always text.
+export const $ = id => document.getElementById(id);
+export const all = selector => [...document.querySelectorAll(selector)];
+export const root = document.documentElement;
+export function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text != null) node.textContent = text;
+  return node;
+}
+export function group(cls, ...nodes) {
+  const node = el('div', cls);
+  node.append(...nodes);
+  return node;
+}
+export function button(label, action, cls = 'secondary', iconName) {
+  const b = el('button', cls, label);
+  b.onclick = action;
+  if (iconName) b.prepend(icon(iconName));
+  return b;
+}
+export function pressed(node, on) { node.setAttribute('aria-pressed', String(on)); }
+export function load(key, fallback) {
+  try { return JSON.parse(localStorage.getItem('verd.' + key)) ?? fallback; }
+  catch { return fallback; }
+}
+export function save(key, value) {
+  try { localStorage.setItem('verd.' + key, JSON.stringify(value)); }
+  catch { toast('Local storage unavailable. Changes last until you close verd.'); }
+}
+export async function request(action, args = []) {
+  const host = window.go?.main?.App;
+  if (!host) throw Error('Open verd Desktop to connect to the CLI.');
+  const response = await host.Request(action, args);
+  if (response?.schema_version !== 1) throw Error('Update verd and Desktop to matching versions.');
+  if (!response.ok) throw Error(response.error?.message || 'Request failed.');
+  return response.result;
+}
+export const message = err => err?.message || String(err);
+
+let toastTimer;
+export function toast(text) {
+  const node = $('toast');
+  node.hidden = false;
+  node.textContent = text;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => node.hidden = true, 3000);
+}
+export async function copy(text) {
+  try {
+    if (window.runtime?.ClipboardSetText) {
+      if (!await window.runtime.ClipboardSetText(text)) throw Error('Clipboard unavailable');
+    } else await navigator.clipboard.writeText(text);
+    toast('Copied.');
+  } catch { toast('Clipboard unavailable. Select and copy the text manually.'); }
+}
+export function block(label, text = '') {
+  const b = button('', () => copy(text), '', 'copy');
+  b.title = 'Copy ' + label;
+  b.setAttribute('aria-label', b.title);
+  return group('block',group('row',label,b),el('pre','',text));
+}
+
+const paths = {
+  library:'M4 4v16M9 4v16M14 4l6 15M14 16l5-2',
+  save:'M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4z',
+  clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l4 2',
+  setup:'M12 6Q8 3 3 5v14q5-2 9 1 4-3 9-1V5q-5-2-9 1v14',
+  settings:'M4 6h10m4 0h2M4 12h3m4 0h9M4 18h8m4 0h4M18 6a2 2 0 1 1-4 0 2 2 0 0 1 4 0M11 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M16 18a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+  refresh:'M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5m-5 4a8 8 0 0 0 14 4l2-2m0 5v-5h-5',
+  filter:'M3 5h18M6 12h12M9 19h6',
+  search:'M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0m-2 5 6 6',
+  prev:'M15 5l-7 7 7 7',next:'M9 5l7 7-7 7',
+  panel:'M5 4h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V6q0-2 2-2M9 4v16',
+  copy:'M10 9h9q2 0 2 2v8q0 2-2 2h-9q-2 0-2-2v-8q0-2 2-2M15 6V5q0-2-2-2H5Q3 3 3 5v8q0 2 2 2',
+  file:'M6 3h8l5 5v13H6zM14 3v6h5M9 13h7m-7 4h5',
+  play:'M6 4v16l14-8z',stop:'M5 5h14v14H5z',
+  external:'M13 4h7v7m0-7L10 14M8 5H5q-1 0-1 1v13q0 1 1 1h13q1 0 1-1v-3',
+  close:'M6 6l12 12M6 18 18 6',
+  folder:'M3 5h7l2 3h9v12H3z',
+  solved:'M4 12l5 5L20 6',attempted:'M12 4a8 8 0 1 1 0 16V4z',
+  memory:'M5 5h14v14H5zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3M9 9h6v6H9z',
+  redo:'M3 10a9 9 0 1 1 2 8m-2-13v5h5m4-2v5l3 2'
+};
+export function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+  const path = document.createElementNS(svg.namespaceURI,'path');
+  svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('class','icon');
+  path.setAttribute('d',paths[name]);
+  svg.append(path);
+  return svg;
+}
+export function decorate() {
+  for (const node of all('[data-icon]')) node.prepend(icon(node.dataset.icon));
+  for (let y = 2; y < 110; y += 5) {
+    const use = document.createElementNS('http://www.w3.org/2000/svg','use');
+    use.setAttribute('href','#ridge');
+    use.setAttribute('y',y);
+    $('lines').append(use);
+  }
+  for (const d of all('dialog')) d.querySelector('header button').onclick = () => d.close();
+}
+
+const defaults = {
+  theme:'night', surface:'matte', font:'sans', size:'16', density:'regular',
+  spoilers:false, reduce:false, after:'stay'
+};
+export const prefs = {...defaults,...load('prefs',{})};
+const light = matchMedia('(prefers-color-scheme: light)');
+function apply() {
+  root.dataset.theme = prefs.theme === 'system' ? (light.matches ? 'day' : 'night') : prefs.theme;
+  for (const key of ['surface','font','density','reduce']) root.dataset[key] = prefs[key];
+  root.style.fontSize = prefs.size + 'px';
+  for (const key of ['font','size','density','after']) $(key).value = prefs[key];
+  for (const key of ['spoilers','reduce']) $(key).checked = prefs[key];
+  for (const key of ['theme','surface']) {
+    for (const b of all('button[data-' + key + ']')) pressed(b, b.dataset[key] === prefs[key]);
+  }
+}
+export function appearance(onChange) {
+  apply();
+  light.addEventListener('change',apply);
+  function change(update) {
+    Object.assign(prefs,update);
+    save('prefs',prefs);
+    apply();
+    onChange();
+  }
+  for (const key of ['theme','surface']) {
+    for (const b of all('button[data-' + key + ']')) b.onclick = () => change({[key]:b.dataset[key]});
+  }
+  for (const input of all('#prefs input,#prefs select')) {
+    input.onchange = () => change({[input.id]:input.type === 'checkbox' ? input.checked : input.value});
+  }
+  $('reset').onclick = () => change(defaults);
+  $('settings').onclick = () => $('prefs').showModal();
+}
