@@ -100,7 +100,7 @@
 # Reading preferences: how statements are laid out and styled.
 # images = "auto"
 #   Statement images in the terminal: auto | kitty | blocks | off.
-#   auto: the Kitty protocol in kitty and Ghostty, colour half-blocks everywhere else.
+#   auto: the Kitty protocol in kitty and Ghostty, adaptive colour blocks everywhere else.
 #   One switch for how roomy statements feel: compact | normal | large.
 #   large: a narrower column and wider margin (verd cannot change your terminal's
 #   font size; ctrl+plus / ctrl+minus in your terminal does). reading_width and the others below override it.

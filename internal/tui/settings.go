@@ -44,7 +44,7 @@ var settingDefs = []settingDef{
 	{"Editor", "embed_side", "Embedded side", "Which column the embedded editor takes: left or right. {editor.focus_left} / {editor.focus_right} move the keyboard to the left / right column.", "enum", true},
 	{"Editor", "embed_zoom", "Start zoomed", "Start the editor zoomed (fullscreen) when it opens.", "bool", true},
 	{"Editor", "embed_focus_key", "Focus key", "Hands the keyboard between verd and the embedded editor.", "text", false},
-	{"Reading", "images", "Images", "Statement images drawn in the terminal. auto uses the Kitty protocol in kitty and Ghostty and colour half-blocks everywhere else (Alacritty, tmux, ...); blocks forces half-blocks; off shows a link.", "enum", true},
+	{"Reading", "images", "Images", "Statement images drawn in the terminal. auto uses the Kitty protocol in kitty and Ghostty and colour blocks elsewhere (Alacritty, tmux, ...); blocks forces text graphics; off shows a link.", "enum", true},
 	{"Reading", "reading_width", "Statement width", "Max width for statement text (0 = use the whole pane; 40-200 to cap it). Text is left-aligned inside the pane.", "text", true},
 	{"Reading", "reading_margin", "Left margin", "Left margin in columns (0-8).", "text", true},
 	{"Reading", "reading_spacing", "Paragraph spacing", "Blank lines between paragraphs: compact, normal or relaxed.", "enum", true},

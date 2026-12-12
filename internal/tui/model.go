@@ -205,17 +205,19 @@ type Model struct {
 	offline     bool
 	syncedAt    time.Time
 
-	Problems []cf.Problem
-	Notice   string // transient note shown in the footer; fades after a few seconds
-	noticeID int
-	imgs     map[string]image.Image // statement images by address (nil = could not be loaded)
-	imgErr   map[string]string      // why an image could not be loaded
-	imgSent  map[string]bool        // Kitty uploads and placements already written
-	imgWant  bool                   // the statement just loaded: fetch its images
-	rawOut   string                 // terminal escape sequences to write after this update
-	zen      bool                   // session-only: hide the header, footer and Problem info; keep the statement and tests
-	deps     Deps
-	status   map[string]store.Status
+	Problems  []cf.Problem
+	Notice    string // transient note shown in the footer; fades after a few seconds
+	noticeID  int
+	imgs      map[string]image.Image // statement images by address (nil = could not be loaded)
+	imgErr    map[string]string      // why an image could not be loaded
+	imgSent   map[string]image.Point // current Kitty placement by address
+	imgPaneH  int                    // height used to fit this statement's diagrams (zero for text only)
+	imgBlocks map[string]blockFrame  // one raster per diagram in the active statement
+	imgWant   bool                   // the statement just loaded: fetch its images
+	rawOut    string                 // terminal escape sequences to write after this update
+	zen       bool                   // session-only: hide the header, footer and Problem info; keep the statement and tests
+	deps      Deps
+	status    map[string]store.Status
 
 	tab           int
 	contests      []cf.Contest
@@ -798,7 +800,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	old := m.Notice
 	if m.imgSent == nil {
-		m.imgSent = map[string]bool{}
+		m.imgSent = map[string]image.Point{}
 	}
 	nm, cmd := m.update(msg)
 	if mm, ok := nm.(Model); ok {
@@ -826,9 +828,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // noticeClearMsg removes the footer notice numbered id, unless a newer one has replaced it.
 type noticeClearMsg struct{ id int }
 
-// rewrap re-renders the statement when the pane it lives in changed width (resize, layout switch).
+// rewrap also refits diagrams when the pane height alone changes.
 func (m Model) rewrap() Model {
-	if m.detail == nil || m.open == nil || (m.bodyW != 0 && m.stmtWidth() == m.bodyW && m.bodyPal == m.resolvedPalette()) {
+	if m.detail == nil || m.open == nil {
+		return m
+	}
+	sameHeight := m.imgPaneH == 0 || m.imgPaneH == m.paneHeight()
+	if sameHeight && m.bodyW != 0 && m.stmtWidth() == m.bodyW && m.bodyPal == m.resolvedPalette() {
 		return m
 	}
 	w := m.stmtWidth()
@@ -1087,6 +1093,7 @@ func (m Model) onDetail(msg detailMsg) (tea.Model, tea.Cmd) {
 	if m.defaultLang() == "ask" && m.pstate.Lang == "" && len(m.deps.Langs) > 0 {
 		m.langAsk, m.langSel = true, 0
 	}
+	m.resetDiagrams()
 	m = m.setBody(msg.body, msg.w).cmRestoreScroll()
 	m.imgWant = true
 	m = m.loadCases()

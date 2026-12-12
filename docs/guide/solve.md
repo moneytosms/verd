@@ -16,7 +16,9 @@
 
 Switching tabs does not close a problem; it waits for you on its own tab.
 
-**Images** in statements are fetched in the background and drawn in place: as real pixels in kitty and Ghostty (the Kitty graphics protocol), and as colour half-blocks in every other terminal, Alacritty included. Until an image arrives, or when it cannot be fetched, you see `[image]` with its link. In tmux or zellij verd uses half-blocks. Change it with `verd config set images auto|kitty|blocks|off`.
+**Diagrams.** Use `verd config set images auto` for native pixels in kitty or Ghostty, outside a multiplexer. Verd keeps the original resolution up to 2,560 pixels on either side and 3,145,728 pixels total. Resizing the pane refits the picture without uploading another PNG. A small source image still has only its original detail.
+
+On other terminals and inside tmux, screen or zellij, Verd fits the diagram to the pane with adaptive half- and quadrant-block characters. Each cell approximates four samples with two colours. Widen the pane for finer detail; for small labels, press `o` for the original Problem. Use `images blocks` to force text graphics or `images off` for links only. Supported raster formats are PNG, JPEG, GIF (first frame) and WebP.
 
 ## Edit
 
