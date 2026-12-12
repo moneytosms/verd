@@ -57,3 +57,14 @@ func TestParseTaskWithSeveralExamples(t *testing.T) {
 		t.Fatal("example headings belong out of the statement")
 	}
 }
+
+func TestDisplayFormulaAndPartialLimits(t *testing.T) {
+	d, err := ParseTask([]byte(`<ul class="task-constraints"><li>Missing constraint</li><li>Time limit: 1.5 s</li></ul><div class="md"><p>Before <span class="math math-display">a_1 \le n</span> after.</p></div>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := scrape.PlainStatement(d.Statement)
+	if err != nil || out != "Before\na₁ ≤ n\n after." || d.TimeLimitMS != 1500 {
+		t.Fatalf("statement %q, limit=%d err=%v", out, d.TimeLimitMS, err)
+	}
+}

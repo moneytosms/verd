@@ -130,7 +130,11 @@ func ParseTask(page []byte) (*scrape.Detail, error) {
 	}
 	d := &scrape.Detail{}
 	doc.Find(".task-constraints li").Each(func(_ int, li *goquery.Selection) {
-		n, _ := strconv.ParseFloat(limitNum.FindString(strings.SplitN(li.Text(), ":", 2)[1]), 64)
+		_, value, ok := strings.Cut(li.Text(), ":")
+		if !ok {
+			return
+		}
+		n, _ := strconv.ParseFloat(limitNum.FindString(value), 64)
 		switch {
 		case strings.HasPrefix(li.Text(), "Time limit"):
 			d.TimeLimitMS = int(n * 1000)
@@ -139,7 +143,11 @@ func ParseTask(page []byte) (*scrape.Detail, error) {
 		}
 	})
 	md.Find("span.math").Each(func(_ int, s *goquery.Selection) {
-		s.ReplaceWithHtml("$$$" + html.EscapeString(s.Text()) + "$$$")
+		delimiter := "$$$"
+		if s.HasClass("math-display") {
+			delimiter = "$$$$$$"
+		}
+		s.ReplaceWithHtml(delimiter + html.EscapeString(s.Text()) + delimiter)
 	})
 	// "Example", "Example 1", ...: each is "Input:" pre "Output:" pre. Lift them into Samples.
 	md.Find("h1").FilterFunction(func(_ int, h *goquery.Selection) bool {

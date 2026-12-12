@@ -17,7 +17,7 @@ func PlainStatement(raw string) (string, error) {
 	if body.Length() == 0 {
 		body = doc.Find("body")
 	}
-	body.Find(".header,.sample-tests,script,style,noscript").Remove()
+	body.Find(".header,.sample-tests,.sample-test,script,style,noscript").Remove()
 	body.Find("img").ReplaceWithHtml("<span>[image on original page]</span>")
 	prepStatement(body)
 	renderMath(body, "unicode")

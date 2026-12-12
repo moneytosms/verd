@@ -226,6 +226,8 @@ Your terminal sets the font. What verd controls is how a statement is laid out a
 
 Verd recognizes Codeforces inline (`$$$…$$$`) and display (`$$$$$$…$$$$$$`) formulas. The Unicode reader handles common comparisons, arrows, sets, Greek letters, subscripts, powers, fractions, square roots and binomials. Unsupported commands and environments such as matrices stay as TeX rather than losing their grouping. Use **Reading → Math rendering → raw** for the source or open the original page for full typesetting. Literal code blocks are not interpreted as math.
 
+The reader recognizes [Polygon statement markup](https://polygon.codeforces.com/docs/statements-tex-manual), including legacy superscripts/subscripts, bold, italic, monospace, lists, code, links, captions and tables. In a terminal, underlining maps to emphasis and table rows use a `│` separator. Merged-cell geometry, exact font sizes and page alignment are not reproduced. CSES block formulas retain their display breaks on newly fetched pages. If a cached statement still looks wrong, press `r` to fetch it again.
+
 Colors of headings and text come from the theme (see [Themes](#themes-and-styling)); `glamour_dark` / `glamour_light` in a theme pick the statement style.
 
 ### Reading palettes
