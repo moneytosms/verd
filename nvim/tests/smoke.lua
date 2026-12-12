@@ -55,6 +55,7 @@ local function test()
   vim.cmd("VerdOpen 1900A cpp")
   wait(function() return api.nvim_buf_get_name(0) == file end)
   args("api", "edit", "1900A", "--lang", "cpp")
+  assert(vim.bo.buflisted, "Solution should be available via :ls and the buffer picker")
   assert(api.nvim_win_get_cursor(0)[1] == 2)
   local buf = api.nvim_get_current_buf()
 

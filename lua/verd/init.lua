@@ -102,6 +102,7 @@ local function open_in_place()
       return notify("Cannot read Solution: " .. result.path, levels.ERROR)
     end
     local target = vim.fn.bufadd(result.path)
+    vim.bo[target].buflisted = true
     vim.fn.bufload(target)
     vim.api.nvim_win_set_buf(win, target)
     vim.api.nvim_win_set_cursor(win, { math.max(1, math.min(result.line or 1, vim.api.nvim_buf_line_count(target))), 0 })
