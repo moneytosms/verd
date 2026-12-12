@@ -5,11 +5,11 @@ const storage = api.storage.local;
 storage.setAccessLevel?.({ accessLevel: "TRUSTED_CONTEXTS" }).catch(() => {});
 const extensionOrigin = api.runtime.getURL("").replace(/\/$/, "");
 const alertPermissions = { permissions: ["alarms", "notifications"] };
-async function bridge(path, target) {
-  const { key, port } = await storage.get(["key", "port"]);
-  if (!key || !Number.isInteger(port) || port < 1024 || port > 65535)
-    return { error: "Pair your browser in Verd Settings." };
-  const host = "127.0.0.1:" + port,
+async function bridge(prefs, client, path, target) {
+  const endpoint = Verd.endpoint(prefs, client);
+  if (!endpoint)
+    return { error: "Pair " + Verd.clients[client] + " in the Verd popup." };
+  const { key, host } = endpoint,
     body = JSON.stringify(target || {});
   const headers = await Verd.sign(key, extensionOrigin, host, path, body);
   const r = await fetch("http://" + host + path, {
@@ -19,9 +19,12 @@ async function bridge(path, target) {
     cache: "no-store",
     credentials: "omit",
     redirect: "error",
-    signal: AbortSignal.timeout(4500),
+    signal: AbortSignal.timeout(path === "/ping" ? 1100 : 4500),
   });
-  if (r.status === 403) return { error: "Pair again in Verd Settings." };
+  if (r.status === 403)
+    return {
+      error: "Pair " + Verd.clients[client] + " again in the Verd popup.",
+    };
   if (r.status === 204)
     return { error: "No matching handoff. Paste your clipboard instead." };
   if (!r.ok && r.status !== 409) throw Error("bridge");
@@ -69,19 +72,46 @@ async function ratings() {
 }
 async function handle(m, sender) {
   if (sender.id !== api.runtime.id) return {};
-  const prefs = await storage.get(Verd.flags);
-  if (m.type === "prefs") return prefs;
-  if (sender.url === api.runtime.getURL("popup.html") && m.type === "ping")
-    return bridge("/ping");
+  const prefs = await storage.get([
+    ...Verd.flags,
+    "key",
+    "port",
+    "desktopKey",
+    "desktopPort",
+    "destination",
+    "lastClient",
+  ]);
+  if (m.type === "prefs") {
+    // Never return pairing secrets or handles to a site context.
+    const publicPrefs = { destination: prefs.destination || "auto" };
+    for (const flag of Verd.flags) publicPrefs[flag] = !!prefs[flag];
+    return publicPrefs;
+  }
+  if (sender.url === api.runtime.getURL("popup.html") && m.type === "ping") {
+    const settings = m.candidate || prefs;
+    return Verd.route(settings, m.client, (c) => bridge(settings, c, "/ping"));
+  }
   if (!sender.tab || sender.frameId !== 0 || !sender.url) return {};
   const p = Verd.locate(sender.url);
-  if (m.type === "ping" && p && prefs.open) return bridge("/ping");
-  if (m.type === "open" && p && prefs.open) return bridge("/open", p);
+  if (m.type === "open" && p && prefs.open) {
+    const { client, error } = await Verd.route(prefs, m.client, (c) =>
+      bridge(prefs, c, "/ping"),
+    );
+    if (error) return { error };
+    // Do not retry a failed or ambiguous POST: that could switch workspaces twice.
+    const result = await bridge(prefs, client, "/open", p);
+    if (!result.ok)
+      return {
+        error: Verd.clients[client] + ": " + (result.error || "Check the app."),
+      };
+    await storage.set({ lastClient: client });
+    return { client };
+  }
   if (m.type === "rating" && p?.source === "cf" && prefs.rating)
     return { rating: (await ratings())[p.contest + ":" + p.index] };
   if (m.type === "fill" && prefs.fill) {
     const target = Verd.submitTarget(sender.url, m.selected);
-    if (target) return bridge("/pending-submit", target);
+    if (target) return bridge(prefs, "terminal", "/pending-submit", target);
   }
   return { error: "No matching action enabled." };
 }
@@ -183,7 +213,14 @@ api.storage.onChanged.addListener((changes, area) => {
     bind();
     schedule(!!changes.reminders?.newValue);
   }
-  if (Verd.flags.some((k) => changes[k]) || changes.key || changes.port)
+  if (
+    Verd.flags.some((k) => changes[k]) ||
+    changes.key ||
+    changes.port ||
+    changes.desktopKey ||
+    changes.desktopPort ||
+    changes.destination
+  )
     api.tabs
       .query({ url: ["https://codeforces.com/*", "https://cses.fi/*"] })
       .then((tabs) => {

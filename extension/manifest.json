@@ -2,14 +2,11 @@
   "manifest_version": 3,
   "name": "Verd companion",
   "description": "Open problems in your local Verd session and choose optional practice tools.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "permissions": ["storage"],
   "optional_permissions": ["alarms", "notifications"],
-  "host_permissions": [
-    "https://codeforces.com/*",
-    "https://cses.fi/*",
-    "http://127.0.0.1/*"
-  ],
+  "host_permissions": ["https://codeforces.com/*", "https://cses.fi/*"],
+  "optional_host_permissions": ["http://127.0.0.1/*"],
   "background": {
     "service_worker": "background.js",
     "scripts": ["shared.js", "background.js"]
@@ -26,6 +23,6 @@
     }
   ],
   "browser_specific_settings": {
-    "gecko": { "id": "companion@verd.local", "strict_min_version": "121.0" }
+    "gecko": { "id": "companion@verd.local", "strict_min_version": "128.0" }
   }
 }

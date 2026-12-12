@@ -13,30 +13,64 @@
     </header>
     <p id="status" role="status">Checking settings…</p>
     <fieldset>
-      <legend>Connect to the terminal</legend>
+      <legend>Solve in Verd</legend>
       <label
-        >Port
-        <input type="number" id="port" min="1024" max="65535" value="27184"
-      /></label>
-      <label for="key">Private pairing key</label>
-      <input
-        id="key"
-        type="password"
-        autocomplete="off"
-        placeholder="Paste from Settings → Pair browser"
-      />
-      <div>
-        <button id="pair" type="button">Pair</button>
-        <button id="forget" type="button">Forget key</button>
-      </div>
-      <label><input type="checkbox" id="open" /> Open in Verd · Alt+V</label>
-      <label
-        ><input type="checkbox" id="fill" /> Offer manual Codeforces fill</label
+        >Destination
+        <select id="destination">
+          <option value="auto">Auto · running client</option>
+          <option value="desktop">Desktop</option>
+          <option value="terminal">Terminal</option>
+        </select></label
       >
+      <small>Auto prefers your last client if both are open.</small>
+      <label
+        ><input type="checkbox" id="open" /> Show Solve in Verd
+        <kbd>Alt+V</kbd></label
+      >
+      <label
+        ><input type="checkbox" id="fill" /> Manual Codeforces fill · terminal
+        only</label
+      >
+      <details id="connection">
+        <summary>Manage pairing</summary>
+        <label
+          >Pair
+          <select id="client">
+            <option value="terminal">Terminal</option>
+            <option value="desktop">Desktop</option>
+          </select></label
+        >
+        <label
+          >Extension port
+          <input type="number" id="port" min="1024" max="65535" value="27184" />
+        </label>
+        <small id="portHint"></small>
+        <label for="key">Private pairing key</label>
+        <input
+          id="key"
+          type="password"
+          autocomplete="off"
+          placeholder="Paste from Settings → Pair browser"
+        />
+        <div>
+          <button id="pair" type="button">Pair</button>
+          <button id="forget" type="button">Forget key</button>
+          <button id="check" type="button">Check</button>
+        </div>
+        <small
+          >First run <code>verd config set extension_port 27184</code>, restart
+          the client, then choose Pair browser in its settings.</small
+        >
+      </details>
     </fieldset>
     <fieldset>
       <legend>Practice tools</legend>
-      <label><input type="checkbox" id="blind" /> Hide tags and rating</label>
+      <label
+        ><input type="checkbox" id="focus" /> Focus on the Codeforces
+        statement</label
+      >
+      <label><input type="checkbox" id="reader" /> Reader typography</label>
+      <label><input type="checkbox" id="blind" /> Hide tags and ratings</label>
       <label
         ><input type="checkbox" id="rating" /> Show Codeforces rating</label
       >
@@ -44,14 +78,13 @@
         ><input type="checkbox" id="copy" /> Copy sample inputs and
         outputs</label
       >
-      <label><input type="checkbox" id="reader" /> Reader styling</label>
       <label><input type="checkbox" id="reminders" /> Contest reminders</label>
-      <label
+      <label id="lead"
         >Minutes before start
-        <input type="number" min="1" max="1440" value="15" id="minutes"
-      /></label>
+        <input type="number" min="1" max="1440" value="15" id="minutes" />
+      </label>
     </fieldset>
-    <small>All features are optional. Verd never presses Submit.</small>
+    <small>Practice tools work unpaired. You always submit.</small>
     <script src="shared.js"></script>
     <script src="popup.js"></script>
   </body>

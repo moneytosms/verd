@@ -3,22 +3,63 @@ const el = (id) => document.getElementById(id);
 const statusText = (t) => {
   el("status").textContent = t;
 };
-async function ping() {
+async function ping(client, candidate) {
   try {
-    const r = await api.runtime.sendMessage({ type: "ping" });
-    statusText(r.error || "Connected · Verd " + r.version + " · " + r.handle);
+    const r = await api.runtime.sendMessage({
+      type: "ping",
+      client,
+      candidate,
+    });
+    statusText(
+      r.error || "Connected · " + Verd.clients[r.client] + " · " + r.version,
+    );
+    return !!r.client;
   } catch {
-    statusText("Verd is not running or not paired.");
+    statusText("Start Verd and check the port.");
+    return false;
   }
 }
 async function init() {
-  const prefs = await api.storage.local.get([
+  const storage = api.storage.local;
+  const prefs = await storage.get([
     ...Verd.flags,
-    "port",
     "minutes",
+    "destination",
     "key",
+    "port",
+    "desktopKey",
+    "desktopPort",
   ]);
-  el("port").value = prefs.port || 27184;
+  const select = el("client");
+  el("destination").value = prefs.destination || "auto";
+  el("destination").onchange = async () => {
+    const destination = el("destination").value;
+    await storage.set({ destination });
+    if (destination !== "auto") {
+      select.value = destination;
+      select.onchange();
+    }
+    await ping(destination);
+  };
+  select.onchange = () => {
+    const d = select.value === "desktop";
+    el("port").value =
+      (d ? prefs.desktopPort : prefs.port) ||
+      prefs.port ||
+      prefs.desktopPort ||
+      27184;
+    el("portHint").textContent = d
+      ? "Use the configured base port. Desktop listens on the adjacent port."
+      : "Use the configured base port.";
+    el("key").value = "";
+    el("forget").disabled = !(d ? prefs.desktopKey : prefs.key);
+  };
+  select.value =
+    prefs.destination === "desktop" || (!prefs.key && prefs.desktopKey)
+      ? "desktop"
+      : "terminal";
+  select.onchange();
+  el("lead").hidden = !prefs.reminders;
   el("minutes").value = prefs.minutes || 15;
   for (const flag of Verd.flags) {
     const box = el(flag);
@@ -36,7 +77,18 @@ async function init() {
           statusText("No reminder permission granted.");
           return;
         }
-        await api.storage.local.set({ [flag]: box.checked });
+        await storage.set({ [flag]: box.checked });
+        if (flag === "reminders") el("lead").hidden = !box.checked;
+        if (
+          box.checked &&
+          ((flag === "fill" && !prefs.key) ||
+            (flag === "open" && !prefs.desktopKey && !prefs.key))
+        ) {
+          el("connection").open = true;
+          if (flag === "fill") select.value = "terminal";
+          select.onchange();
+          statusText("Pair a client first. Practice tools still work.");
+        }
       } catch {
         box.checked = false;
         statusText("Cannot enable this option in this browser.");
@@ -57,17 +109,47 @@ async function init() {
       port > 65535
     )
       return statusText("Check the port and 43-character pairing key.");
-    await api.storage.local.set({ key, port });
-    el("key").value = "";
-    await ping();
+    const client = select.value;
+    const candidate =
+      client === "desktop"
+        ? { desktopKey: key, desktopPort: port }
+        : { key, port };
+    el("pair").disabled = select.disabled = true;
+    try {
+      if (!(await api.permissions.request(Verd.loopback))) {
+        statusText("Allow local access to pair. Practice tools still work.");
+        return;
+      }
+      if (!(await ping(client, candidate))) return;
+      await storage.set(candidate);
+      Object.assign(prefs, candidate);
+      select.onchange();
+      el("connection").open = false;
+    } catch {
+      statusText("Check your browser's local access permission.");
+    } finally {
+      el("pair").disabled = select.disabled = false;
+    }
   };
+  el("check").onclick = () => ping(select.value);
   el("forget").onclick = async () => {
-    await api.storage.local.remove("key");
-    await api.storage.local.set({ open: false, fill: false });
-    el("open").checked = el("fill").checked = false;
+    const desktop = select.value === "desktop";
+    const keys = desktop ? ["desktopKey", "desktopPort"] : ["key", "port"];
+    await storage.remove(keys);
+    for (const k of keys) delete prefs[k];
+    if (!desktop) {
+      await storage.set({ fill: false });
+      el("fill").checked = false;
+    }
+    if (!prefs.key && !prefs.desktopKey) {
+      await storage.set({ open: false });
+      el("open").checked = false;
+      await api.permissions.remove(Verd.loopback);
+    }
+    select.onchange();
     statusText("Key removed. Rotate it in Verd to revoke access.");
   };
-  if (prefs.key) await ping();
+  if (prefs.key || prefs.desktopKey) await ping();
   else statusText("Not paired · Practice tools work on their own.");
 }
 init().catch(() => statusText("Could not load extension settings."));

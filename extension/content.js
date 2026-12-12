@@ -12,7 +12,12 @@
   const root = document.documentElement;
   let epoch = 0,
     show = false,
-    openButton;
+    openButton,
+    destination,
+    message,
+    fallback,
+    focusButton,
+    focusEnabled = false;
   const injected = [];
   function container(parent) {
     const span = document.createElement("span");
@@ -46,18 +51,49 @@
       ? pre.textContent
       : t.replace(/\r/g, "").replace(/^\n+|\n+$/g, "") + "\n";
   }
+  function focus(active) {
+    root.classList.toggle("verd-focus", active);
+    if (focusButton) {
+      focusButton.textContent = active ? "Exit focus" : "Focus";
+      focusButton.setAttribute("aria-pressed", String(active));
+      focusButton.title = active
+        ? "Exit focus (Esc)"
+        : "Focus on statement and samples";
+    }
+  }
   async function launch(b) {
     b.disabled = true;
+    message.textContent = "Connecting…";
+    fallback.hidden = true;
+    const id = epoch;
     try {
-      const r = await send("open");
-      b.textContent = r.error || "Opened in Verd";
+      const r = await send("open", { client: destination.value });
+      if (id !== epoch) return;
+      message.textContent = r.error || "Sent to " + Verd.clients[r.client];
+      fallback.hidden = !r.error;
+    } catch {
+      if (id !== epoch) return;
+      message.textContent = "Reconnect the Verd companion.";
+      fallback.hidden = false;
     } finally {
       b.disabled = false;
     }
   }
   document.addEventListener("keydown", (e) => {
     if (
-      e.isTrusted &&
+      !e.isTrusted ||
+      e.defaultPrevented ||
+      e.isComposing ||
+      e.target.closest?.(
+        'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="dialog"]',
+      )
+    )
+      return;
+    if (e.key === "Escape" && root.classList.contains("verd-focus")) {
+      focus(false);
+      return;
+    }
+    if (
       e.altKey &&
       !e.ctrlKey &&
       !e.metaKey &&
@@ -146,7 +182,13 @@
     const prefs = await send("prefs");
     if (id !== epoch) return;
     for (const el of injected.splice(0)) el.remove();
-    openButton = undefined;
+    openButton = focusButton = undefined;
+    const canFocus =
+      p?.source === "cf" &&
+      prefs.focus &&
+      !!document.querySelector(".problem-statement .header .title");
+    if (canFocus !== focusEnabled) focus(canFocus);
+    focusEnabled = canFocus;
     root.classList.toggle("verd-reader", !!p && !!prefs.reader);
     root.classList.toggle("verd-blind", !!p && !!prefs.blind && !show);
     if (submit && prefs.fill) offerFill();
@@ -154,25 +196,52 @@
     const title = document.querySelector(
       ".problem-statement .header .title,.title-block h1,.content h1,h1",
     );
-    if (title && (prefs.open || prefs.blind || prefs.rating)) {
+    if (title && (prefs.open || prefs.blind || prefs.rating || canFocus)) {
       const ui = container(title);
       if (prefs.open) {
-        const b = (openButton = button(ui, "Open in Verd", launch));
-        b.disabled = true;
-        send("ping")
-          .then((r) => {
-            b.disabled = !!r.error;
-            b.title = r.error || "Alt+V";
-          })
-          .catch(() => {
-            b.title = "Open Verd and reconnect in the popup.";
+        openButton = button(ui, "Solve in Verd", launch);
+        openButton.title = "Solve in Verd (Alt+V)";
+        openButton.setAttribute("aria-keyshortcuts", "Alt+V");
+        destination = document.createElement("select");
+        destination.setAttribute("aria-label", "Destination for this problem");
+        for (const [key, label] of Object.entries({
+          auto: "Auto",
+          ...Verd.clients,
+        })) {
+          destination.add(new Option(label, key));
+        }
+        destination.value = prefs.destination;
+        message = document.createElement("span");
+        message.setAttribute("role", "status");
+        fallback = document.createElement("span");
+        fallback.hidden = true;
+        const url = Verd.problemURL(p);
+        for (const [label, cmd] of [
+          ["Copy terminal command", "verd open "],
+          ["Copy :VerdOpen", ":VerdOpen "],
+        ]) {
+          const copy = button(fallback, label, async () => {
+            await navigator.clipboard.writeText(cmd + url);
+            message.textContent = cmd.startsWith(":")
+              ? "Paste in Neovim with verd.nvim."
+              : "Run with verd open in another terminal.";
           });
+          copy.title = cmd + url;
+        }
+        ui.append(destination, message, fallback);
+      }
+      if (canFocus) {
+        focusButton = button(ui, "Focus", async () =>
+          focus(!root.classList.contains("verd-focus")),
+        );
+        focus(root.classList.contains("verd-focus"));
       }
       if (prefs.blind)
         button(ui, show ? "Hide tags" : "Show tags", async () => {
           show = !show;
           await refresh();
-        });
+          root.querySelector("[data-verd-ui] button[data-verd-blind]")?.focus();
+        }).dataset.verdBlind = "";
       if (prefs.rating && p.source === "cf" && (!prefs.blind || show)) {
         send("rating")
           .then(({ rating }) => {

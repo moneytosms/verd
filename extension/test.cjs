@@ -83,3 +83,162 @@ test("an unpaired local process cannot spoof an editor fill", async () => {
   assert(!(await Verd.verifyReply(key, nonce, 200, "different", sig)));
   assert(!(await Verd.verifyReply(key, nonce, 200, body, null)));
 });
+
+const paired = {
+  port: 27184,
+  key: "a".repeat(43),
+  desktopPort: 27184,
+  desktopKey: "b".repeat(43),
+};
+
+test("manual commands rebuild a canonical URL without query, fragment or shell text", () => {
+  for (const url of [
+    cf + "/problemset/problem/1/A",
+    cf + "/gym/101/problem/E2",
+    cf + "/contest/123/problem/F",
+    "https://cses.fi/problemset/task/1068/",
+  ]) {
+    assert.equal(
+      Verd.problemURL(Verd.locate(url + "?locale=en&cmd=$stuff#frag")),
+      url,
+    );
+  }
+});
+
+test("only configured ports are probed; keys and destinations are independent", () => {
+  assert.deepEqual(Verd.endpoint(paired, "terminal"), {
+    key: paired.key,
+    host: "127.0.0.1:27184",
+  });
+  assert.deepEqual(Verd.endpoint(paired, "desktop"), {
+    key: paired.desktopKey,
+    host: "127.0.0.1:27185",
+  });
+  assert.equal(
+    Verd.endpoint({ ...paired, desktopPort: 65535 }, "desktop").host,
+    "127.0.0.1:65534",
+  );
+  for (const port of [-1, 0, 1023, 65536, "8080", 1234.5]) {
+    assert.equal(Verd.endpoint({ ...paired, port }, "terminal"), undefined);
+    assert.equal(
+      Verd.endpoint({ ...paired, desktopPort: port }, "desktop"),
+      undefined,
+    );
+  }
+  assert.equal(
+    Verd.endpoint({ key: paired.key, port: 27184 }, "desktop"),
+    undefined,
+  );
+  assert.equal(Verd.endpoint(paired, "unknown"), undefined);
+});
+
+test("Auto prefers a running destination, remembers a tie, and ignores wrong identities", async () => {
+  const online = async (client) => ({ client });
+  assert.equal((await Verd.route(paired, "auto", online)).client, "desktop");
+  assert.equal(
+    (await Verd.route({ ...paired, lastClient: "terminal" }, "auto", online))
+      .client,
+    "terminal",
+  );
+  assert.equal(
+    (
+      await Verd.route(paired, "auto", async (client) => {
+        if (client === "desktop") throw Error("not listening");
+        return { version: "older terminal" };
+      })
+    ).client,
+    "terminal",
+  );
+  assert.equal(
+    (await Verd.route(paired, "auto", async () => ({ client: "terminal" })))
+      .client,
+    "terminal",
+  );
+  assert.match(
+    (await Verd.route(paired, "desktop", async () => ({ client: "terminal" })))
+      .error,
+    /Wrong client/,
+  );
+});
+
+test("pinned choice never falls through; page override does not change the default", async () => {
+  const seen = [];
+  const probe = async (client) => {
+    seen.push(client);
+    throw Error("offline");
+  };
+  const prefs = { ...paired, destination: "terminal" };
+  assert.match((await Verd.route(prefs, null, probe)).error, /Run verd/);
+  assert.deepEqual(seen, ["terminal"]);
+  assert.match(
+    (await Verd.route(prefs, "desktop", probe)).error,
+    /Start Verd Desktop/,
+  );
+  assert.deepEqual(seen, ["terminal", "desktop"]);
+  assert.equal(prefs.destination, "terminal");
+  assert.match((await Verd.route({}, "auto", probe)).error, /Pair/);
+  assert.deepEqual(seen, ["terminal", "desktop"]);
+});
+
+test("worker never leaks local keys, dispatches once on busy and ignores page-supplied URLs", async () => {
+  const vm = require("node:vm");
+  const listener = { addListener() {} };
+  const prefs = { ...paired, open: true };
+  const sent = [];
+  const worker = {
+    Verd,
+    chrome: {
+      runtime: {
+        getURL: (page) => "chrome-extension://" + "a".repeat(32) + "/" + page,
+        id: "trusted",
+        onMessage: listener,
+        onStartup: listener,
+      },
+      storage: {
+        local: {
+          get: async () => prefs,
+          set: async (o) => Object.assign(prefs, o),
+        },
+        onChanged: listener,
+      },
+      permissions: { onAdded: listener },
+    },
+  };
+  vm.runInNewContext(
+    require("node:fs").readFileSync(require.resolve("./background.js"), "utf8"),
+    worker,
+  );
+  worker.bridge = async (settings, client, path, p) => {
+    sent.push({ client, path, p });
+    if (path === "/ping") return { client, handle: "private" };
+    return { error: "busy" };
+  };
+  const sender = {
+    id: "trusted",
+    frameId: 0,
+    tab: {},
+    url: cf + "/contest/1900/problem/A",
+  };
+  const publicPrefs = await worker.handle({ type: "prefs" }, sender);
+  assert.equal(publicPrefs.key, undefined);
+  assert.equal(publicPrefs.desktopKey, undefined);
+  assert.equal(publicPrefs.open, true);
+  for (const s of [
+    { ...sender, id: "unknown" },
+    { ...sender, frameId: 1 },
+    { ...sender, url: "https://example.com/" },
+  ])
+    await worker.handle({ type: "open" }, s);
+  assert.equal(sent.length, 0);
+  const result = await worker.handle(
+    { type: "open", url: "https://example.com/" },
+    sender,
+  );
+  assert.match(result.error, /busy/);
+  assert.equal(result.handle, undefined);
+  assert.deepEqual(
+    sent.filter((c) => c.path !== "/ping"),
+    [{ client: "desktop", path: "/open", p: Verd.locate(sender.url) }],
+  );
+  assert.equal(prefs.lastClient, undefined);
+});

@@ -62,3 +62,88 @@ html.verd-blind :is(.tag-box, .tag-box-container, [data-verd-rating]) {
   border-radius: 5px;
   background: #f3f5f7;
 }
+/* Keep the site DOM and contest clock intact. Only known chrome disappears;
+   unknown layouts, announcements, dialogs and errors stay on screen. */
+html.verd-focus
+  :is(
+    #header,
+    #footer,
+    #sidebar > .sidebox,
+    .second-level-menu,
+    #pageContent > .tabs-menu,
+    #pageContent > .roundbox > .caption
+  ):not(
+    :has(
+      .countdown,
+      .contest-state-phase,
+      .contest-state-regular,
+      [id*="countdown" i],
+      [role="timer"],
+      [role="alert"],
+      [role="dialog"]
+    )
+  ) {
+  display: none !important;
+}
+html.verd-focus .problem-statement {
+  max-width: 82ch;
+  margin: 1.5rem auto;
+  line-height: 1.6;
+  padding: 0.8rem 1.5rem;
+}
+html.verd-focus .problem-statement pre {
+  overflow: auto;
+  text-align: left;
+}
+html.verd-focus
+  #sidebar:not(
+    :has(
+      .countdown,
+      .contest-state-phase,
+      .contest-state-regular,
+      [id*="countdown" i],
+      [role="timer"],
+      [role="alert"],
+      [role="dialog"]
+    )
+  ) {
+  display: none !important;
+}
+html.verd-focus
+  body:not(
+    :has(
+      #sidebar
+        :is(
+          .countdown,
+          .contest-state-phase,
+          .contest-state-regular,
+          [id*="countdown" i],
+          [role="timer"],
+          [role="alert"],
+          [role="dialog"]
+        )
+    )
+  )
+  #pageContent {
+  margin-right: 0 !important;
+}
+[data-verd-ui] select {
+  padding: 0.35em;
+  font: 500 13px system-ui;
+  border: 1px solid #637c80;
+  border-radius: 6px;
+  background: #f2f7f7;
+  color: #17242d;
+}
+[data-verd-ui] :is(button, select):focus-visible {
+  outline: 3px solid #278563 !important;
+  outline-offset: 2px;
+}
+[data-verd-ui] [role="status"]:not(:empty) {
+  display: block;
+  font: 500 13px/1.5 system-ui;
+  margin: 0.25rem;
+}
+[data-verd-ui] [hidden] {
+  display: none !important;
+}
