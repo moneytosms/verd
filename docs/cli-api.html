@@ -1,0 +1,155 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verd CLI for local clients · verd</title><meta name="description" content="Versioned JSON commands for local editors and desktop clients."><meta name="theme-color" content="#0f1012">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg"><link rel="apple-touch-icon" href="../assets/favicon.svg"><meta property="og:title" content="verd: competitive programming in your terminal"><meta property="og:image" content="https://moneytosms.github.io/verd/assets/launch.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@400;500;600&display=swap"><link rel="stylesheet" href="../assets/site.css"><script>document.documentElement.className="js"</script></head><body class="docs"><header class="bar" id="bar"><a class="logo" href="../index.html"><img src="../assets/logo.svg" alt="" width="28" height="28">verd</a><nav class="links" id="menu" aria-label="Site"><a href="../index.html#how">How it works</a><a href="../index.html#features">Features</a><a href="../guide/index.html">Guide</a><a class="on" href="../docs/index.html">Reference</a><a href="../install.html">Install</a></nav><div class="acts"><a class="gh" href="https://github.com/moneytosms/verd">GitHub</a><a class="key blue" href="../index.html#downloads">Get verd</a><button class="key burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button></div><span class="prog"></span></header><div class="layout"><nav class="side" aria-label="Documentation"><h4>Documentation</h4><a href="next-release.html">Verd 1.0</a><a href="customizing.html">Customizing</a><a href="config.html">Configuration</a><a href="keys.html">Keys</a><a href="testing.html">Testing and stress</a><a href="practice.html">Practice</a><a href="neovim.html">Neovim and editors</a><a href="embedded-pane.html">Embedded pane</a><a href="sources.html">Sources</a><a href="submit.html">Submitting</a><a href="contests.html">Contest sessions</a><a href="editorials.html">Editorials</a><a class="on" href="cli-api.html">CLI API</a></nav>
+<article class="prose"><h1 id="verd-cli-for-local-clients">Verd CLI for local clients</h1>
+<p>Use <code>verd api</code> from an editor or a desktop process. Pass arguments as an
+array, not a shell command. Each invocation returns one JSON document on
+stdout. It uses the same config, cache, templates, checker and runner as Verd.
+No daemon, login or network is required for the first exercise.</p>
+<pre><code class="hl"><span class="sc">verd</span> api problem 0First
+<span class="sc">verd</span> api edit 0First <span class="sf">--lang</span> python
+<span class="cm"># Use result.path from edit, including any spaces:</span>
+<span class="sc">verd</span> api test <span class="ss">&#34;$HOME/verd/0/First/main.py&#34;</span>  <span class="cm"># example with default workspace</span></code></pre>
+<p>The starter deliberately gets 1 of 3 tests right. Correct the division in
+the file, run the last command again, and look for 3 of 3. Editing the same
+target again keeps your changes.</p>
+<h2 id="protocol-v1">Protocol v1<a class="anchor" href="#protocol-v1">#</a></h2>
+<ul>
+<li>Exit 0: success. Example:
+<code>{&quot;schema_version&quot;:1,&quot;ok&quot;:true,&quot;result&quot;:{&quot;problems&quot;:[],&quot;total&quot;:0}}</code>.</li>
+<li>Exit 1: a complete result with failing diagnostics or a non-AC verdict.
+<strong>Read the result even on exit 1.</strong> A compile error is a verdict, too.</li>
+<li>Exit 2: no result. Example:
+<code>{&quot;schema_version&quot;:1,&quot;ok&quot;:false,&quot;error&quot;:{&quot;code&quot;:&quot;invalid_arguments&quot;,&quot;message&quot;:&quot;doctor takes no arguments&quot;}}</code>.</li>
+</ul>
+<p>Check the schema version and ignore additional fields. Handle failures using
+the code, not the English text. Codes include <code>invalid_arguments</code>, <code>config</code>,
+<code>store</code>, <code>workspace</code>, <code>language</code>, <code>refresh</code>, <code>detail</code>, <code>test_setup</code>, <code>runner</code>,
+<code>cancelled</code> and <code>internal</code>. Missing or malformed stdout is a transport failure,
+not a verdict. Use <code>verd help api</code> for human-readable usage.</p>
+<h2 id="commands">Commands<a class="anchor" href="#commands">#</a></h2>
+<ul>
+<li><strong>list</strong> returns <code>{total, problems: [{id, source, name, rating, tags, url, status}]}</code>.
+The total counts all matches, not just this page. Defaults: offset 0,
+limit 50. Pass <code>--limit 1..500</code>, <code>--offset N</code>, <code>--source cf|cses</code>,
+<code>--status unsolved|attempted|solved</code>, <code>--max-rating N</code> (positive ceilings
+exclude unrated tasks), or <code>--query TEXT</code> (literal substring of a name, tag
+or ID, up to 256 bytes, ASCII case-insensitive). This is a local read.
+For a first sync, <code>verd api list --refresh</code> checks the configured catalogs
+using Verd's existing 24-hour freshness window. An explicit source refreshes
+only that catalog. On failure retry without refresh for cached data.
+This does not sync submissions; status is derived from cached submissions
+and marks, not from running local samples.</li>
+<li><strong>problem ID [--rich]</strong> returns the same fields as a single list entry plus
+<code>statement</code> (plain text), <code>time_limit_ms</code>, <code>memory_limit_mb</code>, <code>interactive</code>
+and <code>samples: [{input, output}]</code>. It uses the local statement cache before
+contacting the judge. The optional <code>--rich</code> adds a <code>rich</code> array of
+semantic nodes (<code>kind</code>, optional <code>text</code>, <code>children</code>, <code>url</code>, <code>rows</code>, <code>cols</code>).
+The CLI does not fetch these image references. Treat all URLs as untrusted
+and never inject source text as HTML. Consumers should fall back to
+<code>statement</code> if the tree is absent, e.g. for the lesson or oversized input.</li>
+<li><strong>edit ID [--lang LANG]</strong> returns <code>{id, path, line, lang}</code>. It prepares the
+solution using the selected or CLI default language, but never opens an
+editor, runs code or submits. The path is absolute; line numbers start at 1.</li>
+<li><strong>read ID --lang LANG [--expect-path ABSOLUTE_PATH]</strong> returns
+<code>{path, revision, source}</code> for an existing solution. The language is required.
+The revision is a lowercase SHA-256 digest of the exact bytes.</li>
+<li><strong>save ID --lang LANG --revision SHA256 [--expect-path ABSOLUTE_PATH]</strong>
+accepts source on stdin, not the command line, and returns the same shape
+as read with the new revision. Use the exact path and language from edit.
+A path assertion guards against changed config and never selects the file.
+Both commands require regular, non-linked UTF-8 files up to 1 MiB, without
+NULs. On <code>conflict</code>, keep your draft and compare with a fresh read. On
+<code>source</code>, check input encoding and size. Do not retry with a new revision
+without reviewing the external edits.</li>
+<li><strong>doctor</strong> returns <code>{healthy, workspace, handle, lang, languages, checks}</code>.
+Each check has <code>level</code> (ok, warn, fail), <code>name</code>, and <code>detail</code>. A missing
+Codeforces handle or terminal can fail a check without blocking offline work.
+As with ordinary doctor, the workspace may be created if missing.</li>
+<li><strong>test FILE</strong> accepts the workspace's canonical <code>main.EXT</code> and runs
+headlessly, without waiting for a TUI. Result:
+<code>{id, path, lang, verdict, passed, total, cached, compile_error, tests, diagnostics, truncated}</code>.
+Each completed test has <code>name, verdict, input, expected, actual, stderr, time_ms, memory_mb, detail, hint</code>. Diagnostics are best-effort for the
+current file only: <code>{file, line, column, severity, message}</code> with one-based
+positions. <code>cached</code> means a compiled binary was reused. Previews are bounded
+(16 KiB per field, 256 KiB shared, 500 test rows, 32 diagnostics); when
+truncated, totals still count every completed test. Use <code>verd test FILE -v</code>
+for the human report. Interrupting a request is not a passing verdict.</li>
+</ul>
+<p>IDs: <code>1900A</code>, <code>cses:1068</code>, or <code>0First</code> (local lesson). Official HTTPS problem
+URLs work too. For a live round or gym, use the original URL with <strong>problem</strong>
+first so the statement and samples are cached from the right route.</p>
+<p><strong>Trust boundary:</strong> test executes the user's configured tools, solution and
+optional checker with local permissions. Never call it directly from untrusted
+page data. Require an explicit user action for code execution. Treat text,
+including compiler output, as data, not HTML or shell syntax. Do not upload
+responses: paths, notes and test output can be private. To suppress new
+failure records, set <code>VERD_NO_REPLAY=1</code>.</p>
+<h2 id="reproducing-the-measurements">Reproducing the measurements<a class="anchor" href="#reproducing-the-measurements">#</a></h2>
+<pre><code class="hl"><span class="sc">go</span> test <span class="sf">-p</span> 1 <span class="sf">-cpu</span> 1 <span class="sf">-run</span> <span class="ss">&#39;^$&#39;</span> <span class="sf">-bench</span> <span class="ss">&#39;Benchmark(Lifecycle|SuiteIdentity|CachedTestRun|Compare100K)$&#39;</span> \
+  <span class="sf">-count=5</span> <span class="sf">-benchtime=500ms</span> <span class="sf">-benchmem</span> <span class="sc">./cmd/verd</span> ./internal/runner</code></pre>
+<p>For the baseline use the same benchmarks on the tree at <code>30fea96</code> with only
+the new test harness copied over. Omit the two new page queries there, since
+that tree has no paginated API. Measurements below are medians of five samples
+on Linux amd64, Go 1.27.3, AMD EPYC 9V74, one Go CPU on a shared machine.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th style="text-align:right">Before</th>
+<th style="text-align:right">After</th>
+<th style="text-align:right">Allocated per operation, before to after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open warm DB, load data and stats</td>
+<td style="text-align:right">37.25 ms</td>
+<td style="text-align:right">24.02 ms</td>
+<td style="text-align:right">17.13 MB to 4.98 MB</td>
+</tr>
+<tr>
+<td>Read entire problem list</td>
+<td style="text-align:right">31.76 ms</td>
+<td style="text-align:right">21.93 ms</td>
+<td style="text-align:right">9.42 MB to 4.97 MB</td>
+</tr>
+<tr>
+<td>12-case live suite identity</td>
+<td style="text-align:right">366 µs</td>
+<td style="text-align:right">73 µs</td>
+<td style="text-align:right">829 KB to 10 KB</td>
+</tr>
+<tr>
+<td>Cached C++ run, one tiny test</td>
+<td style="text-align:right">1.67 ms</td>
+<td style="text-align:right">1.51 ms</td>
+<td style="text-align:right">167 KB to 132 KB</td>
+</tr>
+<tr>
+<td>Compare 100,000 equivalent tokens, different whitespace</td>
+<td style="text-align:right">116.67 ms</td>
+<td style="text-align:right">14.33 ms</td>
+<td style="text-align:right">35.53 MB to 0 B</td>
+</tr>
+<tr>
+<td>New first-page query, 50 rows</td>
+<td style="text-align:right">n/a</td>
+<td style="text-align:right">1.62 ms</td>
+<td style="text-align:right">47 KB</td>
+</tr>
+<tr>
+<td>New filtered query, 50 rows</td>
+<td style="text-align:right">n/a</td>
+<td style="text-align:right">20.55 ms</td>
+<td style="text-align:right">49 KB</td>
+</tr>
+</tbody>
+</table>
+<p>The catalog has 12,000 synthetic Codeforces tasks and no prior submissions.
+These are Go operations, not process startup, UI latency or network timings.
+The warm DB excludes initial sync and migration. The comparison benchmark
+excludes allocation of the two input strings. Shared-machine timings vary,
+especially for child processes and the larger token workload. The cached
+C++ ranges overlap, so don't infer a reliable execution-time win from them.</p>
+<div class="pager"><a href="editorials.html"><small>Previous</small>Editorials</a></div></article><aside class="toc"><h4>On this page</h4><a href="#protocol-v1">Protocol v1</a><a href="#commands">Commands</a><a href="#reproducing-the-measurements">Reproducing the measurements</a></aside></div><footer><div class="mark" aria-hidden="true"><span>v</span><span>e</span><span>r</span><span>d</span></div><div class="foot"><div><a href="../guide/index.html">Guide</a><a href="../docs/index.html">Docs</a><a href="../usage.html">Usage</a></div><div><a href="../install.html">Install</a><a href="https://github.com/moneytosms/verd/releases">Releases</a><a href="../docs/keys.html">Keys</a></div><div><a href="https://github.com/moneytosms/verd">GitHub</a><a href="https://github.com/moneytosms/verd/issues">Issues</a><a href="../guide/troubleshooting.html">Troubleshooting</a></div><div class="wide"><span>verd is a keyboard-driven terminal app for Codeforces and CSES.</span><span class="soft">MIT licensed. Not affiliated with Codeforces or CSES.</span></div></div><div class="last"><span>Made for people who would rather not alt+tab.</span><a class="key blue" href="../index.html#downloads">Install verd</a></div></footer><script src="../assets/site.js" defer></script></body></html>
