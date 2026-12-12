@@ -29,7 +29,8 @@ html.verd-reader .roundbox {
   }
   html.verd-reader
     .problem-statement
-    :is(pre, .title, .sample-test .input, .sample-test .output) {
+    :is(pre, .title, .sample-test .input, .sample-test .output),
+  html.verd-reader .content .md pre {
     background: #1e2b38;
     color: #deebf6;
   }
@@ -39,6 +40,17 @@ html.verd-reader .roundbox {
 }
 html.verd-blind :is(.tag-box, .tag-box-container, [data-verd-rating]) {
   display: none !important;
+}
+[data-verd-tags] {
+  display: none;
+}
+html.verd-focus [data-verd-tags] {
+  display: block;
+  margin: 0.35rem auto;
+  font:
+    500 13px/1.5 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
 }
 [data-verd-ui] button {
   margin: 0.35em;

@@ -288,6 +288,20 @@
           await refresh();
           root.querySelector("[data-verd-ui] button[data-verd-blind]")?.focus();
         }).dataset.verdBlind = "";
+      // Focus collapses the native sidebar, including its tag panel. Render
+      // only the revealed text, never a copy of site controls or markup.
+      if (hideTags && show && canFocus) {
+        const tags = Array.from(
+          document.querySelectorAll("#sidebar .tag-box"),
+          (node) => node.textContent.trim(),
+        ).filter(Boolean);
+        if (tags.length) {
+          const revealed = document.createElement("span");
+          revealed.dataset.verdTags = "";
+          revealed.textContent = tags.join(" · ");
+          ui.append(revealed);
+        }
+      }
       if (prefs.rating && p.source === "cf" && (!hideTags || show)) {
         send("rating")
           .then(({ rating }) => {

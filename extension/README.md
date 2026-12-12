@@ -12,7 +12,7 @@ For browser-specific ZIPs, run `python3 extension/pack.py` from the checkout. Th
 
 ## Pick your setup
 
-**Browser only.** Turn on **Focus** to reduce Codeforces navigation and side panels while keeping the original statement, samples and countdown. Click **Exit focus** or press **Esc** outside a text field to restore the page. Turn off Focus in the popup to stop applying it to new problems. Reader typography and sample copying also work on CSES tasks. Reader styles only apply to problem pages, not contest listings, standings, blogs or submission forms. Switch Reader off to restore the original styles without reloading. Hide tags and ratings separately on Codeforces.
+**Browser only.** Turn on **Focus** to reduce Codeforces navigation and side panels while keeping the original statement, samples and countdown. Click **Exit focus** or press **Esc** outside a text field to restore the page. Turn off Focus in the popup to stop applying it to new problems. Reader typography and sample copying also work on CSES tasks. Reader styles only apply to problem pages, not contest listings, standings, blogs or submission forms. Switch Reader off to restore the original styles without reloading. Hide tags and ratings separately on Codeforces. If Focus hides the sidebar, **Show tags** reveals its tags below the title without leaving Focus.
 
 **Neovim / LazyVim.** Install the repository's Verd plugin. Choose **Neovim · copy :VerdOpen** and enable **Show Solve in Verd**. Clicking **Copy :VerdOpen** or pressing **Alt+V** copies the current problem command for you to paste in Neovim. No pairing or editor listener. Alternatively, use the paired Terminal route with `:terminal verd`.
 
@@ -52,12 +52,23 @@ go test -run '^$' -bench SignedBridgeOpen -benchmem -count 5 ./internal/bridge
 
 The benchmark includes request signing, in-memory HTTP validation, dispatch to a no-op handler and response signing. It does not measure browser, network or workspace latency.
 
-Optional clean-profile Chrome fixture: with Node 20+ and `playwright-core` on your Node module path, install the matching Chromium build (`npx playwright-core install chromium`) and run `node extension/smoke.cjs`. It uses an offline statement and no keys. On both browsers, manually check these cases before distribution:
+Optional clean-profile Chrome fixture: with Node 20+ and `playwright-core` on your Node module path, install the matching Chromium build (`npx playwright-core install chromium`) and run `node extension/smoke.cjs`. It uses offline fixtures and no keys. It also replays the same captured Codeforces 1900A and 1A and CSES 1070 HTML that the Go parsers test, blocking site scripts, form submission and remote resources. On both browsers, manually check these cases before distribution:
 
 - Unpaired: focus keeps the contest clock and samples visible. Esc restores the page. Alt+V does nothing while typing. No buttons on standings or login pages.
 - Pair, rotate and forget each client. Deny optional permissions. Check occupied ports, disabled sources and a busy workspace.
 - With both paired, send one problem to Desktop, override it to Terminal and confirm Auto remembers Terminal. Close Terminal and verify Auto selects Desktop.
 - Check multiline samples, tag reveal, Neovim command copying, reminder timing and user-reviewed fill on a disposable blank form. Do not submit as part of testing.
+
+### What the preview checks cover
+
+| Issue | Automated evidence | Still worth checking by hand |
+| --- | --- | --- |
+| #65 | Chromium loads the unpacked manifest and exercises popup toggles. | Restart with the extension installed and confirm settings persist. Firefox removes temporary installations on restart. |
+| #66 | Go bridge tests cover missing or wrong keys, host and origin checks, replay, key rotation, matching and expiry. | Use the pairing popup and check the message when the base port is occupied. |
+| #67 | URL and routing tests cover archive, contest, Gym and CSES; the running TUI test checks a disabled CSES source and the contest route. | Try a real enabled CSES task and Codeforces problem with both clients. |
+| #68 | The terminal's one-time handoff is scoped to a matching problem. **Fill from Verd** requires a click by design, not automatic page-load filling. | Use disposable blank forms, check language and source, never submit. |
+| #69–70 | Browser fixtures check both sample formats, multiple CSES examples, Focus, tag reveal, countdown and Reader toggles. | Verify the site's current styles, a rated and unrated problem, and browser clipboard permissions. |
+| #71 | Worker tests check offline restart, duplicate suppression and disabled reminders. | Confirm a real OS notification opens the intended contest. |
 
 ### Browser preflight evidence
 

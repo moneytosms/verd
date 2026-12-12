@@ -109,6 +109,7 @@ async function smoke() {
     await page.goto("https://codeforces.com/contest/1900/standings");
     await page.waitForLoadState("networkidle");
     assert.equal(await page.locator("[data-verd-ui]").count(), 0);
+    await require("./captured.cjs")(context);
     console.log(
       "Passed: unpacked companion, focus, timer, input guard, fallback, page choice, sample text, reader, non-problem pages",
     );
