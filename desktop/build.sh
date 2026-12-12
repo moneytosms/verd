@@ -31,7 +31,12 @@ checksum() {
   printf '%s' "${sum%% *}"
 }
 judge_hash=$(checksum "$out/verd-judge")
-CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="-s -w -X main.judgeSHA256=$judge_hash" -o "$out/verd" ./cmd/verd
+cli_flags="-s -w -X main.judgeSHA256=$judge_hash"
+if [ -n "${VERD_BUILD_VERSION:-}" ]; then
+  case "$VERD_BUILD_VERSION" in *[!0-9.]*) echo 'Expected a numeric release version' >&2; exit 1 ;; esac
+  cli_flags="$cli_flags -X main.version=$VERD_BUILD_VERSION -X main.commit=$(git rev-parse HEAD)"
+fi
+CGO_ENABLED=0 go build -mod=readonly -trimpath -ldflags="$cli_flags" -o "$out/verd" ./cmd/verd
 cli_hash=$(checksum "$out/verd")
 cd desktop
 CGO_ENABLED=1 go build -mod=readonly -trimpath -tags "$tags" \
