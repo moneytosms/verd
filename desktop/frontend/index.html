@@ -6,6 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
   <title>verd</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="editor.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -22,6 +23,7 @@
     <button data-icon="save" data-view="saved" aria-pressed="false">Saved</button>
     <button data-icon="clock" data-view="recent" aria-pressed="false">Recent</button>
     <button data-icon="redo" id="practice">Practice</button>
+    <button data-icon="chart" id="stats">Stats</button>
     <div class="spacer"></div>
     <button data-icon="setup" id="setup" title="Setup and shortcuts (?)">Setup</button>
     <button data-icon="settings" id="settings" title="Settings (Ctrl/Cmd + ,)">Settings</button>
@@ -70,6 +72,8 @@
       <button data-icon="panel" id="panel" aria-label="Focus mode" aria-pressed="false" title="Toggle focus mode (Z)"></button>
       <span id="crumb">Workspace</span>
       <div class="spacer"></div>
+      <button data-icon="commands" id="commands" aria-label="Commands" title="Commands (Ctrl/Cmd + K)"></button>
+      <button class="link" id="browserTarget" hidden></button>
       <button class="link" id="running" hidden></button>
       <button data-icon="save" id="bookmark" aria-label="Save problem" aria-pressed="false" title="Save problem (B)" hidden></button>
       <button data-icon="copy" id="copyLink" aria-label="Copy problem URL" title="Copy problem URL" hidden></button>
@@ -88,13 +92,13 @@
           <g stroke="var(--surface)" stroke-width="4" fill="var(--accent)"><circle cx="170" cy="51" r="7"/><circle cx="310" cy="112" r="7"/><circle cx="474" cy="36" r="15" fill="var(--blue)"/></g>
           <path d="M468 36l4 4 8-9" stroke="var(--surface)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
-        <h2>Pick a problem.</h2>
-        <p>Read here, write in your editor, then test locally.<br>Nothing is submitted from this window.</p>
+        <h2>Start practicing</h2>
+        <p>Search the catalog or paste a problem URL.</p>
         <div class="actions">
           <button class="primary" id="start" data-icon="play">Start offline lesson</button>
           <button class="secondary" id="beginner">Unsolved ≤ 1000</button>
         </div>
-        <button class="link" id="intro">New to verd? Set up your workspace</button>
+        <button class="link" id="intro">Set up your workspace</button>
       </div>
       <div id="detail" hidden></div>
     </article>
@@ -102,8 +106,8 @@
       <div id="notice" role="status"></div>
       <div class="actions">
         <select aria-label="Solution language" id="language"></select>
-        <button id="prepare" class="secondary" data-icon="file">Prepare solution</button>
-        <button id="open" class="secondary" data-icon="external" hidden>Open file</button>
+        <button id="prepare" class="secondary" data-icon="file">Start solving</button>
+        <button id="open" class="secondary" data-icon="external" hidden>Open externally</button>
         <button id="run" class="primary" data-icon="play" title="Run local tests (T)" disabled>Run tests</button>
         <button id="cancel" class="danger" data-icon="stop" hidden>Cancel</button>
       </div>
@@ -130,18 +134,19 @@
       <label>Reader typeface<select id="font"><option value="sans">System</option><option value="serif">Serif</option><option value="mono">Monospace</option></select></label>
       <label>Text size<select id="size"><option value="14">Small</option><option value="16">Default</option><option value="18">Large</option><option value="20">Extra large</option></select></label>
       <label>List density<select id="density"><option value="regular">Comfortable</option><option value="compact">Compact</option></select></label>
-      <label>After preparing<select id="after"><option value="stay">Stay here</option><option value="open">Open file with OS</option></select></label>
+      <label>Editor<select id="after"><option value="stay">Built-in</option><option value="open">External (OS)</option></select></label>
     </div>
     <label class="toggle"><input type="checkbox" id="spoilers"> Hide ratings and topic tags</label>
+    <label class="toggle"><input type="checkbox" id="vim"> Vim navigation <small class="quiet">j / k · gg / G · Ctrl + d / u</small></label>
     <label class="toggle"><input type="checkbox" id="reduce"> Reduce motion</label>
     <div class="row"><button id="reset" class="link">Restore defaults</button><button id="forget" class="link">Clear recent problems</button></div>
   </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <header class="row"><h2 id="guideTitle">Workspace setup</h2><button data-icon="close" aria-label="Close setup"></button></header>
     <ol>
-      <li>Run <code>verd init</code> in your terminal once. Both apps use the same workspace and language templates.</li>
+      <li>Check your workspace and language tools below. Try the offline lesson with Python, C or C++.</li>
       <li>Sync the catalog or paste a Codeforces or CSES problem URL into search. Press Enter to open it.</li>
-      <li>Prepare a solution, open the file and save your changes. Only run code you trust: tests execute locally.</li>
+      <li>Choose Start solving. Save your edits with Ctrl/Cmd + S, then run local tests. Use Settings for an external editor.</li>
     </ol>
     <div class="actions">
       <button id="choose" class="secondary" data-icon="folder">Change workspace</button>
@@ -151,18 +156,19 @@
     <div id="checks" aria-live="polite"></div>
     <details>
       <summary>Browser extension</summary>
-      <p>Pair only with the verd extension on this computer. Keep your pairing key private.</p>
+      <p>Pair only with the verd extension on this computer. Generating a new key revokes the old one. Keep it private.</p>
       <p>Enable the local bridge in your shared verd config. Enter the base port in the extension, then pair using your private key.</p>
       <div class="actions">
         <button id="enableBrowser" class="secondary">Enable bridge</button>
-        <button id="pair" class="secondary">Show pairing details</button>
+        <button id="pair" class="secondary">Generate new key</button>
       </div>
       <pre id="pairing" role="status"></pre>
     </details>
     <details>
       <summary>Keyboard shortcuts</summary>
       <p><kbd>/</kbd> Search · <kbd>↑</kbd> <kbd>↓</kbd> Navigate list · <kbd>Enter</kbd> Read</p>
-      <p><kbd>Z</kbd> Focus · <kbd>B</kbd> Save · <kbd>E</kbd> Prepare or open file · <kbd>T</kbd> Test · <kbd>?</kbd> Setup</p>
+      <p><kbd>Z</kbd> Focus · <kbd>B</kbd> Save · <kbd>E</kbd> Edit solution · <kbd>T</kbd> Test · <kbd>?</kbd> Setup</p>
+      <p><kbd>Ctrl / Cmd + K</kbd> Commands · <kbd>Ctrl / Cmd + ,</kbd> Settings</p>
     </details>
   </dialog>
   <dialog id="review" aria-labelledby="reviewTitle">
@@ -172,6 +178,25 @@
       <button id="replay" aria-pressed="false">Counterexamples</button>
     </div>
     <div id="history" aria-live="polite"></div>
+  </dialog>
+  <dialog id="palette" aria-label="Commands">
+    <header class="row"><input type="search" id="action" aria-label="Search commands" placeholder="Search commands" autocomplete="off"><button data-icon="close" aria-label="Close commands"></button></header>
+    <div id="choices"></div>
+  </dialog>
+  <dialog id="dashboard" aria-labelledby="statsTitle">
+    <header class="row"><h2 id="statsTitle">Progress</h2><button data-icon="close" aria-label="Close stats"></button></header>
+    <div id="numbers" aria-live="polite"></div>
+    <details id="share">
+      <summary>Export progress</summary>
+      <div class="controls">
+        <label>Format<select id="format"><option>SVG</option><option>PNG</option><option>PDF</option></select></label>
+        <label>Palette<select id="paletteChoice"><option value="current">Match appearance</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      </div>
+      <label class="toggle"><input type="checkbox" id="includeProfile"> Include Codeforces profile link</label>
+      <label class="toggle"><input type="checkbox" id="includeProblems"> Include problem links (text on PNG)</label>
+      <button id="export" class="primary">Save as…</button>
+      <p id="exportStatus" role="status"></p>
+    </details>
   </dialog>
   <div id="toast" hidden role="status"></div>
 </body>

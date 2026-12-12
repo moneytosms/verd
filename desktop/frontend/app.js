@@ -1,6 +1,8 @@
+import {shortcuts} from './navigation.js';
+import {dashboard} from './dashboard.js';
 import {$, button, block, group, el, pressed, decorate, appearance, request, toast, message} from './ui.js';
 import {catalog, renderRows, focusSearch} from './catalog.js';
-import {reader, read, redraw, setLanguages, workspaceChanged} from './reader.js';
+import {reader, dirty, read, redraw, setLanguages, workspaceChanged} from './reader.js';
 
 async function doctor() {
   $('check').disabled = true;
@@ -9,12 +11,17 @@ async function doctor() {
     const {workspace,checks,languages,lang} = await request('doctor');
     setLanguages(languages,lang);
     $('workspace').textContent = workspace || '';
-    $('checks').replaceChildren(...(checks || []).map(check => {
+    const optional = el('details');
+    optional.append(el('summary','','Terminal and account checks (optional)'));
+    $('checks').replaceChildren();
+    for (const check of checks || []) {
       const row = el('p');
       row.append(el('strong',{ok:'good',fail:'bad',warn:'warn'}[check.level],
         check.level.toUpperCase() + ' · ' + check.name),el('br'),check.detail || '');
-      return row;
-    }));
+      const required = ['config','workspace',...(languages || [])].includes(check.name);
+      (required ? $('checks') : optional).append(row);
+    }
+    if (optional.children.length > 1) $('checks').append(optional);
   } catch (err) { $('checks').textContent = message(err); }
   finally { $('check').disabled = false; }
 }
@@ -22,6 +29,10 @@ function setup() {
   $('setup').onclick = $('intro').onclick = () => $('guide').showModal();
   $('check').onclick = doctor;
   $('choose').onclick = async () => {
+    if (dirty()) {
+      $('workspace').textContent = 'Save or reload your solution before changing workspace.';
+      return;
+    }
     try {
       const {workspace} = await request('workspace');
       if (workspace) { workspaceChanged(); doctor(); }
@@ -63,7 +74,7 @@ async function practice(kind, args = ['list']) {
     if (token !== revision) return;
     const items = response.items || [];
     history.textContent = !items.length ?
-      (kind === 'redo' ? 'Prepare a solution and choose Queue redo to revisit it here.' : 'Counterexamples saved by verd stress appear here.') : '';
+      (kind === 'redo' ? 'Choose Start solving, then Queue redo to revisit it here.' : 'Counterexamples saved by verd stress appear here.') : '';
     for (const item of items) {
       const row = el('section');
       row.append(el('h3','',item.id),el('p','quiet',item.path));
@@ -91,25 +102,6 @@ async function practice(kind, args = ['list']) {
     }
   } catch (err) { if (token === revision) history.textContent = message(err); }
 }
-function shortcuts() {
-  $('panel').onclick = () => pressed($('panel'),document.body.classList.toggle('focus'));
-  $('logo').onclick = e => { e.preventDefault(); focusSearch(); };
-  document.addEventListener('keydown', e => {
-    if (e.isComposing || e.altKey || e.repeat || document.querySelector('dialog[open]')) return;
-    const key = e.key.toLowerCase();
-    if (e.metaKey || e.ctrlKey) {
-      if (key === 'k') { e.preventDefault(); focusSearch(); }
-      if (key === ',') { e.preventDefault(); $('settings').click(); }
-      return;
-    }
-    if (e.target.matches('input, select, textarea')) return;
-    if (key === '/') { e.preventDefault(); focusSearch(); return; }
-    if (key === 'escape' && document.body.classList.contains('focus')) $('panel').click();
-    const action = {'?':'setup',z:'panel',b:'bookmark',e:$('open').hidden ? 'prepare' : 'open',t:'run'}[key];
-    if (action && $(action).getClientRects().length) { e.preventDefault(); $(action).click(); }
-  });
-}
-
 // The host keeps one pending preview. An event wakes us; initial load and
 // refocus cover events that happened before the WebView was listening.
 let checking = false;
@@ -118,7 +110,17 @@ async function handoff() {
   checking = true;
   try {
     const {id,url} = await request('handoff');
-    if (id) { read(url || id); toast('Opened from your browser.'); }
+    if (id) {
+      if (dirty()) {
+        $('browserTarget').hidden = false;
+        $('browserTarget').textContent = 'Open ' + id;
+        $('browserTarget').onclick = () => {
+          if (dirty()) return toast('Save or reload your solution first.');
+          $('browserTarget').hidden = true;
+          read(url || id);
+        };
+      } else { $('browserTarget').hidden = true; read(url || id); }
+    }
   } catch (err) { toast(message(err)); }
   finally { checking = false; }
 }
@@ -129,6 +131,7 @@ reader();
 catalog(read);
 setup();
 shortcuts();
+dashboard(read);
 $('practice').onclick = () => { $('review').showModal(); practice('redo'); };
 $('redo').onclick = () => practice('redo');
 $('replay').onclick = () => practice('replay');

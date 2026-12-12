@@ -1,0 +1,313 @@
+// Test-only desktop bridge. No network, user configuration, or real workspace.
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { gzipSync } = require('node:zlib');
+const dir = path.resolve(__dirname,'..');
+const assets = fs.readdirSync(dir).filter(f => /\.(?:html|css|js)$/.test(f));
+
+function fixture() {
+  const names = ['Pair Sum','Distinct Values','The Last Train','Grid Paths','Shortest Route','Boundary Points','Road Construction','Lattice Walk','Prefix Queries','Range Updates','Colored Tiles'];
+  const problems = Array.from({length:10000},(_,i) => {
+    const cses = i % 5 === 2;
+    return {
+      id:cses ? 'cses:' + (1068+i) : (1400 + i) + 'A', source:cses ? 'cses' : 'cf',
+      name:names[i%names.length],status:['unsolved','solved','attempted'][i%3],
+      tags:[['implementation','math'],['sorting','data structures'],['Graph Algorithms'],['dp','graphs'],['shortest paths']][i%5],
+      rating:cses ? 0 : 800 + (i%10)*100,
+      url:cses ? 'https://cses.fi/problemset/task/' + (1068+i) + '/' : 'https://codeforces.com/problemset/problem/' + (1400+i) + '/A'
+    };
+  });
+  const ok = result => ({schema_version:1,ok:true,result});
+  const fail = message => ({schema_version:1,ok:false,error:{message,code:'fixture'}});
+  window.calls = [];
+  let cancel, pending, redo = [];
+  let source = '#include <iostream>\n\nint main() {\n    int n, x;\n    std::cin >> n >> x;\n    return 0;\n}\n';
+  let revision = '1'.repeat(64);
+  window.runtime = {
+    ClipboardSetText:text => { window.copied = text; return true; },
+    EventsOn:(_, fn) => window.deliver = value => { pending = value; fn(); }
+  };
+  window.go = {main:{App:{
+    Cancel:() => { cancel(fail('Run cancelled.')); return true; },
+    Request:async (action,args) => {
+      window.calls.push([action,args]);
+      const get = name => args.includes(name) ? args[args.indexOf(name)+1] : '';
+      switch (action) {
+        case 'stats':return ok({total:123,codeforces:94,cses:29,handle:'fixture',ratings:[{label:'<1200',count:12}],problems:[problems[0]]});
+        case 'export':return ok({path:'/tmp/chart.' + args[0],format:args[0],total:123});
+        case 'doctor':return ok({workspace:'/tmp/verd',lang:'cpp',languages:['cpp','python'],checks:[{level:'ok',name:'Compiler',detail:'g++'}]});
+        case 'list': {
+          const q = get('--query').toLowerCase();
+          const source = get('--source'), status = get('--status'), max = +get('--max-rating');
+          if (q === 'slow') await new Promise(resolve => {
+            window.reply = resolve;
+            document.body.dataset.slow = 'true';
+          });
+          const data = problems.filter(p => (!q || p.name.toLowerCase().includes(q)) && (!source || source === p.source) &&
+            (!status || status === p.status) && (!max || (p.rating && p.rating <= max)));
+          const start = +get('--offset');
+          return ok({problems:data.slice(start,start + +get('--limit')),total:data.length});
+        }
+        case 'problem': {
+          const p = problems.find(p => p.url === args[0] || p.id === args[0]);
+          const statement = 'You are given a sequence of integers and a target sum. Find two distinct positions whose values add up to the target.\n\nIf several pairs work, return any one of them.\nInput\nThe first line contains two integers n and x. The next line contains n integers.\nOutput\nPrint the two positions, or IMPOSSIBLE if there is no such pair.';
+          if (!p && args[0] !== '0First') return fail('Problem unavailable');
+          return ok({...(p || {id:'0First',name:'First lesson'}),statement,time_limit_ms:1000,memory_limit_mb:256,
+            samples:[{input:'4 8\n2 7 5 1\n',output:'2 4\n'}]});
+        }
+        case 'edit':return ok({path:'/tmp/verd/1400/A/main.cpp'});
+        case 'read':return ok({path:args[0],revision,source});
+        case 'save':
+          if (args[1] !== revision) return fail('File changed.');
+          source = args[2]; revision = '2'.repeat(64);
+          return ok({path:args[0],revision,source});
+        case 'dirty':return ok({});
+        case 'open':return ok({path:args[0]});
+        case 'test': {
+          if (window.block) return new Promise(resolve => cancel = resolve);
+          return ok({verdict:'WA',passed:1,total:2,tests:[
+            {name:'Sample 1',verdict:'AC',time_ms:2,memory_mb:1.2},
+            {name:'Custom 1',verdict:'WA',input:'4 5\n2 7 5 3',expected:'1 4',actual:window.hostile ? '<img src=x onerror=alert(1)>' : '2 3',detail:'Expected 1 at token 1',time_ms:3,memory_mb:1.2}
+          ]});
+        }
+        case 'workspace':return ok({workspace:'/tmp/next'});
+        case 'handoff': { const p = pending; pending = null; return ok(p || {id:''}); }
+        case 'pair':return ok({key:'fixture-secret',base:27184,port:27185});
+        case 'enableBrowser':return ok({base:27184,port:27185});
+        case 'redo':
+          if (args[0] === 'add') redo = [{id:'1400A',path:args[1],due:2000000000}];
+          if (args[0] === 'done') redo = [];
+          return ok({items:redo});
+        case 'replay':return ok({items:[]});
+        default:throw Error('Unexpected request: ' + action);
+      }
+    }
+  }}};
+}
+async function test() {
+  const opts = {headless:true};
+  if (process.env.SPARTICUZ) {
+    const bundled = require('@sparticuz/chromium');
+    bundled.setGraphicsMode = false;
+    Object.assign(opts,{args:bundled.args.filter(arg => arg !== '--disable-web-security'),executablePath:await bundled.executablePath()});
+  } else if (process.env.CHROME) opts.executablePath = process.env.CHROME;
+  const browser = await chromium.launch(opts);
+  try {
+    const page = await browser.newPage({viewport:{width:1260,height:804}});
+    page.setDefaultTimeout(9000);
+    const errors = [];
+    const loaded = new Set();
+    page.on('pageerror',e => errors.push(e.message));
+    page.on('console',m => { if (m.type() === 'error') errors.push(m.text()); });
+    await page.route('**/*',r => {
+      const u = new URL(r.request().url());
+      const name = u.pathname.slice(1);
+      if (u.origin !== 'https://verd.invalid' || !assets.includes(name)) return r.abort();
+      loaded.add(name);
+      return r.fulfill({path:path.join(dir,name)});
+    });
+
+    const click = selector => page.locator(selector).first().click();
+    const snapshot = async name => {
+      if (!process.env.SCREENSHOTS) return;
+      const dest = path.resolve(process.env.SCREENSHOTS);
+      fs.mkdirSync(dest,{recursive:true});
+      const prefix = process.env.VERD_UI_CLI ? 'offline-' : 'fixture-';
+      await page.screenshot({timeout:30000,path:path.join(dest,prefix+name+'.png')});
+    };
+    if (process.env.VERD_UI_CLI) {
+      await require('./offline.cjs')(page,snapshot,process.env.VERD_UI_CLI);
+      assert.deepEqual(errors,[]);
+      return;
+    }
+    await page.addInitScript(fixture);
+    await page.goto('https://verd.invalid/index.html');
+    await page.waitForSelector('.problem');
+    assert.equal(await page.locator('.problem').count(),50);
+    const initial = [...loaded].reduce((n,f) => n + fs.statSync(path.join(dir,f)).size,0);
+    await snapshot('welcome');
+    await page.focus('#search');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('j');
+    assert.match(await page.evaluate(() => document.activeElement.textContent),/1400A/);
+    await page.keyboard.press('Control+k');
+    await page.fill('#action','Settings');
+    await page.keyboard.press('Enter');
+    await click('#vim');
+    await page.keyboard.press('Escape');
+    await page.focus('#search');
+    await page.keyboard.type('jkGg');
+    assert.equal(await page.inputValue('#search'),'jkGg');
+    await page.fill('#search','');
+    await page.waitForSelector('#results[aria-busy=false]');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('j');
+    assert.match(await page.evaluate(() => document.activeElement.textContent),/1401A/);
+    await page.keyboard.press('G');
+    assert.match(await page.evaluate(() => document.activeElement.textContent),/1449A/);
+    await page.keyboard.press('g');
+    await page.keyboard.press('g');
+    assert.match(await page.evaluate(() => document.activeElement.textContent),/1400A/);
+    await page.keyboard.press('Control+d');
+    assert.doesNotMatch(await page.evaluate(() => document.activeElement.textContent),/1400A/);
+    await page.keyboard.press('Control+u');
+    await click('#stats');
+    await click('#share summary');
+    await click('#export');
+    assert.deepEqual(await page.evaluate(() => calls.filter(c=>c[0]==='export').at(-1)[1]),['svg','dark','','']);
+    await click('#includeProblems');
+    await click('#includeProfile');
+    await page.selectOption('#format','PDF');
+    await page.selectOption('#paletteChoice','light');
+    await click('#export');
+    assert.deepEqual(await page.evaluate(() => calls.filter(c=>c[0]==='export').at(-1)[1]),['pdf','light','profile','problems']);
+    await snapshot('stats');
+    await page.keyboard.press('Escape');
+    await click('#stats');
+    assert.equal(await page.isChecked('#includeProfile'),false);
+    await page.keyboard.press('Escape');
+    await click('#start');
+    assert.equal(await page.textContent('#detail h2'),'First lesson');
+    await click('#next');
+    assert.match(await page.textContent('#range'),/^51/);
+    await click('#prev');
+    await click('#search');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.textContent('#detail h2'),'Pair Sum');
+    await snapshot('reader');
+    await click('.samples .block button');
+    assert.equal(await page.evaluate(() => window.copied),'4 8\n2 7 5 1\n');
+    await click('#bookmark');
+    await click('[data-view=saved]');
+    assert.equal(await page.locator('.problem').count(),1);
+    await click('[data-view=library]');
+    await click('#settings');
+    await click('#vim');
+    await page.keyboard.press('Escape');
+    await click('#prepare');
+    await page.waitForSelector('.cm-content[contenteditable=true]');
+    assert.equal(await page.isVisible('#open'),false);
+    assert.equal(await page.evaluate(() => calls.some(c => c[0] === 'open')),false);
+    await snapshot('editor');
+    await click('.cm-content');
+    await page.keyboard.press('Control+Home');
+    await page.keyboard.type('// draft');
+    await page.keyboard.press('Enter');
+    await page.locator('.problem').nth(1).click();
+    assert.equal(await page.textContent('#detail h2'),'Pair Sum');
+    await click('#run');
+    await page.waitForSelector('.tests');
+    assert.equal(await page.evaluate(() => calls.some(c => c[0] === 'save' && c[1][2].includes('// draft'))),true);
+    await click('#settings');
+    await page.selectOption('#after','open');
+    await page.keyboard.press('Escape');
+    await click('#open');
+    assert.equal(await page.evaluate(() => calls.some(c => c[0] === 'open')),true);
+    await page.waitForSelector('.tests .block');
+    assert.match(await page.textContent('.tests'),/Wrong answer/);
+    await snapshot('tests');
+    await page.evaluate(() => window.hostile = true);
+    await click('#run');
+    await page.waitForSelector('.tests .block');
+    assert.match(await page.textContent('.tests'),/onerror/);
+    assert.equal(await page.locator('.tests img').count(),0);
+    await page.evaluate(() => window.block = true);
+    await click('#run');
+    await click('#cancel');
+    await page.waitForSelector('.report.bad');
+    assert.equal(await page.textContent('.report.bad'),'Run cancelled.');
+    await click('.tabs button.link');
+    await click('#practice');
+    await click('#history button:text("Done")');
+    assert.match(await page.textContent('#history'),/Prepare a solution/);
+    await page.keyboard.press('Escape');
+    await click('#setup');
+    await click('#guide summary');
+    await click('#enableBrowser');
+    await click('#pair');
+    assert.match(await page.textContent('#pairing'),/fixture-secret/);
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#pairing:empty',{state:'attached'});
+    await page.evaluate(() => window.deliver({id:'cses:1070'}));
+    await page.waitForSelector('#crumb:has-text("cses:1070")');
+    assert.equal(await page.locator('#run').isDisabled(),true);
+    await click('[data-source=cses]');
+    assert.equal(await page.locator('.problem:not(:has-text("cses:"))').count(),0);
+    await click('[data-source=cf]');
+    await click('#filters');
+    await page.selectOption('#rating','1000');
+    await page.selectOption('#status','unsolved');
+    assert.equal(await page.locator('.problem').count(),50);
+    await click('#clear');
+    await page.fill('#search','slow');
+    await page.waitForSelector('body[data-slow]');
+    await page.fill('#search','Train');
+    await page.evaluate(() => window.reply());
+    await page.waitForSelector('.problem:has-text("Train")');
+    await page.fill('#search','cses1070');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#detail h2:has-text("The Last Train")');
+    await click('#clear');
+    await click('#settings');
+    await click('button[data-theme=dusk]');
+    await click('[data-surface=glass]');
+    await click('#spoilers');
+    await click('#reduce');
+    await page.selectOption('#font','serif');
+    await snapshot('settings');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.locator('.tags').count(),0);
+    await page.reload();
+    await page.waitForSelector('.problem');
+    assert.equal(await page.getAttribute('html','data-theme'),'dusk');
+    await click('.problem');
+    await snapshot('glass');
+    await click('#settings');
+    await click('#reset');
+    await click('button[data-theme=day]');
+    await page.keyboard.press('Escape');
+    await snapshot('paper');
+    await page.setViewportSize({width:840,height:570});
+    await click('#settings');
+    await page.selectOption('#size','20');
+    await page.keyboard.press('Escape');
+    await snapshot('small');
+    for (const selector of ['body','aside','nav','main','#results','#reader','footer']) {
+      assert.ok(await page.locator(selector).evaluate(n => n.scrollWidth <= n.clientWidth + 1),selector + ' horizontal overflow');
+    }
+    await click('#panel');
+    assert.equal(await page.isVisible('nav'),false);
+    await page.keyboard.press('/');
+    assert.equal(await page.isVisible('nav'),true);
+    await page.setViewportSize({width:1260,height:804});
+    await click('#settings');
+    await click('#reset');
+    await page.keyboard.press('Escape');
+    // Directly change a filter to bypass the 120ms typing debounce. Measure
+    // dispatch through forced layout, including a 10k-row in-memory fixture scan.
+    const timing = await page.evaluate(async () => {
+      const durations = [];
+      const results = document.getElementById('results');
+      for (let i=0;i<110;i++) {
+        const start = performance.now();
+        document.getElementById('search').value = ['train','pair','values','grid'][i%4];
+        document.getElementById('status').dispatchEvent(new Event('change'));
+        while (results.getAttribute('aria-busy') === 'true') await Promise.resolve();
+        void results.offsetHeight;
+        if (i>=10) durations.push(performance.now()-start);
+      }
+      durations.sort((a,b) => a-b);
+      return {n:durations.length,median_ms:durations[49],p95_ms:durations[94],rows:results.children.length};
+    });
+    assert.equal(timing.rows,50);
+    const buffers = assets.map(file => fs.readFileSync(path.join(dir,file)));
+    assert.deepEqual(errors,[]);
+    console.log('PASS: desktop bridge fixture, keyboard, persistence, responsive layout, escaping and cancellation');
+    console.log(JSON.stringify({chromium:browser.version(),initial_bytes:initial,bytes:buffers.reduce((n,b) => n+b.length,0),
+      gzip_bytes:buffers.reduce((n,b) => n+gzipSync(b).length,0),fixture_search_layout:timing}));
+  } finally { await browser.close(); }
+}
+test().catch(e => { console.error(e); process.exitCode = 1; });

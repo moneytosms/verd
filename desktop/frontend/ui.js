@@ -80,6 +80,8 @@ const paths = {
   folder:'M3 5h7l2 3h9v12H3z',
   solved:'M4 12l5 5L20 6',attempted:'M12 4a8 8 0 1 1 0 16V4z',
   memory:'M5 5h14v14H5zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3M9 9h6v6H9z',
+  chart:'M4 20v-7m8 7V4m8 16V9',
+  commands:'M4 6l6 6-6 6m9 0h7',
   redo:'M3 10a9 9 0 1 1 2 8m-2-13v5h5m4-2v5l3 2'
 };
 export function icon(name) {
@@ -105,7 +107,7 @@ export function decorate() {
 
 const defaults = {
   theme:'night', surface:'matte', font:'sans', size:'16', density:'regular',
-  spoilers:false, reduce:false, after:'stay'
+  spoilers:false, vim:false, reduce:false, after:'stay'
 };
 export const prefs = {...defaults,...load('prefs',{})};
 const light = matchMedia('(prefers-color-scheme: light)');
@@ -114,7 +116,7 @@ function apply() {
   for (const key of ['surface','font','density','reduce']) root.dataset[key] = prefs[key];
   root.style.fontSize = prefs.size + 'px';
   for (const key of ['font','size','density','after']) $(key).value = prefs[key];
-  for (const key of ['spoilers','reduce']) $(key).checked = prefs[key];
+  for (const key of ['spoilers','vim','reduce']) $(key).checked = prefs[key];
   for (const key of ['theme','surface']) {
     for (const b of all('button[data-' + key + ']')) pressed(b, b.dataset[key] === prefs[key]);
   }

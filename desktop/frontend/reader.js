@@ -1,4 +1,5 @@
 import {$, el, group, button, block, icon, pressed, copy, message, request, prefs, toast} from './ui.js';
+import {mountEditor} from './editor.js';
 import {sourceName, reference, mark} from './catalog.js';
 
 let sequence = 0, page, lastRun;
@@ -27,6 +28,7 @@ function testReport(data) {
   const box = group('tests');
   const label = verdict[result] || result || 'Test run';
   box.append(el('h3',result === 'AC' ? 'good' : 'warn',label + (total ? ' · ' + passed + '/' + total : '')));
+  if (data.truncated) box.append(el('p','warn','Preview shortened. Totals include all completed tests.'));
   if (compile_error) box.append(block('Compiler output',compile_error));
   for (const diag of diagnostics || []) {
     box.append(el('p','report',[diag.file,diag.line,diag.column].filter(Boolean).join(':') + '  ' + diag.message));
@@ -58,12 +60,20 @@ function renderTab() {
   const {p,tab,path,running,error,result} = page;
   pressed($('statement'),tab === 'statement');
   pressed($('tests'),tab === 'tests');
-  if (tab === 'statement') content.replaceChildren(story(p));
+  if ($('editor')) pressed($('editor'),tab === 'editor');
+  if (tab === 'editor' && path) {
+    if (!page.editor) {
+      page.node = group('editorTab');
+      content.replaceChildren(page.node);
+      page.editor = mountEditor(page.node,{path,id:p.id,url:p.url,lang:page.lang,vim:prefs.vim,request});
+    } else content.replaceChildren(page.node);
+  }
+  else if (tab === 'statement') content.replaceChildren(story(p));
   else if (running) content.replaceChildren(el('p','report','Running locally. You can keep reading or cancel below.'));
   else if (error) content.replaceChildren(el('p','report bad',error));
   else if (result) content.replaceChildren(testReport(result));
   else content.replaceChildren(el('p','report',p.interactive ? 'Interactive problems cannot be tested locally.' :
-    path ? 'Save your changes in your editor, then run tests here.' : 'Prepare a solution first. Tests run on your machine.'));
+    path ? 'Save your changes in your editor, then run tests here.' : 'Choose Start solving to create or reopen your solution.'));
 }
 function actionBar() {
   document.querySelector('footer').hidden = !page;
@@ -76,17 +86,17 @@ function actionBar() {
   $('language').disabled = Boolean(pending || running);
   $('prepare').hidden = Boolean(path);
   $('prepare').disabled = Boolean(pending);
-  $('open').hidden = !path;
-  $('run').hidden = $('cancel').hidden = false;
+  $('open').hidden = !path || prefs.after !== 'open';
   $('run').disabled = !path || p.interactive || Boolean(lastRun?.running);
-  $('run').hidden = Boolean(running);
+  $('run').hidden = !path || Boolean(running);
+  $('prepare').className = path ? 'secondary' : 'primary';
   $('cancel').hidden = !running;
   $('notice').replaceChildren();
   if (path) {
     const file = button(path,() => copy(path),'link');
     file.title = 'Copy path';
     $('notice').append(file);
-  } else $('notice').textContent = pending ? 'Preparing your solution…' : 'Uses your workspace and template. Run only code you trust.';
+  } else $('notice').textContent = pending ? 'Preparing your solution…' : 'Run only code you trust.';
   if (page.problemError) $('notice').append(el('p','bad',page.problemError));
 }
 export function redraw() {
@@ -94,17 +104,28 @@ export function redraw() {
   const {p} = page;
   $('crumb').textContent = sourceName(p) + '  /  ' + p.id;
   const detail = $('detail');
-  detail.replaceChildren(el('p','eyebrow',sourceName(p) + '   /   ' + p.id),el('h2','',p.name || p.id));
+  detail.replaceChildren(el('h2','',p.name || p.id));
   const limits = group('limits');
   if (p.time_limit_ms) limits.append(group('row',icon('clock'),p.time_limit_ms / 1000 + ' s'));
   if (p.memory_limit_mb) limits.append(group('row',icon('memory'),p.memory_limit_mb + ' MB'));
   if (!prefs.spoilers && p.rating) limits.append(el('span','',p.rating + ' rating'));
   if (p.status && p.status !== 'unsolved') limits.append(el('span','good',p.status));
   detail.append(limits);
-  if (!prefs.spoilers && p.tags?.length) detail.append(group('tags', ...p.tags.map(t => el('span','',t))));
+  if (!prefs.spoilers && p.tags?.length) {
+    const tags = el('details','topics');
+    tags.append(el('summary','','Topics'),group('tags',...p.tags.map(t => el('span','',t))));
+    limits.append(tags);
+  }
+  page.editor?.updateVim(prefs.vim);
   const tabs = group('tabs');
-  for (const [key,label] of [['statement','Statement'],['tests','Local tests']]) {
-    const b = button(label,() => { page.tab = key; renderTab(); },'');
+  const labels = [['statement','Statement'],['tests','Local tests']];
+  if (page.path) labels.splice(1,0,['editor','Solution']);
+  for (const [key,label] of labels) {
+    const b = button(label,() => {
+      page.tab = key;
+      renderTab();
+      $('reader').scrollTop = 0;
+    },'');
     b.id = key;
     tabs.append(b);
   }
@@ -119,6 +140,21 @@ async function queue() {
   try { await request('redo',['add',page.path]); toast('Added to your redo queue.'); }
   catch (err) { toast(message(err)); }
 }
+// Never discard a local draft as a side effect of changing problems, workspace,
+// language, or a handoff from a browser. Let the editor resolve it explicitly.
+export function dirty() { return Boolean(page?.editor?.dirty()); }
+function release() {
+  if (!page) return true;
+  if (dirty()) {
+    page.tab = 'editor';
+    renderTab();
+    toast('Save or reload your solution before leaving.');
+    return false;
+  }
+  page.editor?.dispose();
+  page.editor = page.node = undefined;
+  return true;
+}
 function activate(state) {
   ++sequence;
   page = state;
@@ -128,7 +164,8 @@ function activate(state) {
   $('reader').focus({preventScroll:true});
 }
 export async function read(target) {
-  target = target.replace(/^cses:?(\d+)$/i,'cses:$1');
+  if (!release()) return;
+  target = target.replace(/^0first$/i,'0First').replace(/^cses:?(\d+)$/i,'cses:$1');
   const ticket = ++sequence;
   page = undefined;
   mark();
@@ -148,6 +185,7 @@ export async function read(target) {
   }
 }
 async function openFile() {
+  if (dirty()) return toast('Save or reload your solution first.');
   try { await request('open',[page.path]); }
   catch (err) { toast(message(err)); }
 }
@@ -161,7 +199,9 @@ async function prepare() {
     if (state.lang) args.push('--lang',state.lang);
     const solution = await request('edit',args);
     state.path = solution.path;
+    state.lang = solution.lang || state.lang;
     if (state === page && prefs.after === 'open') await openFile();
+    else state.tab = 'editor';
   } catch (err) { state.problemError = message(err); }
   finally {
     state.pending = false;
@@ -170,7 +210,19 @@ async function prepare() {
 }
 async function run() {
   if (lastRun?.running || !page?.path || page.p.interactive) return;
-  const state = lastRun = page;
+  const state = page;
+  if (dirty()) {
+    $('run').disabled = true;
+    let saved = false;
+    try { saved = await state.editor.save(); }
+    catch (err) { toast(message(err)); }
+    finally { actionBar(); }
+    if (page !== state || !saved || dirty()) {
+      if (page === state) { state.tab = 'editor'; renderTab(); toast('Save your solution before testing.'); }
+      return;
+    }
+  }
+  lastRun = state;
   state.running = true;
   state.tab = 'tests';
   state.error = '';
@@ -196,7 +248,7 @@ async function run() {
 }
 export function workspaceChanged() {
   lastRun = undefined;
-  if (page) activate({p:page.p,tab:'statement',lang:$('language').value});
+  if (page && release()) activate({p:page.p,tab:'statement',lang:$('language').value});
   actionBar();
 }
 export function setLanguages(languages, lang) {
@@ -219,9 +271,14 @@ export function reader() {
     try { if (!await window.go.main.App.Cancel()) $('cancel').disabled = false; }
     catch (err) { $('cancel').disabled = false; toast(message(err)); }
   };
-  $('running').onclick = () => { lastRun.tab = 'tests'; activate(lastRun); };
+  $('running').onclick = () => {
+    if (lastRun !== page && !release()) return;
+    lastRun.tab = 'tests';
+    activate(lastRun);
+  };
   $('language').onchange = () => {
-    page = {p:page.p,lang:$('language').value,tab:page.tab};
+    if (!release()) { $('language').value = page.lang; return; }
+    page = {p:page.p,lang:$('language').value,tab:'statement'};
     redraw();
   };
 }

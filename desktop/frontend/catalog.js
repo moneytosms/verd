@@ -36,7 +36,11 @@ function entry(p) {
   return b;
 }
 export function renderRows() {
-  if (rows.length) $('results').replaceChildren(...rows.map(entry));
+  if (!rows.length) return;
+  const nodes = rows.map(entry);
+  const current = Math.max(0,rows.findIndex(p => p.id === active));
+  nodes.forEach((node,i) => node.tabIndex = i === current ? 0 : -1);
+  $('results').replaceChildren(...nodes);
 }
 function empty(text, ...actions) {
   rows = [];
@@ -77,7 +81,7 @@ async function search(token, refresh) {
       $('prev').disabled = !offset;
       $('next').disabled = offset + rows.length >= total;
     } else if (filters) {
-      empty(source === 'cses' ? 'No matches. Enable CSES in verd settings and sync, or paste a CSES problem URL.' : 'No matches with these filters.',button('Reset filters',reset));
+      empty(source === 'cses' ? 'No matches. Sync the CSES catalog or paste a CSES problem URL.' : 'No matches with these filters.',button('Reset filters',reset));
     } else if (view === 'library') {
       empty('Sync your catalog or paste a problem URL above. You can also start offline.',button('Sync catalog',sync,'primary'),button('Offline lesson',() => select('0First')));
     } else empty(view === 'saved' ? 'Bookmark a problem to keep it here.' : 'Problems you read on this device appear here.');
@@ -162,10 +166,24 @@ export function catalog(open) {
     if (e.isComposing) return;
     const q = $('search').value.trim();
     if (e.key === 'Enter' && q && isReference(q)) return select(q);
+    if (e.key === 'Enter' && q && $('results').getAttribute('aria-busy') === 'true') {
+      const pending = update();
+      const current = version;
+      pending.then(() => { if (version === current) $('results').querySelector('.problem')?.click(); });
+      return;
+    }
     if ($('results').getAttribute('aria-busy') === 'true') return;
     if (e.key === 'Enter') $('results').querySelector('.problem')?.click();
     if (e.key === 'ArrowDown') { e.preventDefault(); $('results').querySelector('button')?.focus(); }
-    if (e.key === 'Escape') reset();
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      if (q) reset();
+      else ($('results').querySelector('button') || $('reader')).focus();
+    }
+  };
+  $('results').onfocusin = e => {
+    if (!e.target.matches('.problem')) return;
+    for (const b of all('.problem')) b.tabIndex = b === e.target ? 0 : -1;
   };
   $('results').onkeydown = e => {
     if (!['ArrowDown','ArrowUp'].includes(e.key)) return;

@@ -6,7 +6,7 @@
   --quiet:#9baab0; --accent:#83e5b9; --tint:#203931; --on:#0a241a;
   --blue:#93bcff; --warm:#f8bf7c; --bad:#ff9292;
   --halo:#24473d; --glint:#1c3249;
-  --sans:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI","Noto Sans",sans-serif;
   --mono:ui-monospace,"SFMono-Regular","Cascadia Mono","Liberation Mono",monospace;
   --reader:var(--sans); --radius:10px;
   font:16px/1.5 var(--sans); color:var(--ink); background:var(--bg);
@@ -194,3 +194,41 @@ dialog .segments,.controls { margin:0 }
   #sources button { font-size:13px }
   .toolbar { gap:2px }
 }
+/* Reader density and progressive disclosure. */
+#detail { padding-block:32px }
+.limits { margin:12px 0 }
+.limits summary { padding:0; background:none; font-size:.83rem }
+.topics[open] { flex-basis:100% }
+.topics .tags { margin:8px 0 }
+.tabs { margin:8px 0 17px }
+#detail h2 { font-size:1.8rem }
+.story { line-height:1.65 }
+.story h3,.samples h3 { margin-top:16px }
+#commands { order:5 }
+#palette header { margin-bottom:10px }
+#action { width:100%; padding:8px; border-bottom:1px solid var(--line) }
+#choices button { width:100%; justify-content:space-between; padding:10px 8px }
+#choices button:focus-visible { background:var(--tint) }
+#dashboard p { margin:12px 0 }
+#dashboard h2 { margin-block:12px }
+#dashboard details { margin-top:14px }
+#dashboard details .link { width:100%; justify-content:start; text-align:left }
+#share .controls { margin-block:12px }
+#export { margin-top:12px; width:100% }
+.rail { display:grid; grid-template-columns:6.5em 1fr 4em; align-items:center; gap:10px; margin:10px 0; font-size:.9rem }
+.rail strong { text-align:right; font-variant-numeric:tabular-nums }
+progress { appearance:none; -webkit-appearance:none; width:100%; height:8px; border:0; border-radius:5px; overflow:hidden; background:var(--lift) }
+progress::-webkit-progress-bar { background:var(--lift) }
+progress::-webkit-progress-value { background:var(--blue); border-radius:5px }
+progress.cses::-webkit-progress-value { background:var(--accent) }
+@media(max-height:680px) {
+  nav { gap:1px; padding-block:9px }
+  nav button { padding-block:7px }
+  #logo { margin-bottom:7px }
+}
+#reader,.story,.block pre,#numbers,#workspace,#pairing { --wails-draggable:no-drag; user-select:text; -webkit-user-select:text }
+#reader #detail:has(.editorTab) { max-width:none; padding:16px 22px }
+#detail:has(.editorTab) .limits { display:none }
+#detail:has(.editorTab) h2 { font-size:1.18rem }
+#detail:has(.editorTab) .tabs { margin-block:5px 10px }
+.tabs { position:sticky; top:0; background:var(--surface); z-index:1 }
