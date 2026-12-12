@@ -13,6 +13,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/moneytosms/verd/internal/bridge"
+	"github.com/moneytosms/verd/internal/bundle"
 	"github.com/moneytosms/verd/internal/cf"
 )
 
@@ -102,7 +103,7 @@ func judgeBinary() (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return sibling(exe, "verd-judge", judgeSHA256)
+	return bundle.VerifiedSibling(exe, "verd-judge", judgeSHA256)
 }
 
 func (a *App) submitPage(args []string) payload {

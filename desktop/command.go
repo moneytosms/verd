@@ -3,10 +3,8 @@ package main
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -18,6 +16,7 @@ import (
 	"time"
 
 	"github.com/moneytosms/verd/internal/bridge"
+	"github.com/moneytosms/verd/internal/bundle"
 )
 
 // Packages fail closed if the matching CLI is missing or changed. Unbundled
@@ -34,28 +33,7 @@ func locateCLI(exe, digest string) (string, error) {
 		}
 		return exec.LookPath("verd")
 	}
-	return sibling(exe, "verd", digest)
-}
-
-func sibling(exe, name, digest string) (string, error) {
-	path := filepath.Join(filepath.Dir(exe), name)
-	info, err := os.Lstat(path)
-	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0111 == 0 {
-		return "", fmt.Errorf("missing bundled %s executable; rebuild the desktop package", name)
-	}
-	f, err := os.Open(path)
-	if err != nil {
-		return "", err
-	}
-	defer f.Close()
-	sum := sha256.New()
-	if _, err = io.Copy(sum, f); err != nil {
-		return "", err
-	}
-	if fmt.Sprintf("%x", sum.Sum(nil)) != digest {
-		return "", fmt.Errorf("bundled %s checksum mismatch; rebuild the desktop package", name)
-	}
-	return path, nil
+	return bundle.VerifiedSibling(exe, "verd", digest)
 }
 
 var (

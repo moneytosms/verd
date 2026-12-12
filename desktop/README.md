@@ -67,3 +67,14 @@ The real CLI test uses a temporary workspace and Python 3, exercises the offline
 On Linux, with Xvfb, xauth and dbus-run-session installed, run `./desktop/webview-smoke.sh` from the repository root after building. This uses a disposable copy with an appended probe, the real Wails runtime and the normal content security policy. It clicks the lesson button and asserts three cases render before preparing a temporary solution. It does not alter the distributed package.
 
 For local development only, a host built directly with `go build -tags desktop,production,webkit2_41` (omit `webkit2_41` on macOS) uses an absolute `VERD_CLI` override or `verd` on PATH instead of a pinned sibling. Use a CLI from the same checkout.
+
+### Reference measurements
+
+Development Linux amd64 build, Go 1.27.3, shared AMD EPYC 9V74 runner. Three one-second benchmark samples gave these medians:
+
+| Measurement | Median | Range |
+| --- | ---: | ---: |
+| Check for a waiting browser preview, inside Go | 1.16 µs | 0.92–1.74 µs |
+| Desktop request through a new CLI process, empty archive, limit 50 | 26.92 ms | 24.54–28.11 ms |
+
+A separate process timing of the native `--check` command, including library loading, executable verification, offline judge check and CLI query, took 188 ms with a fresh temporary profile and a median 180 ms on the next 15 invocations. These are not GUI startup times or predictions for full archives. The runner was shared; measure on your machine before comparing builds.

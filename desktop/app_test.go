@@ -277,3 +277,44 @@ func TestStatsExportCLI(t *testing.T) {
 		}
 	}
 }
+
+// Exercise cancellation after the real interpreter has started, not just before
+// the native request is dispatched. No generated program can touch the user's files.
+func TestCancelRunningCLI(t *testing.T) {
+	app := actual(t)
+	edit := requireResult(t, app.Request("edit", []string{"0First", "--lang", "python"}))
+	path := edit["path"].(string)
+	source := "import time\nopen(__file__+'.started','w').close()\ntime.sleep(30)\n"
+	if err := os.WriteFile(path, []byte(source), 0644); err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan payload, 1)
+	go func() { done <- app.Request("test", []string{path}) }()
+	deadline := time.After(12 * time.Second)
+	for {
+		if _, err := os.Stat(path + ".started"); err == nil {
+			break
+		}
+		select {
+		case <-deadline:
+			t.Fatal("interpreter never started")
+		case r := <-done:
+			t.Fatalf("unexpected early finish: %v", r)
+		case <-time.After(10 * time.Millisecond):
+		}
+	}
+	requireFailure(t, app.Request("test", []string{path}), "busy")
+	requireFailure(t, app.Request("workspace", nil), "busy")
+	if !app.Cancel() {
+		t.Fatal("missing live run")
+	}
+	select {
+	case r := <-done:
+		requireFailure(t, r, "cancelled")
+	case <-time.After(5 * time.Second):
+		t.Fatal("cancellation did not return promptly")
+	}
+	if app.Cancel() {
+		t.Fatal("stale run after cancellation")
+	}
+}
