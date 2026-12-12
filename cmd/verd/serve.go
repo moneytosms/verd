@@ -26,7 +26,7 @@ func delegateTest(ctx context.Context, out io.Writer, sock, file string) (handle
 	if err != nil {
 		return true, err
 	}
-	rep := &reporter{out: out}
+	rep := &reporter{out: out, path: abs}
 	var srvErr string
 	dialed, err := ipc.Call(ctx, sock, ipc.Request{Cmd: "test", File: abs}, func(m ipc.Message) {
 		switch m.Kind {

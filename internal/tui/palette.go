@@ -24,6 +24,8 @@ type palItem struct {
 	setting            int    // index into settingDefs, or -1
 }
 
+type redoQueued string
+
 // noisy actions are plain navigation: pressing them from a palette is pointless.
 var noisyActions = map[string]bool{"up": true, "down": true, "page_up": true, "page_down": true, "top": true, "bottom": true,
 	"scroll_up": true, "scroll_down": true, "pan_left": true, "pan_right": true, "close": true, "back": true, "page_next": true, "page_prev": true,
@@ -42,6 +44,9 @@ func (m Model) palItems(ctx string) []palItem {
 			continue
 		}
 		out = append(out, palItem{title: a.desc, group: keyGroupTitle[a.ctx], keys: strings.Join(keys, " "), key: keys[0], setting: -1})
+	}
+	if m.viewing() && m.deps.QueueRedo != nil {
+		out = append(out, palItem{title: "Add solution to redo queue", group: "Practice", setting: -1})
 	}
 	for i, d := range settingDefs {
 		switch {
@@ -125,6 +130,15 @@ func (m Model) updatePalette(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			m.tab, m.setQ, m.setFind, m.setSel = 4, "", false, it.setting
 			m.setNote = ""
 			return m.onTab(), nil
+		}
+		if it.key == "" && m.viewing() && m.deps.QueueRedo != nil {
+			p, lang, queue := *m.open, m.lang(), m.deps.QueueRedo
+			return m, func() tea.Msg {
+				if err := queue(p, lang); err != nil {
+					return redoQueued(err.Error())
+				}
+				return redoQueued(p.Code() + " added to verd redo")
+			}
 		}
 		press, ok := keyPress(it.key)
 		if !ok {

@@ -146,6 +146,9 @@ func fileDigest(path string) ([]byte, bool) {
 	return h.Sum(nil), true
 }
 
+// SourceDigest shares the runner's streamed SHA-256 with local failure replay.
+func SourceDigest(path string) ([]byte, bool) { return fileDigest(path) }
+
 // suiteKey is a UI-only identity. Merging partial runs requires the same
 // executable, comparison settings, cases and expected output. Custom checkers
 // can read arbitrary files, so never merge their partial verdicts.
@@ -154,7 +157,7 @@ func (r *run) suiteKey() string {
 	if len(s.Checker) != 0 {
 		return ""
 	}
-	s.Only, s.Live = nil, false
+	s.Only, s.Live, s.OnFailure = nil, false, nil
 	h := sha256.New()
 	fmt.Fprintf(h, "%q %#v\n", r.bin, s)
 	if len(s.Lang.Compile) == 0 {

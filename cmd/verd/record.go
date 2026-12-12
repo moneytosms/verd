@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -23,16 +22,11 @@ func openJournal() (*practice.Journal, error) {
 }
 
 func revision(path string) (string, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return "", err
+	digest, ok := runner.SourceDigest(path)
+	if !ok {
+		return "", fmt.Errorf("cannot read solution %s", path)
 	}
-	defer f.Close()
-	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(h.Sum(nil)), nil
+	return hex.EncodeToString(digest), nil
 }
 
 // The journal is supplemental: a disk error must not change a verdict or
@@ -54,7 +48,7 @@ func recorder(cfg config.Config, path string) func(practice.Failure) {
 		if now, err := revision(path); err != nil || now != start {
 			return
 		}
-		f.Revision, f.Path, f.ID, f.Timestamp = start, ref.Path, ref.Code(), time.Now().Unix()
+		f.Revision, f.Path, f.ID, f.Timestamp = start, ref.Path, practiceID(ref), time.Now().Unix()
 		j, err := openJournal()
 		if err != nil {
 			return
@@ -90,6 +84,9 @@ func recordedStress(ctx context.Context, cfg config.Config, spec stress.Spec) <-
 			if limit <= 0 {
 				limit = 10000
 			}
+			if r.LastSeed > r.Seed {
+				limit *= r.LastSeed - r.Seed + 1
+			}
 			save(practice.Failure{Summary: practice.Summary{Name: "stress", Verdict: r.Kind, Seed: r.Seed, LastSeed: r.LastSeed},
 				Input: r.Input, Expected: r.Want, Actual: r.Got, Stderr: r.Err, Mode: mode, Epsilon: spec.FloatEps, TimeMS: limit})
 		}
@@ -98,10 +95,11 @@ func recordedStress(ctx context.Context, cfg config.Config, spec stress.Spec) <-
 }
 
 type replayResult struct {
-	Verdict  string `json:"verdict"`
-	Actual   string `json:"actual"`
-	Stderr   string `json:"stderr"`
-	Revision string `json:"revision"`
+	Verdict   string `json:"verdict"`
+	Actual    string `json:"actual"`
+	Stderr    string `json:"stderr"`
+	Revision  string `json:"revision"`
+	Truncated bool   `json:"truncated"`
 }
 
 // replayCase deliberately does not re-run a generator, fetch a statement,
@@ -154,6 +152,12 @@ func replayCase(ctx context.Context, cfg config.Config, ref workspace.Ref, f pra
 	}
 	if out.Verdict == "" {
 		return out, errors.New("replay ended before verdict")
+	}
+	const preview = 64 << 10
+	if len(out.Actual) > preview || len(out.Stderr) > preview {
+		out.Truncated = true
+		out.Actual = out.Actual[:min(len(out.Actual), preview)]
+		out.Stderr = out.Stderr[:min(len(out.Stderr), preview)]
 	}
 	return out, nil
 }

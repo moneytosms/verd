@@ -679,6 +679,18 @@ func problemDeps(d *tui.Deps, cfg config.Config, s *store.Store, client *cf.Clie
 		cur.Lang, cur.Mode = st.Lang, st.Mode
 		return s.SaveProblemState(p.ContestID, p.Index, cur, time.Now())
 	}
+	d.QueueRedo = func(p cf.Problem, lang string) error {
+		ref, err := solutionRef(cfg, p, lang)
+		if err != nil {
+			return err
+		}
+		j, err := openJournal()
+		if err != nil {
+			return err
+		}
+		defer j.Close()
+		return enqueueReview(j, workspace.New(cfg.Workspace), ref, "", time.Now())
+	}
 	d.SetMark = func(p cf.Problem, on bool) error { return s.SetMark(p.ContestID, p.Index, on) }
 	d.Snippets = func(lang string) []tui.Snippet {
 		var out []tui.Snippet

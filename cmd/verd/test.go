@@ -110,7 +110,7 @@ func testCmd(ctx context.Context, out io.Writer, cfg config.Config, cacheDir str
 		}
 	}
 	prep.spec.Only = opts.only
-	rep := &reporter{out: out, verbose: opts.verbose}
+	rep := &reporter{out: out, verbose: opts.verbose, path: prep.ref.Path}
 	rep.header(prep.header)
 	for ev := range runRecorded(ctx, cfg, prep.spec) {
 		rep.event(ev)
@@ -120,6 +120,7 @@ func testCmd(ctx context.Context, out io.Writer, cfg config.Config, cacheDir str
 
 // reporter prints a Test Run, whether it ran in-process or was streamed from a running TUI.
 type reporter struct {
+	path              string
 	out               io.Writer
 	verbose           bool
 	passed, total, ms int
@@ -198,6 +199,9 @@ func (r *reporter) finish() error {
 	}
 	fmt.Fprintf(r.out, "%d/%d AC  max %d ms  max %.1f MB  %s\n", r.passed, r.total, r.ms, r.mb, r.overall)
 	if r.overall != runner.AC {
+		if r.path != "" && r.overall != runner.Unk {
+			fmt.Fprintf(r.out, "Try again later: verd redo add %s\n", quotePracticePath(r.path))
+		}
 		return &exitError{1, ""}
 	}
 	return nil

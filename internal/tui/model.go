@@ -81,6 +81,8 @@ type Deps struct {
 	// SaveCreds stores the browser session direct submit uses and says where it went; HasCreds reports whether one is saved.
 	// Sync pulls a provider's solved tasks into the marks using its saved session (no prompts).
 	Sync func(source string) (string, error)
+	// QueueRedo schedules the selected solution without changing its verdict.
+	QueueRedo func(p cf.Problem, lang string) error
 	// SetMark records a hand-made solved mark for a Problem of a source with no Submission feed.
 	SetMark func(p cf.Problem, on bool) error
 	// ClearCache drops the network cache (marks and per-Problem state stay).
@@ -851,6 +853,8 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return nm, cmd
 	}
 	switch msg := msg.(type) {
+	case redoQueued:
+		m.Notice = clean(string(msg))
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		m.resizeEmbed()

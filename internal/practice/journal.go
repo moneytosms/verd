@@ -113,7 +113,15 @@ func (j *Journal) Forget(path string) error {
 }
 
 func (j *Journal) Queue(root string) ([]Review, error) {
-	rows, err := j.db.Query("SELECT path,id,note,due,reviews FROM redo WHERE root=? ORDER BY due,path", root)
+	return queue(j.db, root)
+}
+
+type queryer interface {
+	Query(string, ...any) (*sql.Rows, error)
+}
+
+func queue(db queryer, root string) ([]Review, error) {
+	rows, err := db.Query("SELECT path,id,note,due,reviews FROM redo WHERE root=? ORDER BY due,path", root)
 	if err != nil {
 		return nil, err
 	}
@@ -153,10 +161,14 @@ func (f *Summary) fields() []any {
 	return []any{&f.Path, &f.ID, &f.Revision, &f.Name, &f.Verdict, &f.Seed, &f.LastSeed, &f.Timestamp}
 }
 
+const allColumns = summaryColumns + ",input,expected,actual,stderr,truncated,mode,epsilon,ms,mb,checker"
+
 func (j *Journal) Load(path string) (Failure, error) {
+	return scanFailure(j.db.QueryRow("SELECT "+allColumns+" FROM replay WHERE path=?", path))
+}
+func scanFailure(row interface{ Scan(...any) error }) (Failure, error) {
 	var f Failure
-	err := j.db.QueryRow("SELECT "+summaryColumns+",input,expected,actual,stderr,truncated,mode,epsilon,ms,mb,checker FROM replay WHERE path=?", path).
-		Scan(append(f.fields(), &f.Input, &f.Expected, &f.Actual, &f.Stderr, &f.Truncated, &f.Mode, &f.Epsilon, &f.TimeMS, &f.MemoryMB, &f.Checker)...)
+	err := row.Scan(append(f.fields(), &f.Input, &f.Expected, &f.Actual, &f.Stderr, &f.Truncated, &f.Mode, &f.Epsilon, &f.TimeMS, &f.MemoryMB, &f.Checker)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = errors.New("no saved failure for this file")
 	}

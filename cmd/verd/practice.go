@@ -20,6 +20,31 @@ import (
 	"github.com/moneytosms/verd/internal/workspace"
 )
 
+func quotePracticePath(path string) string {
+	return "'" + strings.ReplaceAll(renderText(path), "'", "'\"'\"'") + "'"
+}
+
+func practiceID(ref workspace.Ref) string {
+	if ref.Index == "cses" {
+		return fmt.Sprintf("cses:%d", ref.Contest)
+	}
+	return ref.Code()
+}
+
+func enqueueReview(j *practice.Journal, ws workspace.Workspace, ref workspace.Ref, note string, now time.Time) error {
+	st, err := os.Stat(ref.Path)
+	if errors.Is(err, os.ErrNotExist) {
+		return errors.New("create the solution before adding a review")
+	}
+	if err != nil {
+		return err
+	}
+	if !st.Mode().IsRegular() {
+		return errors.New("choose a solution file")
+	}
+	return j.Add(ws.Root, ref.Path, practiceID(ref), note, now)
+}
+
 // runPractice exposes the same versioned envelope as the editor-facing API.
 // A completed replay with a non-AC verdict is a result (exit 1), not a usage error.
 func runPractice(out io.Writer, path string, args []string) error {
@@ -87,13 +112,32 @@ func practiceCommand(out io.Writer, cfg config.Config, args []string) (any, erro
 		if !l.Created {
 			fmt.Fprintln(out, "Resuming your file. Your edits are intact.")
 		}
-		fmt.Fprintf(out, "1. Run the samples: verd test %q -v\n2. Edit %s and test again. Aim for 3/3 AC.\n3. Recheck the earlier failure: verd replay run %q\n", l.Path, renderText(l.Path), l.Path)
+		fmt.Fprintf(out, "1. Run the samples: verd test %s -v\n2. Edit %s and test again. Aim for 3/3 AC.\n3. Recheck the earlier failure: verd replay run %s\n", quotePracticePath(l.Path), renderText(l.Path), quotePracticePath(l.Path))
 		return l, nil
 	}
 	ws := workspace.New(cfg.Workspace)
 	op := "list"
 	if len(args) > 1 {
 		op = args[1]
+	}
+	if op == "export" && args[0] == "redo" {
+		if len(args) != 3 {
+			return nil, errors.New("usage: verd redo export FILE [--json]")
+		}
+		j, err := openJournal()
+		if err != nil {
+			return nil, err
+		}
+		defer j.Close()
+		dest, err := filepath.Abs(args[2])
+		if err != nil {
+			return nil, err
+		}
+		if err := j.Export(ws.Root, dest, time.Now()); err != nil {
+			return nil, err
+		}
+		fmt.Fprintf(out, "Saved reviews and replay cases to %s. This file may contain private test data.\n", renderText(dest))
+		return map[string]string{"path": dest}, nil
 	}
 	var ref workspace.Ref
 	var err error
@@ -121,14 +165,7 @@ func practiceCommand(out io.Writer, cfg config.Config, args []string) (any, erro
 		switch op {
 		case "list":
 		case "add":
-			st, e := os.Stat(ref.Path)
-			if e != nil {
-				return nil, e
-			}
-			if !st.Mode().IsRegular() {
-				return nil, errors.New("choose a solution file")
-			}
-			err = j.Add(ws.Root, ref.Path, ref.Code(), strings.Join(args[3:], " "), now)
+			err = enqueueReview(j, ws, ref, strings.Join(args[3:], " "), now)
 		case "done":
 			err = j.Done(ref.Path)
 		case "later":
@@ -213,6 +250,9 @@ func practiceCommand(out io.Writer, cfg config.Config, args []string) (any, erro
 				return nil, err
 			}
 			fmt.Fprintf(out, "%s  %.12s → %.12s  %s → %s\n", renderText(f.Name), f.Revision, r.Revision, renderText(f.Verdict), r.Verdict)
+			if r.Truncated {
+				fmt.Fprintln(out, "Output preview truncated.")
+			}
 			if r.Verdict == runner.Unk {
 				fmt.Fprintln(out, "No reference output was available. Check the output below.")
 			}

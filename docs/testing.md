@@ -1,5 +1,7 @@
 # Testing and stress
 
+New here? [Try an offline first solve, replay a failure, or schedule a review](practice.md).
+
 ## Test Runs
 
 A Test Run compiles the Solution (cached by content), then runs it against every complete test in `tests/`: the Sample Tests from the statement (`sample-N`) and your Custom Tests (`custom-N`). Each test gets a **Local Verdict**, a time, and peak memory.

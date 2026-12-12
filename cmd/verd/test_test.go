@@ -43,6 +43,7 @@ func exitCode(err error) int {
 
 func setup(t *testing.T, src, name string, d *scrape.Detail) (cfg config.Config, path, cache string, detail detailFunc) {
 	t.Helper()
+	t.Setenv("XDG_DATA_HOME", t.TempDir())
 	ws := t.TempDir()
 	cfg = config.Default()
 	cfg.Workspace = ws

@@ -102,6 +102,21 @@ func TestPracticeOfflineFlow(t *testing.T) {
 	if r["actual"] != "3\n" || r["revision"] == f["revision"] || cli(0, "replay", "show", file)["revision"] != f["revision"] {
 		t.Fatal("replay overwrote original evidence")
 	}
+	backup := filepath.Join(t.TempDir(), "backup.json")
+	cli(0, "redo", "export", backup)
+	cli(2, "redo", "export", backup)
+	b, err := os.ReadFile(backup)
+	var snap struct {
+		Workspace string
+		Reviews   []practice.Review
+		Failures  []practice.Failure
+	}
+	if err != nil || json.Unmarshal(b, &snap) != nil || snap.Workspace != dir || len(snap.Reviews) != 1 || len(snap.Failures) != 1 || snap.Failures[0].Revision != f["revision"] {
+		t.Fatalf("bad export: %s, %v", b, err)
+	}
+	if st, err := os.Stat(backup); err != nil || st.Mode().Perm()&0077 != 0 {
+		t.Fatal("export must be private")
+	}
 	cli(0, "redo", "done", file)
 	cli(0, "replay", "forget", file)
 	cli(2, "replay", "show", file)
