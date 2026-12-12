@@ -49,7 +49,16 @@ func TestContestFiltersFollowUpdatedMarksAndLiveStandings(t *testing.T) {
 	if len(contestIDs(m)) != 0 {
 		t.Fatal("filter retained stale solves")
 	}
-	m = m.onStanding(standingMsg{st: &cf.Standing{Contest: data.Contests[0], Problems: data.Problems[:1], Row: &cf.StandingRow{Results: []cf.ProblemResult{{Points: 100}}}}})
+	standing := &cf.Standing{
+		Contest:  data.Contests[0],
+		Problems: data.Problems[:1],
+		Row:      &cf.StandingRow{Results: []cf.ProblemResult{{Points: 100}}},
+	}
+	m = m.onStanding(standingMsg{id: 8, st: standing})
+	if len(contestIDs(m)) != 0 || m.standing != nil {
+		t.Fatal("standing from another session changed the filter")
+	}
+	m = m.onStanding(standingMsg{id: data.Session.ContestID, st: standing})
 	if !slices.Equal(contestIDs(m), []int{7}) {
 		t.Fatalf("live row did not refresh filter: %v", contestIDs(m))
 	}
