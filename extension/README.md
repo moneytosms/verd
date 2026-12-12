@@ -12,11 +12,11 @@ For browser-specific ZIPs, run `python3 extension/pack.py` from the checkout. Th
 
 ## Pick your setup
 
-**Browser only.** Turn on **Focus** to reduce Codeforces navigation and side panels while keeping the original statement, samples and countdown. Click **Exit focus** or press **Esc** outside a text field to restore the page. Turn off Focus in the popup to stop applying it to new problems. Reader typography, sample copying and hiding tags are independent options.
+**Browser only.** Turn on **Focus** to reduce Codeforces navigation and side panels while keeping the original statement, samples and countdown. Click **Exit focus** or press **Esc** outside a text field to restore the page. Turn off Focus in the popup to stop applying it to new problems. Reader typography and sample copying also work on CSES tasks. Reader styles only apply to problem pages, not contest listings, standings, blogs or submission forms. Switch Reader off to restore the original styles without reloading. Hide tags and ratings separately on Codeforces.
 
 **Neovim / LazyVim.** Install the repository's Verd plugin. Choose **Neovim · copy :VerdOpen** and enable **Show Solve in Verd**. Clicking **Copy :VerdOpen** or pressing **Alt+V** copies the current problem command for you to paste in Neovim. No pairing or editor listener. Alternatively, use the paired Terminal route with `:terminal verd`.
 
-**Terminal or Desktop.** Pair the clients you want, then enable **Show Solve in Verd**. The button beside a problem title and **Alt+V** use the saved destination. The selector on the page overrides it for that problem.
+**Terminal or Desktop.** Pair the clients you want, then enable **Show Solve in Verd**. The button beside a problem title and **Alt+V** use the saved destination. The selector on the page overrides it for that tab until you navigate, change the saved destination or disable Solve in Verd. Revealing tags or changing typography keeps that choice.
 
 - **Auto** checks only paired, running clients. If both reply, it uses the most recent successful destination, initially Desktop.
 - **Desktop** and **Terminal** never switch to another client silently. If the client declines the request or times out, check your work before retrying. The extension sends the problem at most once per click. It does not start a closed application.
@@ -40,7 +40,7 @@ Enable the relevant source in Verd first. Problemset, contest and Gym URLs on Co
 
 **Privacy and permissions.** The extension runs on Codeforces and CSES. Loopback permission is requested when pairing. The key stays in local extension storage, not browser sync. Verd stores keys in separate mode-0600 files, `browser-pairing.json` and `desktop-browser-pairing.json`, in its data directory. Never paste a key into a webpage. **Forget key** clears the browser copy; rotate in Verd to revoke the old key. A paired terminal can provide a single matching source offer for two minutes (at most 1 MiB, memory only). Desktop cannot provide source.
 
-Optional ratings use the public Codeforces problemset, cached for a day. Reminders ask for separate alarm and notification permissions, refresh the public contest list every six hours and notify once near the selected time while the browser is available. Clicking a reminder opens the contest on Codeforces.
+Optional ratings use the public Codeforces problemset, cached for a day. Reminders ask for separate alarm and notification permissions, refresh the public contest list every six hours and notify once near the selected time while the browser is available. If the browser restarts offline, the companion restores upcoming reminders from the last successful refresh. Clicking a reminder opens the contest on Codeforces.
 
 ## Verify before publishing
 

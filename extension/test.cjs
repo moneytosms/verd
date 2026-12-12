@@ -242,3 +242,74 @@ test("worker never leaks local keys, dispatches once on busy and ignores page-su
   );
   assert.equal(prefs.lastClient, undefined);
 });
+
+test("reminders survive offline startup, notify once, and stay off when disabled", async () => {
+  const vm = require("node:vm");
+  const listener = { addListener() {}, hasListener: () => false };
+  const prefs = {
+    reminders: true,
+    minutes: 15,
+    rounds: [
+      {
+        id: 42,
+        phase: "BEFORE",
+        name: "Offline fixture",
+        startTimeSeconds: Math.floor(Date.now() / 1000) + 300,
+      },
+    ],
+  };
+  const alarms = new Map();
+  const shown = [];
+  let calls = 0;
+  const worker = {
+    Verd,
+    chrome: {
+      runtime: {
+        getURL: (page) => "chrome-extension://" + "a".repeat(32) + "/" + page,
+        onMessage: listener,
+        onStartup: listener,
+      },
+      storage: {
+        local: {
+          get: async () => structuredClone(prefs),
+          set: async (o) => Object.assign(prefs, structuredClone(o)),
+          remove: async (key) => delete prefs[key],
+        },
+        onChanged: listener,
+      },
+      permissions: { contains: async () => true, onAdded: listener },
+      alarms: {
+        onAlarm: listener,
+        get: async (name) => alarms.get(name),
+        create: async (name, options) => alarms.set(name, options),
+        clear: async (name) => alarms.delete(name),
+        clearAll: async () => alarms.clear(),
+      },
+      notifications: {
+        onClicked: listener,
+        create: async (id) => shown.push(id),
+      },
+    },
+  };
+  vm.runInNewContext(
+    require("node:fs").readFileSync(require.resolve("./background.js"), "utf8"),
+    worker,
+  );
+  worker.cf = async () => {
+    calls++;
+    throw Error("offline");
+  };
+  await worker.updateSchedule(true);
+  assert(alarms.has("verd-next"));
+  assert(alarms.has("verd-poll"));
+  await worker.notify();
+  await worker.notify();
+  assert.deepEqual(shown, ["verd-42"]);
+  assert(!alarms.has("verd-next"));
+  prefs.reminders = false;
+  await worker.updateSchedule(true);
+  await worker.notify();
+  assert.equal(calls, 1);
+  assert.equal(alarms.size, 0);
+  assert.equal(prefs.rounds, undefined);
+});

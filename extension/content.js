@@ -15,6 +15,7 @@
     openButton,
     destination,
     selectedClient,
+    defaultClient,
     message,
     fallback,
     focusButton,
@@ -42,15 +43,19 @@
     return b;
   }
   function sampleText(pre) {
-    const c = pre.cloneNode(true);
-    for (const br of c.querySelectorAll("br")) br.replaceWith("\n");
-    const lines = [...c.children].filter((x) => x.tagName === "DIV");
-    const t = lines.length
-      ? lines.map((el) => el.textContent).join("\n")
-      : c.textContent;
-    return p.source === "cses"
-      ? pre.textContent
-      : t.replace(/\r/g, "").replace(/^\n+|\n+$/g, "") + "\n";
+    if (p.source === "cses") return pre.textContent;
+    // Mirror internal/scrape.preText: each tagged line can itself be
+    // wrapped in presentation-only markup. Keep internal empty lines.
+    const lines = pre.querySelectorAll(".test-example-line");
+    let text;
+    if (lines.length) {
+      text = Array.from(lines, (line) => line.textContent).join("\n");
+    } else {
+      const c = pre.cloneNode(true);
+      for (const br of c.querySelectorAll("br")) br.replaceWith("\n");
+      text = c.textContent;
+    }
+    return text.replace(/\r/g, "").replace(/^\n+|\n+$/g, "") + "\n";
   }
   function focus(active) {
     root.classList.toggle("verd-focus", active);
@@ -197,6 +202,7 @@
     if (id !== epoch) return;
     for (const el of injected.splice(0)) el.remove();
     openButton = focusButton = undefined;
+    if (!prefs.open) defaultClient = selectedClient = undefined;
     const canFocus =
       p?.source === "cf" &&
       prefs.focus &&
@@ -204,7 +210,8 @@
     if (canFocus !== focusEnabled) focus(canFocus);
     focusEnabled = canFocus;
     root.classList.toggle("verd-reader", !!p && !!prefs.reader);
-    root.classList.toggle("verd-blind", !!p && !!prefs.blind && !show);
+    const hideTags = p?.source === "cf" && prefs.blind;
+    root.classList.toggle("verd-blind", !!hideTags && !show);
     if (submit && prefs.fill) offerFill();
     if (!p) return;
     const title = document.querySelector(
@@ -212,7 +219,13 @@
         ? ".problem-statement .header .title"
         : ".title-block h1,.content h1",
     );
-    if (title && (prefs.open || prefs.blind || prefs.rating || canFocus)) {
+    if (
+      title &&
+      (prefs.open ||
+        hideTags ||
+        (p.source === "cf" && prefs.rating) ||
+        canFocus)
+    ) {
       const ui = container(title);
       if (prefs.open) {
         openButton = button(ui, "Solve in Verd", launch);
@@ -227,7 +240,12 @@
         })) {
           destination.add(new Option(label, key));
         }
-        selectedClient = prefs.destination;
+        // Keep an explicit per-page choice when practice tools redraw.
+        // A new saved default, or disabling Open, clears that override.
+        if (defaultClient !== prefs.destination) {
+          defaultClient = prefs.destination;
+          selectedClient = defaultClient;
+        }
         destination.value = selectedClient;
         function updateLabel() {
           openButton.textContent =
@@ -264,13 +282,13 @@
         );
         focus(root.classList.contains("verd-focus"));
       }
-      if (prefs.blind)
+      if (hideTags)
         button(ui, show ? "Hide tags" : "Show tags", async () => {
           show = !show;
           await refresh();
           root.querySelector("[data-verd-ui] button[data-verd-blind]")?.focus();
         }).dataset.verdBlind = "";
-      if (prefs.rating && p.source === "cf" && (!prefs.blind || show)) {
+      if (prefs.rating && p.source === "cf" && (!hideTags || show)) {
         send("rating")
           .then(({ rating }) => {
             if (!rating || id !== epoch) return;

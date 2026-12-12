@@ -141,9 +141,16 @@ async function updateSchedule(refresh) {
       periodInMinutes: 360,
       delayInMinutes: 360,
     });
-  const data = refresh
-    ? (await cf("contest.list")).filter((c) => c.phase === "BEFORE")
-    : rounds;
+  // Browser restarts can discard one-shot alarms. Restore the cached
+  // schedule even if the first refresh is offline; the poll retries later.
+  let data = rounds;
+  if (refresh) {
+    try {
+      data = (await cf("contest.list")).filter((c) => c.phase === "BEFORE");
+    } catch {
+      // notices() filters out rounds that started while we were offline.
+    }
+  }
   if (!(await storage.get("reminders")).reminders) return;
   await storage.set({ rounds: data });
   const upcoming = Verd.notices(data, minutes, notified, Date.now()).sort(
