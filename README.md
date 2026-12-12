@@ -159,6 +159,7 @@ New here? Follow the **[Guide](./docs/guide/start.md)** (also at [moneytosms.git
 | [Contest sessions](./docs/contests.md) | Virtual, practice and live sessions: timer, scoring, hidden ratings. |
 | [Sources](./docs/sources.md) | CSES next to Codeforces, the Source filter, manual solved marks, and what USACO would need. |
 | [Neovim](./docs/neovim.md) | Plugin setup, split modes and keymaps. |
+| [Stats cards](./docs/next-release.md#share-a-stats-card) | Export a local SVG, PNG or PDF from Desktop, the TUI or CLI (preview). |
 | [Practice](./docs/practice.md) | Offline lesson, redo queue and failure replay (preview). |
 | [Desktop](./desktop/README.md) | Build and verify the Wails bundle for macOS or Linux (preview). |
 | [Browser companion](./extension/README.md) | Focus, pairing and Solve in Verd (preview). |

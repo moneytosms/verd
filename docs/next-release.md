@@ -18,7 +18,7 @@ plugin is needed. Install Python 3 or use a C or C++ compiler.
   `./dist/verd-linux/verd-desktop` on Linux. Keep the bundle intact: each
   Wails window uses the matching CLI packaged beside it. In **Setup**, check
   your tools and workspace. Start the offline lesson, prepare a solution,
-  save it in your editor and run the samples.
+  save your changes in **Solution** and run the samples.
 - **Terminal:** [build the CLI](#terminal-or-editor) and run
   `verd learn --lang python`. Copy the test command it prints.
 
@@ -83,9 +83,42 @@ run with your local permissions.
   `verd replay run FILE` tests today's code against that case. Run
   `verd test FILE` for the full suite. The [practice export](./practice.md#data-and-export)
   contains private notes, paths and test data. Keep it off public profiles.
+- **Desktop shortcuts:** **Ctrl/Cmd+K** opens commands. In **Settings**,
+  adjust text size, density, surface and motion. Turn on **Vim navigation**
+  for **j/k**, **gg/G** and **Ctrl+D/U** in the list and reader, and Vim
+  bindings in the built-in editor. Use the Neovim plugin for your own config.
 - **Vim keys in the TUI:** `verd keys preset vim` replaces custom bindings.
   Back them up first with `verd keys export > my-keys.toml` and restore with
   `verd keys import my-keys.toml`.
+
+## Share a stats card
+
+See solved counts for Codeforces and CSES, plus a Codeforces rating
+breakdown. These are **local snapshots**, not live or verified profiles.
+They count distinct cached Codeforces accepts and CSES solved marks,
+not local sample passes. Refresh your history before sharing. If you use
+multiple handles, keep separate Verd data directories: switching handles
+alone does not separate cached results.
+
+- **Desktop:** open **Stats** and, once there are solves, expand **Export
+  progress**. Choose a format and palette, then **Save as…**.
+- **TUI:** press **3** for Stats, then **e**. Use **f** for format, **t**
+  for theme, **p** for profile and **l** for problem links. Press Enter to
+  write the displayed filename in the current directory, or Esc to cancel.
+- **CLI:** inspect the local totals with `verd api stats`. That JSON can
+  include your handle and problem list. For a public card, use a new filename:
+
+```sh
+verd stats export --format svg --theme current --output verd.svg
+verd stats export --format png --theme dark --output verd.png
+verd stats export --format pdf --theme light --output verd.pdf
+```
+
+Profile and problem details are off by default. Add `--include-profile` or
+`--include-problems` for your Codeforces handle or up to six example problems.
+SVG and PDF can carry clickable links; PNG prints the addresses. Nothing is
+uploaded or overwritten. For a GitHub profile, put the SVG next to your README and add
+`![My Verd progress](./verd.svg)`. Regenerate the file to update the counts.
 
 ## Verification and limits
 
