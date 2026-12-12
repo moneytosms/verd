@@ -1,6 +1,6 @@
-// Shared by every page: the bar, copy buttons, and "where am I" in the bar and the table of contents.
+// Shared by every page: the bar, entrances, copy buttons, and "where am I" in the bar and the table of contents.
 (function () {
-  var bar = document.getElementById('bar');
+  var calm = matchMedia('(prefers-reduced-motion: reduce)').matches, bar = document.getElementById('bar');
   function each(sel, fn) { [].forEach.call(document.querySelectorAll(sel), fn) }
   function clip(text, btn, done) {
     var old = btn.textContent;
@@ -18,34 +18,29 @@
   }, { passive: true });
   var burger = bar.querySelector('.burger');
   function menu(open) { bar.classList.toggle('open', open); burger.setAttribute('aria-expanded', open); burger.textContent = open ? 'Close' : 'Menu'; document.body.style.overflow = open ? 'hidden' : '' }
-  burger.onclick = function () { menu(!bar.classList.contains('open')); if (bar.classList.contains('open')) bar.querySelector('.links a').focus() };
+  burger.onclick = function () { menu(!bar.classList.contains('open')) };
   each('.bar .links a', function (a, n) { a.style.setProperty('--n', n); a.addEventListener('click', function () { menu(false) }) });
-  addEventListener('keydown', function (e) { if (e.key === 'Escape' && bar.classList.contains('open')) { menu(false); burger.focus() } });
+  addEventListener('keydown', function (e) { if (e.key === 'Escape') menu(false) });
 
-  addEventListener('resize', function () { if (innerWidth > 820 && bar.classList.contains('open')) menu(false) });
   // copy: any [data-copy] button, and every code block in the docs
   each('[data-copy]', function (b) {
     b.onclick = function () { var box = b.parentNode; clip(b.dataset.copy, b, function () { box.classList.add('ok'); setTimeout(function () { box.classList.remove('ok') }, 1500) }) };
   });
   each('.prose pre', function (p) {
     var b = document.createElement('button'); b.className = 'copy'; b.textContent = 'Copy';
-    b.onclick = function () { clip(p.querySelector('code').textContent, b) }; p.appendChild(b);
+    b.onclick = function () { clip(p.querySelector('code').innerText, b) }; p.appendChild(b);
   });
 
-  var filter = document.getElementById('filter');
-  if (filter) {
-    filter.parentElement.hidden = false;
-    filter.oninput = function () {
-      var query = filter.value.trim().toLowerCase(), count = 0;
-      each('.docgrid a', function (link) {
-        link.hidden = !link.textContent.toLowerCase().includes(query);
-        if (!link.hidden) count++;
-      });
-      filter.parentElement.querySelector('output').textContent = count ? count + (count === 1 ? ' chapter' : ' chapters') : 'No matches. Try a shorter search.';
-    };
-    filter.oninput();
-  }
   if (!('IntersectionObserver' in window)) return;
+
+  // entrances
+  if (!calm) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }) }, { rootMargin: '0px 0px -6% 0px' });
+    each('.rv,.prose h2,.prose pre,.prose table,.docgrid a,.pager a,.lineup tbody tr,.mark span,.foot div', function (el, i) {
+      if (!el.classList.contains('rv')) { el.classList.add('rv'); el.style.setProperty('--i', i % 5) }
+      io.observe(el);
+    });
+  }
 
   // where am I: links that point at something on this page follow the scroll
   var spy = {};

@@ -1,5 +1,9 @@
 <p align="center">
-  <a href="https://moneytosms.github.io/verd/"><img src="./assets/readme/hero.svg" width="100%" alt="Verd: competitive programming on your machine. Desktop, terminal, Neovim and a browser companion."></a>
+  <a href="https://moneytosms.github.io/verd/"><img src="./assets/logo-anim.svg" width="112" height="112" alt="Verd: the judge’s gavel strikes and turns into an Accepted check mark."></a>
+</p>
+
+<p align="center">
+  <a href="https://moneytosms.github.io/verd/"><img src="./assets/readme/hero.svg" width="100%" alt="Verd: Codeforces in your terminal. A problem, local tests and a stress-test counterexample."></a>
 </p>
 
 <p align="center">
@@ -13,23 +17,26 @@
 
 **[Watch the launch film](https://moneytosms.github.io/verd/#film)** · **[Read the guide](https://moneytosms.github.io/verd/guide/index.html)** · **[Verd 1.0 setup](./docs/next-release.md)**
 
-Verd is an open-source workspace for [Codeforces](https://codeforces.com) and the optional [CSES Problem Set](https://cses.fi/problemset/). Keep the statement next to your code, run samples locally and save the case that breaks your solution.
-
-[![Verd Desktop showing a sample statement with a formula, diagram and local test results beside the C++ editor](./site/assets/tests.png)](./docs/guide/desktop.md)
-
-*Desktop with sample data. Local results are not official judge verdicts.*
+Verd is a keyboard-driven terminal workspace for [Codeforces](https://codeforces.com) and the optional [CSES Problem Set](https://cses.fi/problemset/). Keep the statement next to your code, run samples locally and save the case that breaks your solution.
 
 | Start here | First step |
 | --- | --- |
-| [Desktop](./desktop/README.md#build-on-your-own-machine) | Use the unsigned desktop bundle or build locally. Open Setup, start the offline lesson and press **F4** for split view. |
 | [Terminal](#install) | Install the CLI. Try `verd learn --lang python` with Python 3. [Neovim and LazyVim](./docs/neovim.md#optional-verdnvim-plugin) can use the same binary. |
+| [Desktop](./desktop/README.md#build-on-your-own-machine) | Use the unsigned desktop bundle or build locally. Open Setup, start the offline lesson and press **F4** for split view. |
 | [Chrome or Firefox](./docs/guide/companion.md) | Load the companion separately. Enable Focus on Codeforces or pair a running client to use **Solve in Verd**. |
 
 ![Pick, read, edit, test, stress and review](./assets/readme/loop.svg)
 
+## Terminal views
+
+<p align="center">
+  <img src="./assets/readme/screens.svg" width="100%" alt="The Problems list with filter chips and colored ratings and tags; the filter modal with a tag picker; the split Problem view with tests and the selected test input, expected and output; and the Settings tab with a theme gallery.">
+</p>
+
+These are real frames rendered by verd's own model (Tokyo Night theme), not mock-ups. Eight themes ship (`terminal`, `tokyo-night`, `dracula`, `catppuccin`, `gruvbox`, `nord`, `one-dark`, `solarized`), switchable live in the Settings tab (`5`), which also edits `config.toml` for you. The mouse works: click tabs, rows, panes and settings, scroll with the wheel, click outside a modal to close it. The Problem view splits when the terminal is at least 100 columns wide; `tab` moves between its panes, and small things (help, diffs, the test manager, a Submission) open in modals you close with `q`.
+
 ## Why
 
-- **Editor-first desktop.** Keep the statement beside your code or use **F6** to focus. Adjust pane sizes, fonts and themes. Vim bindings, clangd and Pyright are optional. [Desktop guide](./docs/guide/desktop.md)
 - **Readable problems.** Desktop renders supported math locally. Zoom into diagrams there or press `D` in the terminal to inspect them. Direct Kitty and Ghostty sessions can use native pixels.
 - **Deliberate practice.** Queue a problem for review, replay a failed test or export a local [stats card](./docs/next-release.md#share-a-stats-card) as SVG, PNG or PDF.
 - **Command palette.** Press `ctrl+k`, type a few letters, and run any action or setting. Yes/no settings flip in place. Start here when you wonder what verd can do.
@@ -44,13 +51,13 @@ Verd is an open-source workspace for [Codeforces](https://codeforces.com) and th
 - **Offline practice.** Start with a bundled lesson or work from cached statements. Syncing history and submitting need a connection.
 - **Review before submitting.** The default handoff copies the solution and opens the judge form. You check the language and submit. Direct submit is opt-in and [experimental](./docs/submit.md#direct-mode).
 
-## Terminal views
+## Desktop preview
 
-<p align="center">
-  <img src="./assets/readme/screens.svg" width="100%" alt="The Problems list with filter chips and colored ratings and tags; the filter modal with a tag picker; the split Problem view with tests and the selected test input, expected and output; and the Settings tab with a theme gallery.">
-</p>
+**Editor-first desktop.** Keep the statement beside your code or use **F6** to focus. Adjust pane sizes, fonts and themes. Vim bindings, clangd and Pyright are optional. [Desktop guide](./docs/guide/desktop.md)
 
-These are real frames rendered by verd's own model (Tokyo Night theme), not mock-ups. Eight themes ship (`terminal`, `tokyo-night`, `dracula`, `catppuccin`, `gruvbox`, `nord`, `one-dark`, `solarized`), switchable live in the Settings tab (`5`), which also edits `config.toml` for you. The mouse works: click tabs, rows, panes and settings, scroll with the wheel, click outside a modal to close it. The Problem view splits when the terminal is at least 100 columns wide; `tab` moves between its panes, and small things (help, diffs, the test manager, a Submission) open in modals you close with `q`.
+[![Verd Desktop showing a sample statement with a formula, diagram and local test results beside the C++ editor](./site/assets/tests.png)](./docs/guide/desktop.md)
+
+*Desktop with sample data. Local results are not official judge verdicts.*
 
 ## Install
 

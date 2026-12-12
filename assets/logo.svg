@@ -1,17 +1,44 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Verd app icon">
-  <title>Verd app icon</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="verd: a judge's gavel gives the verdict and turns into an AC check mark">
   <defs>
-    <linearGradient id="tileStrike" x2="0" y2="1">
-      <stop stop-color="#303c3e"/><stop offset="1" stop-color="#101416"/>
-    </linearGradient>
-    <linearGradient id="rimStrike" x2="0" y2="1">
-      <stop stop-color="#526164"/><stop offset="1" stop-color="#090e11"/>
-    </linearGradient>
+    <linearGradient id="bg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#1f2335"/><stop offset="1" stop-color="#14141b"/></linearGradient>
+    <linearGradient id="barrel" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#b9742e"/><stop offset=".28" stop-color="#e8b36c"/><stop offset=".6" stop-color="#d69a4f"/><stop offset="1" stop-color="#8c5420"/></linearGradient>
+    <linearGradient id="cap" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#4a3a2a"/><stop offset=".3" stop-color="#7a5a3a"/><stop offset="1" stop-color="#3a2c20"/></linearGradient>
+    <linearGradient id="grip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8b36c"/><stop offset=".5" stop-color="#d09248"/><stop offset="1" stop-color="#8d5a22"/></linearGradient>
+    <linearGradient id="ok" x1="20" y1="100" x2="108" y2="24" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9ece6a"/><stop offset=".6" stop-color="#73daca"/><stop offset="1" stop-color="#7aa2f7"/></linearGradient>
+    <filter id="blur" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="3"/></filter>
   </defs>
-  <path fill="url(#tileStrike)" stroke="url(#rimStrike)" stroke-width="1.5" d="M64 2 C92 2 106 2 116 12 C126 22 126 36 126 64 C126 92 126 106 116 116 C106 126 92 126 64 126 C36 126 22 126 12 116 C2 106 2 92 2 64 C2 36 2 22 12 12 C22 2 36 2 64 2Z"/>
-  <g transform="translate(17 17) scale(0.734375)" fill="#83e5b9">
-    <g transform="scale(4)"><path d="M7 10 15 2 17.5 4.5 9.5 12.5Z M18.5 21.5 26.5 13.5 29 16 21 24Z"/>
-    <path d="M11.75 12.75 17.75 6.75 24.25 13.25 18.25 19.25 16.75 17.75 6.25 28.25 2.75 24.75 13.25 14.25Z"/>
-    <path d="M14 26H28V30H14Z"/></g>
+  <style>
+      .gavel{transform-box:view-box;transform-origin:16px 80px;animation:slam 6.4s linear infinite}
+      .block{transform-box:fill-box;transform-origin:center bottom;animation:squash 6.4s linear infinite}
+      .ring{fill:none;stroke:#9ece6a;stroke-width:3;opacity:0;transform-box:view-box;transform-origin:67px 100px;animation:ring 6.4s linear infinite}
+      .sp{opacity:0;stroke-dasharray:14;stroke-dashoffset:14;animation:spark 6.4s linear infinite}
+      #all{animation:shake 6.4s linear infinite}
+      .ma,.mb{fill:none;opacity:0}
+      .ma{stroke-linecap:round;stroke-linejoin:round;animation:morphA 6.4s linear infinite}
+      .mb{stroke-linecap:butt;stroke-linejoin:round;animation:morphB 6.4s linear infinite}
+      .tk{fill:none;stroke:url(#ok);stroke-width:13;stroke-linecap:round;stroke-linejoin:round;opacity:0;animation:tick 6.4s linear infinite}
+      .hl{fill:none;stroke:url(#ok);stroke-width:20;stroke-linecap:round;stroke-linejoin:round;filter:url(#blur);opacity:0;animation:glow 6.4s linear infinite}
+      @keyframes slam{0.00%{opacity:0;transform:rotate(-52deg);animation-timing-function:ease-out}3.91%{opacity:1;transform:rotate(-52deg);animation-timing-function:ease-in-out}13.28%{transform:rotate(-66deg);animation-timing-function:cubic-bezier(.55,0,1,.6)}16.41%{transform:rotate(0);animation-timing-function:ease-out}17.81%{transform:rotate(-7deg);animation-timing-function:ease-in}20.31%{opacity:1;transform:rotate(0)}24.22%{opacity:1;transform:rotate(0)}24.38%{opacity:0;transform:rotate(0)}100.00%{opacity:0;transform:rotate(0)}}@keyframes squash{0.00%{transform:scaleY(1)}16.09%{transform:scaleY(1)}16.88%{transform:scaleY(.84)}19.53%{transform:scaleY(1)}100.00%{transform:scaleY(1)}}@keyframes ring{0.00%{opacity:0;transform:scale(.2)}16.09%{opacity:0;transform:scale(.2)}16.72%{opacity:.9}27.34%{opacity:0;transform:scale(2.8)}100.00%{opacity:0;transform:scale(2.8)}}@keyframes spark{0.00%{opacity:0;stroke-dashoffset:14}16.09%{opacity:0;stroke-dashoffset:14}17.19%{opacity:1;stroke-dashoffset:0}27.34%{opacity:0;stroke-dashoffset:-14}100.00%{opacity:0}}@keyframes shake{0.00%{transform:none}16.09%{transform:none}16.88%{transform:translate(0,2px)}17.66%{transform:translate(-1px,-1px)}18.75%{transform:none}100.00%{transform:none}}@keyframes morphA{0.00%{opacity:0;d:path("M16 80 L52 80");stroke-width:9;stroke:#d09248}24.06%{opacity:0;d:path("M16 80 L52 80");stroke-width:9;stroke:#d09248}24.22%{opacity:1;d:path("M16 80 L52 80");stroke-width:9;stroke:#d09248;animation-timing-function:cubic-bezier(.6,0,.2,1)}37.50%{opacity:1;d:path("M30 64 L52 86");stroke-width:13;stroke:#8fd6a0}41.41%{opacity:0;d:path("M30 64 L52 86");stroke-width:13;stroke:#8fd6a0}100.00%{opacity:0;d:path("M30 64 L52 86");stroke-width:13;stroke:#8fd6a0}}@keyframes morphB{0.00%{opacity:0;d:path("M67 60 L67 100");stroke-width:30;stroke:#d69a4f}24.06%{opacity:0;d:path("M67 60 L67 100");stroke-width:30;stroke:#d69a4f}24.22%{opacity:1;d:path("M67 60 L67 100");stroke-width:30;stroke:#d69a4f;animation-timing-function:cubic-bezier(.6,0,.2,1)}37.50%{opacity:1;d:path("M52 86 L98 32");stroke-width:13;stroke:#8fd6a0}41.41%{opacity:0;d:path("M52 86 L98 32");stroke-width:13;stroke:#8fd6a0}100.00%{opacity:0;d:path("M52 86 L98 32");stroke-width:13;stroke:#8fd6a0}}@keyframes tick{0.00%{opacity:0}32.81%{opacity:0}40.62%{opacity:1}71.87%{opacity:1}79.69%{opacity:0}100.00%{opacity:0}}@keyframes glow{0.00%{opacity:0}32.81%{opacity:0}43.75%{opacity:.55}71.87%{opacity:.55}79.69%{opacity:0}100.00%{opacity:0}}
+      @media (prefers-reduced-motion:reduce){*{animation:none!important}.gavel{opacity:1}.ma,.mb,.tk,.hl,.sp,.ring{opacity:0}}
+  </style>
+  <rect x="3" y="3" width="122" height="122" rx="28" fill="url(#bg)"/>
+  <rect x="3.75" y="3.75" width="120.5" height="120.5" rx="27.25" fill="none" stroke="#2f3550" stroke-width="1.5"/>
+  <g id="all">
+  <circle class="ring" cx="67" cy="100" r="14"/>
+  <g class="block"><rect x="26" y="108" width="76" height="9" rx="4" fill="#1b1e30" stroke="#33395a" stroke-width="1.2"/><path d="M30 100h68a4 4 0 0 1 4 4v4H26v-4a4 4 0 0 1 4-4z" fill="#2b3150" stroke="#414868" stroke-width="1.2"/><rect x="31" y="101.5" width="66" height="1.8" rx=".9" fill="#7a88c8" opacity=".5"/></g>
+  <path class="hl" d="M30 64 L52 86 L98 32"/>
+  <g class="gavel">
+    <rect x="16" y="75.5" width="42" height="9" rx="4.5" fill="url(#grip)"/>
+    <path d="M24 75.5v9M29 75.5v9M34 75.5v9" stroke="#6b4217" stroke-width="1.6" opacity=".5"/>
+    <circle cx="16" cy="80" r="6.5" fill="url(#grip)"/>
+    <rect x="52" y="60" width="30" height="40" rx="9" fill="url(#barrel)"/>
+    <rect x="52" y="60" width="30" height="9" rx="4.5" fill="url(#cap)"/><rect x="52" y="91" width="30" height="9" rx="4.5" fill="url(#cap)"/>
+    <rect x="57" y="64" width="3.4" height="32" rx="1.7" fill="#fff" opacity=".28"/>
+    <path d="M52 69.5h30M52 90.5h30" stroke="#2a1d12" stroke-width="1.4" opacity=".55"/>
+    <rect x="49.5" y="72" width="5" height="16" rx="2" fill="#8d5a22"/>
+  </g>
+  <path class="ma" d="M16 80 L52 80"/><path class="mb" d="M67 60 L67 100"/>
+  <path class="tk" d="M30 64 L52 86 L98 32"/>
+  <path class="sp" d="M67 99 L92 86" stroke="#9ece6a" stroke-width="3" stroke-linecap="round"/><path class="sp" d="M67 99 L98 72" stroke="#e0af68" stroke-width="3" stroke-linecap="round"/><path class="sp" d="M67 99 L38 92" stroke="#73daca" stroke-width="3" stroke-linecap="round"/><path class="sp" d="M67 99 L104 98" stroke="#73daca" stroke-width="3" stroke-linecap="round"/><path class="sp" d="M67 99 L88 76" stroke="#e0af68" stroke-width="3" stroke-linecap="round"/><path class="sp" d="M67 99 L108 90" stroke="#9ece6a" stroke-width="3" stroke-linecap="round"/>
   </g>
 </svg>

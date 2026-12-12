@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="2058" viewBox="0 0 1200 2058" role="img" aria-labelledby="t d">
 <title id="t">verd screens</title>
 <desc id="d">Four frames of the verd TUI: the Problems list with filter chips, the filter modal with a tag picker, the split Problem view with tests and the selected test input, expected and output, and the Settings tab with a theme gallery.</desc>
-<rect width="1200" height="2058" rx="22" fill="#101416"/>
+<rect width="1200" height="2058" rx="22" fill="#1a1b26"/>
 <g transform="translate(40 40)">
 <rect width="1120" height="292" rx="12" fill="#16161e" stroke="#292e42"/>
-<path d="M0 12a12 12 0 0 1 12-12h1096a12 12 0 0 1 12 12v22H0z" fill="#192e29"/>
+<path d="M0 12a12 12 0 0 1 12-12h1096a12 12 0 0 1 12 12v22H0z" fill="#1f2335"/>
 <circle cx="22" cy="17" r="5" fill="#f7768e"/><circle cx="40" cy="17" r="5" fill="#e0af68"/><circle cx="58" cy="17" r="5" fill="#9ece6a"/>
-<text x="560.0" y="21" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#c3ddd2">Problems: filter chips, sort, colored ratings and tags (click a row, wheel to scroll)</text>
+<text x="560.0" y="21" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#565f89">Problems: filter chips, sort, colored ratings and tags (click a row, wheel to scroll)</text>
 <rect x="18.0" y="45" width="46.8" height="18" fill="#7aa2f7"/>
 <rect x="64.8" y="45" width="7.8" height="18" fill="#1f2335"/>
 <rect x="72.6" y="45" width="93.6" height="18" fill="#7aa2f7"/>
@@ -176,9 +176,9 @@
 </g>
 <g transform="translate(40 356)">
 <rect width="1120" height="454" rx="12" fill="#16161e" stroke="#292e42"/>
-<path d="M0 12a12 12 0 0 1 12-12h1096a12 12 0 0 1 12 12v22H0z" fill="#192e29"/>
+<path d="M0 12a12 12 0 0 1 12-12h1096a12 12 0 0 1 12 12v22H0z" fill="#1f2335"/>
 <circle cx="22" cy="17" r="5" fill="#f7768e"/><circle cx="40" cy="17" r="5" fill="#e0af68"/><circle cx="58" cy="17" r="5" fill="#9ece6a"/>
-<text x="560.0" y="21" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#c3ddd2">f opens the filters: rating, status, sort, and a tag picker with + and − (q or esc closes)</text>
+<text x="560.0" y="21" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#565f89">f opens the filters: rating, status, sort, and a tag picker with + and − (q or esc closes)</text>
 <text x="18.0" y="58" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#565f89" xml:space="preserve"> verd   1 Problems   2 Contests   3 Stats   4 Picker   5 Settings                                                      s-m-s 1634 </text>
 <text x="18.0" y="76" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#565f89" xml:space="preserve">─────────────────</text>
 <text x="150.6" y="76" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="13" fill="#7aa2f7" font-weight="700" xml:space="preserve">╭─ Filters ────────────────────────────────────────────────────────────────────────────────────</text>
@@ -294,9 +294,9 @@
 </g>
 <g transform="translate(40 834)">
 <rect width="1120" height="580" rx="12" fill="#16161e" stroke="#292e42"/>
-<path d="M0 12a12 12 0 0 1 12-12h1096a12 12 0 0 1 12 12v22H0z" fill="#192e29"/>
+<path d="M0 12a12 12 0 0 1 12-12h1096a12 12 0 0 1 12 12v22H0z" fill="#1f2335"/>
 <circle cx="22" cy="17" r="5" fill="#f7768e"/><circle cx="40" cy="17" r="5" fill="#e0af68"/><circle cx="58" cy="17" r="5" fill="#9ece6a"/>
-<text x="560.0" y="21" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#c3ddd2">Problem view: statement left; tests with input, expected and output right (tab moves between panes)</text>
+<text x="560.0" y="21" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#565f89">Problem view: statement left; tests with input, expected and output right (tab moves between panes)</text>
 <rect x="18.0" y="45" width="46.8" height="18" fill="#7aa2f7"/>
 <rect x="64.8" y="45" width="7.8" height="18" fill="#1f2335"/>
 <rect x="72.6" y="45" width="93.6" height="18" fill="#7aa2f7"/>
@@ -572,9 +572,9 @@
 </g>
 <g transform="translate(40 1438)">
 <rect width="1120" height="580" rx="12" fill="#16161e" stroke="#292e42"/>
-<path d="M0 12a12 12 0 0 1 12-12h1096a12 12 0 0 1 12 12v22H0z" fill="#192e29"/>
+<path d="M0 12a12 12 0 0 1 12-12h1096a12 12 0 0 1 12 12v22H0z" fill="#1f2335"/>
 <circle cx="22" cy="17" r="5" fill="#f7768e"/><circle cx="40" cy="17" r="5" fill="#e0af68"/><circle cx="58" cy="17" r="5" fill="#9ece6a"/>
-<text x="560.0" y="21" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#c3ddd2">Settings (5): change the theme live, plus language, editor and submit mode</text>
+<text x="560.0" y="21" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" fill="#565f89">Settings (5): change the theme live, plus language, editor and submit mode</text>
 <rect x="18.0" y="45" width="46.8" height="18" fill="#7aa2f7"/>
 <rect x="64.8" y="45" width="7.8" height="18" fill="#1f2335"/>
 <rect x="72.6" y="45" width="7.8" height="18" fill="#1f2335"/>
