@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 )
 
 // GCC and Clang can emit a dependency file while building. Don't overwrite
@@ -125,6 +126,10 @@ func headerKey(base, dir, depfile string) (string, bool) {
 	return base + "-" + hex.EncodeToString(h.Sum(nil)), true
 }
 
+// A live suite hashes two files per test, plus headers. Keep streaming large
+// files without allocating a fresh 32 KiB copy buffer for every tiny sample.
+var digestBuffers = sync.Pool{New: func() any { return new([32 << 10]byte) }}
+
 func fileDigest(path string) ([]byte, bool) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -132,7 +137,10 @@ func fileDigest(path string) ([]byte, bool) {
 	}
 	defer f.Close()
 	h := sha256.New()
-	if _, err = io.Copy(h, f); err != nil {
+	buf := digestBuffers.Get().(*[32 << 10]byte)
+	defer digestBuffers.Put(buf)
+	// Hide os.File.WriteTo, which would bypass the supplied buffer.
+	if _, err = io.CopyBuffer(h, struct{ io.Reader }{f}, buf[:]); err != nil {
 		return nil, false
 	}
 	return h.Sum(nil), true

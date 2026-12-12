@@ -98,6 +98,11 @@ func run(args []string, out io.Writer) error {
 		fmt.Fprintf(out, "verd %s (%s)\n", version, commit)
 		return nil
 	}
+	// Machine arguments are literal. In particular, a query of "--help" or
+	// "--here" must not change output format or redirect the workspace.
+	if len(args) > 0 && args[0] == "api" && !(len(args) == 2 && (args[1] == "--help" || args[1] == "-h")) {
+		return runAPI(out, filepath.Join(config.Dir(), "config.toml"), args[1:])
+	}
 	if topic, ok := wantsHelp(args); ok {
 		return showHelp(out, topic)
 	}
@@ -130,6 +135,9 @@ func commands(out io.Writer, path string) map[string]func(args []string) error {
 		"uninstall":   func(args []string) error { return runUninstall(out, path, args) },
 		"setup":       func(args []string) error { return setupCmd(out, os.Stdin, path, credStore()) },
 		"test":        func(args []string) error { return runTest(out, path, args) },
+		"learn":       func(args []string) error { return runPractice(out, path, args) },
+		"redo":        func(args []string) error { return runPractice(out, path, args) },
+		"replay":      func(args []string) error { return runPractice(out, path, args) },
 		"submit":      func(args []string) error { return runSubmit(out, path, args) },
 		"stress":      func(args []string) error { return runStress(out, path, args) },
 		"login":       func(args []string) error { return loginCmd(out, os.Stdin, credStore()) },
@@ -710,7 +718,7 @@ func runDeps(d *tui.Deps, cfg config.Config, ctrl *editor.Controller) {
 			return nil, fmt.Errorf("%w (press {problem.edit} to create one)", err)
 		}
 		spec.Only, spec.Live = o.Only, true
-		return runner.Run(ctx, spec), nil
+		return runRecorded(ctx, cfg, spec), nil
 	}
 	d.Stress = func(ctx context.Context, p cf.Problem, det *scrape.Detail, o tui.RunOpts) (<-chan stress.Event, error) {
 		ref, err := solutionRef(cfg, p, o.Lang)
@@ -731,7 +739,7 @@ func runDeps(d *tui.Deps, cfg config.Config, ctrl *editor.Controller) {
 			}
 			return nil, errors.New("created gen and brute: fill them in, then press {problem.stress} again")
 		}
-		return stress.Run(ctx, spec), nil
+		return recordedStress(ctx, cfg, spec), nil
 	}
 }
 
@@ -901,11 +909,11 @@ func loadData(s *store.Store, handle string) (tui.Data, error) {
 	if d.SessionStats, err = s.SessionStats(); err != nil {
 		return d, err
 	}
-	var cfOnly []cf.Problem // stats are about Codeforces: other sources have no ratings or Submissions
-	for _, p := range d.Problems {
-		if p.Source() == cf.SourceCF {
-			cfOnly = append(cfOnly, p)
-		}
+	// Problems is ordered with Codeforces first. Stats need only that prefix;
+	// don't copy thousands of Problems just to drop a trailing CSES catalog.
+	cfOnly := d.Problems
+	if i := slices.IndexFunc(cfOnly, func(p cf.Problem) bool { return p.Source() != cf.SourceCF }); i >= 0 {
+		cfOnly = cfOnly[:i]
 	}
 	d.Stats = stats.Compute(stats.Input{Problems: cfOnly, Submissions: subs, Rating: rs, Now: time.Now()})
 	return d, nil

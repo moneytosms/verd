@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"github.com/moneytosms/verd/internal/config"
@@ -42,5 +43,31 @@ func BenchmarkCachedTestRun(b *testing.B) {
 	run(false)
 	for b.Loop() {
 		run(true)
+	}
+}
+
+func BenchmarkSuiteIdentity(b *testing.B) {
+	d := b.TempDir()
+	r := run{spec: Spec{Solution: filepath.Join(d, "main.py")}}
+	if err := os.WriteFile(r.spec.Solution, []byte("print(42)"), 0600); err != nil {
+		b.Fatal(err)
+	}
+	for i := 0; i < 12; i++ {
+		t := workspace.Test{Name: strconv.Itoa(i), In: filepath.Join(d, strconv.Itoa(i)+".in"), Ans: filepath.Join(d, strconv.Itoa(i)+".ans")}
+		for _, f := range []string{t.In, t.Ans} {
+			if err := os.WriteFile(f, []byte("42\n"), 0600); err != nil {
+				b.Fatal(err)
+			}
+		}
+		r.spec.Tests = append(r.spec.Tests, t)
+	}
+	key := r.suiteKey()
+	if key == "" {
+		b.Fatal("no key")
+	}
+	for b.Loop() {
+		if r.suiteKey() != key {
+			b.Fatal("unstable cache identity")
+		}
 	}
 }
