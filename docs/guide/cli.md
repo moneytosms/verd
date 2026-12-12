@@ -20,6 +20,18 @@ verd snippet add --help    # a subcommand
 
 This makes the commands usable in scripts, git hooks and editor jobs.
 
+## Practice and progress
+
+| Command | When to use it |
+| --- | --- |
+| `verd learn --lang python` | Create the offline starter and examples. |
+| `verd redo add FILE "Try a smaller input"` | Put a saved problem back in the review queue. |
+| `verd replay show FILE` | Inspect the last saved failure. |
+| `verd replay run FILE` | Test the current solution against it. |
+| `verd stats export --format svg --output verd.svg` | Save a public card without your handle or problem list. |
+
+Replace `FILE` with the solution path. [Practice exports](../practice.md) may contain private notes and paths. For sharing, use [stats cards](../next-release.md#share-a-stats-card).
+
 ## Everyday
 
 | Command | Does | Example |

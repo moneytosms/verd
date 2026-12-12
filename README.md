@@ -1,9 +1,5 @@
 <p align="center">
-  <img src="./assets/logo.svg" width="112" alt="verd logo: a judge's gavel strikes the sound block and turns into an AC check mark">
-</p>
-
-<p align="center">
-  <img src="./assets/readme/hero.svg" width="100%" alt="verd: Codeforces and more, in your terminal. The TUI shows a Problem with local tests all AC, then a stress run that found a counterexample at seed 7.">
+  <a href="https://moneytosms.github.io/verd/"><img src="./assets/readme/hero.svg" width="100%" alt="Verd: competitive programming on your machine. Desktop, terminal, Neovim and a browser companion."></a>
 </p>
 
 <p align="center">
@@ -15,20 +11,27 @@
   <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-bb9af7?labelColor=1a1b26"></a>
 </p>
 
-**verd** is a competitive programming workspace for [Codeforces](https://codeforces.com) and the optional [CSES Problem Set](https://cses.fi/problemset/). Read a problem, edit in your own editor, run samples locally and stress-test your solution before submitting.
+**[Watch the launch film](https://moneytosms.github.io/verd/#film)** · **[Read the guide](https://moneytosms.github.io/verd/guide/index.html)** · **[Verd 1.0 setup](./docs/next-release.md)**
 
-**[Install the published CLI](#install)** or **[try the development build](./docs/next-release.md)**. The preview shares one workspace across the terminal, Wails desktop app and Neovim. Choose where to start:
+Verd is an open-source workspace for [Codeforces](https://codeforces.com) and the optional [CSES Problem Set](https://cses.fi/problemset/). Keep the statement next to your code, run samples locally and save the case that breaks your solution.
 
-- [First solve](./docs/next-release.md#new-to-competitive-programming) · Try the offline lesson on desktop or in a terminal.
-- [From the browser](./docs/next-release.md#starting-from-a-problem-in-the-browser) · Read in Focus mode or send a problem to Verd from Chrome or Firefox.
-- [Terminal or editor](./docs/next-release.md#terminal-or-editor) · Use the TUI, stock Neovim or LazyVim.
+[![Verd Desktop showing a sample statement with a formula, diagram and local test results beside the C++ editor](./site/assets/tests.png)](./docs/guide/desktop.md)
 
-<p align="center">
-  <img src="./assets/readme/loop.svg" width="100%" alt="The verd loop: pick, read, edit, test, stress, submit.">
-</p>
+*Desktop with sample data. Local results are not official judge verdicts.*
+
+| Start here | First step |
+| --- | --- |
+| [Desktop](./desktop/README.md#build-on-your-own-machine) | Use the unsigned desktop bundle or build locally. Open Setup, start the offline lesson and press **F4** for split view. |
+| [Terminal](#install) | Install the CLI. Try `verd learn --lang python` with Python 3. [Neovim and LazyVim](./docs/neovim.md#optional-verdnvim-plugin) can use the same binary. |
+| [Chrome or Firefox](./docs/guide/companion.md) | Load the companion separately. Enable Focus on Codeforces or pair a running client to use **Solve in Verd**. |
+
+![Pick, read, edit, test, stress and review](./assets/readme/loop.svg)
 
 ## Why
 
+- **Editor-first desktop.** Keep the statement beside your code or use **F6** to focus. Adjust pane sizes, fonts and themes. Vim bindings, clangd and Pyright are optional. [Desktop guide](./docs/guide/desktop.md)
+- **Readable problems.** Desktop renders supported math locally. Zoom into diagrams there or press `D` in the terminal to inspect them. Direct Kitty and Ghostty sessions can use native pixels.
+- **Deliberate practice.** Queue a problem for review, replay a failed test or export a local [stats card](./docs/next-release.md#share-a-stats-card) as SVG, PNG or PDF.
 - **Command palette.** Press `ctrl+k`, type a few letters, and run any action or setting. Yes/no settings flip in place. Start here when you wonder what verd can do.
 - **Local Verdicts first.** AC, WA, TLE, RE, MLE and CE are decided on your machine, with time and memory per test, before you spend a real submission.
 - **Neovim stays Neovim.** It opens in a tmux or herdr split next to verd, or inside verd's own window when you are in neither (`split = "suspend"` hands over the terminal instead). `verd test`, `verd submit` and `verd stress` run from inside Neovim and report in verd's pane.
@@ -38,10 +41,10 @@
 - **Your history, used.** Solved marks, per-topic stats, rating chart, and a Problem Picker with a weak-topics preset.
 - **Contest search.** On the Contests tab, `/` finds a contest by name, id or problem name, and chips narrow the list to upcoming, past, running or contests you have solved in.
 - **More than one provider.** Codeforces is on by default; turn on the [CSES Problem Set](./docs/sources.md) in Settings and browse both in one list, with a Source filter and solved marks you set by hand or pull in with `verd sync cses`. Pick your editor too: Neovim by default, or vim, helix, nano, micro, emacs, VS Code.
-- **Offline-tolerant.** Everything renders from a local cache; the network refreshes it in the background.
-- **Safe submit by default.** Browser handoff copies the Solution, opens the submit page and tracks the Verdict. Direct submit is opt-in and [experimental](./docs/submit.md#direct-mode).
+- **Offline practice.** Start with a bundled lesson or work from cached statements. Syncing history and submitting need a connection.
+- **Review before submitting.** The default handoff copies the solution and opens the judge form. You check the language and submit. Direct submit is opt-in and [experimental](./docs/submit.md#direct-mode).
 
-## See it
+## Terminal views
 
 <p align="center">
   <img src="./assets/readme/screens.svg" width="100%" alt="The Problems list with filter chips and colored ratings and tags; the filter modal with a tag picker; the split Problem view with tests and the selected test input, expected and output; and the Settings tab with a theme gallery.">
@@ -51,13 +54,15 @@ These are real frames rendered by verd's own model (Tokyo Night theme), not mock
 
 ## Install
 
-**One line** (Linux and macOS, amd64 and arm64):
+The installer includes the CLI and terminal UI. [Desktop](./desktop/README.md) and the [browser companion](./extension/README.md) are separate unsigned previews.
+
+**Install the CLI** (Linux and macOS, amd64 and arm64):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/moneytosms/verd/main/install.sh | sh
 ```
 
-It installs the latest release to `~/.local/bin` after checking its SHA-256. Set `VERD_VERSION=v0.8.4` to pin a version or `VERD_INSTALL_DIR` to change the target, and make sure the target is on your `PATH`.
+It installs the latest release to `~/.local/bin` after checking its SHA-256. Set `VERD_VERSION=v1.0.0` to pin a version or `VERD_INSTALL_DIR` to change the target, and make sure the target is on your `PATH`.
 
 **Other ways**
 
@@ -90,7 +95,7 @@ verd --here                     # same, but keep Solutions in the current direct
 
 ## Run it from Neovim
 
-For the development build, see [verd.nvim for stock Neovim and LazyVim](./docs/neovim.md#optional-verdnvim-plugin). For the published CLI, no plugin is required.
+See [verd.nvim for stock Neovim and LazyVim](./docs/neovim.md#optional-verdnvim-plugin). The plugin is optional.
 
 verd's TUI is the server. A `verd test`, `verd submit` or `verd stress` started from Neovim talks to the running TUI over a Unix socket and shows up in its pane; with no TUI running it runs headless and prints the result.
 
@@ -121,6 +126,9 @@ More in [docs/neovim.md](./docs/neovim.md).
 | --- | --- |
 | `verd [--here]` | Open the TUI. `--here` keeps Solutions in the current directory (`<dir>/<contest>/<index>/`) instead of the configured Workspace. |
 | `verd init [--force] [--no-setup]` | Write the default config, Templates and snippet library, then offer the guided setup (skipped when not in a terminal). |
+| `verd learn --lang python` | Start the [offline lesson](./docs/practice.md). |
+| `verd redo add FILE`, `verd replay run FILE` | Queue a problem for review or rerun a saved failure. |
+| `verd stats export --format svg --output verd.svg` | Export cached progress without profile details by default. |
 | `verd setup` | Guided setup: handle, Workspace, language, theme, editor split and submit mode, written into `config.toml`. Safe to re-run. |
 | `verd doctor` | Check the config, handle, Workspace, compilers, editor, tmux or herdr and terminal; prints `ok`, `warn` or `fail` for each. Run it first when something does not work. |
 | `verd help [command]`, `verd <command> --help` | Detailed help for every command: usage, options, examples and exit codes. Colored on a terminal, plain text when piped, with `NO_COLOR` or `TERM=dumb` (`FORCE_COLOR=1` forces colors). |
@@ -159,11 +167,11 @@ New here? Follow the **[Guide](./docs/guide/start.md)** (also at [moneytosms.git
 | [Contest sessions](./docs/contests.md) | Virtual, practice and live sessions: timer, scoring, hidden ratings. |
 | [Sources](./docs/sources.md) | CSES next to Codeforces, the Source filter, manual solved marks, and what USACO would need. |
 | [Neovim](./docs/neovim.md) | Plugin setup, split modes and keymaps. |
-| [Stats cards](./docs/next-release.md#share-a-stats-card) | Export a local SVG, PNG or PDF from Desktop, the TUI or CLI (preview). |
-| [Practice](./docs/practice.md) | Offline lesson, redo queue and failure replay (preview). |
+| [Stats cards](./docs/next-release.md#share-a-stats-card) | Export a local SVG, PNG or PDF from Desktop, the TUI or CLI. |
+| [Practice](./docs/practice.md) | Offline lesson, redo queue and failure replay. |
 | [Desktop](./desktop/README.md) | Build and verify the Wails bundle for macOS or Linux (preview). |
 | [Browser companion](./extension/README.md) | Focus, pairing and Solve in Verd (preview). |
-| [CLI API](./docs/cli-api.md) | JSON protocol, safety and benchmarks for local integrations (preview). |
+| [CLI API](./docs/cli-api.md) | JSON protocol, safety and benchmarks for local integrations. |
 | [Submitting](./docs/submit.md) | Browser handoff, direct mode, `verd login`, risks. |
 | [Embedded pane](./docs/embedded-pane.md) | Running Neovim inside verd, known gaps, promotion checklist. |
 | [Design decisions](./docs/adr) | Why submit defaults to the browser, why a multiplexer split, why no daemon. |

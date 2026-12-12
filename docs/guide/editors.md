@@ -1,5 +1,11 @@
 # Neovim and other editors
 
+## Keep your Neovim setup
+
+Install the CLI separately, then use the [stock Neovim or LazyVim instructions](../neovim.md#optional-verdnvim-plugin) with Neovim 0.10 or later. Run `:checkhealth verd` first. To try the plugin without a judge account, run `:VerdLearn python`, save with `:w` and run `:VerdTest`. Inspect the failures in a split, edit, save and repeat. Compiler errors appear in the quickfix list.
+
+Prefer no plugin? Use the terminal UI as described below.
+
 ## How the editor opens
 
 `e` opens the solution in `editor` (default `nvim`), at the right place:

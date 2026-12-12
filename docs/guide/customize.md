@@ -1,6 +1,12 @@
 # Customize
 
-Everything is configurable, live, from the Settings tab (`5`) or from `~/.config/verd/config.toml`. Edits to the file apply within about a second, so you can keep the editor open next to verd.
+Most terminal settings apply live from Settings (`5`) or `~/.config/verd/config.toml`. Use `verd config path` to check your actual location. [Desktop](./desktop.md) shares the workspace and language profiles but stores window preferences beside the shared config. Restart running clients after changing the workspace. Existing files stay put.
+
+To replay onboarding, use **Settings → Restart tour** in the terminal or **Settings → Start tour** on Desktop.
+
+## Language profiles
+
+Run `verd lang list` to see configured languages, then `verd lang show cpp` to inspect a profile. Edit the compile, debug and run commands in the terminal's language settings or consult `verd lang --help` for the CLI syntax. Toolchains are separate: adding a profile does not install its compiler.
 
 ## Three ways to change a setting
 
@@ -47,6 +53,7 @@ verd keys set problem.submit s ctrl+s      # several keys are allowed
 verd keys reset problem.run_tests
 verd keys check                    # conflicts and unknown actions
 verd keys presets                  # default, vim, arrows, emacs
+verd keys export > my-keys.toml     # back up any custom bindings first
 verd keys preset vim
 ```
 

@@ -1,9 +1,6 @@
-# Try the next Verd release
+# Verd 1.0
 
-This is a development build. The [release installer](../README.md#install)
-installs the published CLI, not this preview. Use one checkout for the CLI,
-desktop bundle, Neovim plugin and browser companion. You only need the parts
-you plan to use.
+The [installer](../README.md#install) installs the CLI and terminal UI. Desktop, the browser companion and the Neovim plugin are separate. Use matching versions if you combine them. [Desktop shortcuts and first solve](./guide/desktop.md)
 
 ## Pick a starting point
 
@@ -51,7 +48,7 @@ statement.
 
 ### Terminal or editor
 
-From this checkout's root, use the Go version in [go.mod](../go.mod).
+Install the CLI, or build from source as follows. From the repository root, use the Go version in [go.mod](../go.mod).
 Keep this build on the current shell's PATH without replacing your installed CLI:
 
 ```sh
@@ -65,7 +62,7 @@ verd            # open the terminal UI
 Use **Ctrl+K** for actions and **?** for the current shortcuts.
 For stock Neovim or LazyVim, point the [plugin](./neovim.md#optional-verdnvim-plugin)
 at this local checkout. Start Neovim from the same shell or set its `bin`
-to the absolute path of the preview CLI. Try `:checkhealth verd`,
+to the absolute path of the matching CLI. Try `:checkhealth verd`,
 `:VerdLearn python`, then `:VerdTest` on the saved file.
 
 ## Take the tour

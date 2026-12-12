@@ -14,7 +14,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 
 	"github.com/yuin/goldmark"
@@ -30,7 +29,7 @@ const (
 
 // docOrder is the sidebar order; blurb is the card text on the docs index.
 var docOrder = []struct{ file, blurb string }{
-	{"next-release", "Try the development build in a terminal, desktop window, browser or editor."},
+	{"next-release", "Choose a client, export a stats card and review submission options."},
 	{"customizing", "Set up and restyle verd from the CLI: shortcuts, themes, layout, reading. Written for people and agents."},
 	{"config", "Every config key, languages, Templates and where verd keeps files."},
 	{"keys", "Every shortcut, generated from the keymap, plus search and filter syntax."},
@@ -47,7 +46,8 @@ var docOrder = []struct{ file, blurb string }{
 
 // guideOrder is the Guide chapters in reading order (docs/guide/<file>.md); title is the sidebar label.
 var guideOrder = []struct{ file, title, blurb string }{
-	{"start", "Quick start", "Install, set up and solve your first problem in five minutes."},
+	{"start", "Quick start", "Run your first offline test, then try a Codeforces problem."},
+	{"desktop", "Desktop editor", "Split the reader, navigate by keyboard, configure code intelligence and review a failure."},
 	{"problems", "Finding problems", "Search, filters, the Picker, stats, CSES and working offline."},
 	{"solve", "Read, edit and test", "The Problem view, editors, test runs, verdicts, comparison modes and custom tests."},
 	{"stress", "Stress testing", "Find the input where your solution and a brute force disagree, and make it fast."},
@@ -58,7 +58,7 @@ var guideOrder = []struct{ file, title, blurb string }{
 	{"customize", "Customize", "Config, themes, shortcuts, reading, layout and your own languages."},
 	{"cli", "Command line", "Every command, exit codes and scripting examples."},
 	{"editors", "Neovim and editors", "Splits, the embedded pane, keymaps and snippets in your editor."},
-	{"companion", "Browser companion", "Open a problem from its URL or pair a browser in the development build."},
+	{"companion", "Browser companion", "Open a problem from its URL or pair a browser with a running client."},
 	{"troubleshooting", "Troubleshooting", "The doctor, common errors and where verd keeps its files."},
 }
 
@@ -147,7 +147,7 @@ func build(out string) (err error) {
 		body, title, toc := render(src, "")
 		titles[d.file], bodies[d.file], tocs[d.file] = title, body, toc // full page title; sidebar uses the short one below
 		short := map[string]string{
-			"next-release": "Development preview",
+			"next-release": "Verd 1.0",
 			"customizing":  "Customizing",
 			"practice":     "Practice",
 			"neovim":       "Neovim and editors",
@@ -173,7 +173,7 @@ func build(out string) (err error) {
 		must(write(filepath.Join(out, "docs", d.file+".html"), docTmpl, pg))
 	}
 	idx := page{Title: "Documentation", Desc: "Guides and references for verd.", Root: "../", Side: nil,
-		Heading: "References", Lead: "Every option, key and file, written to be read by people and to be followed by agents. New here? Start with the Guide."}
+		Heading: "References", Lead: "Look up a command, configuration key or integration."}
 	decorate(&idx, "../", "docs")
 	idx.TOC = items
 	must(write(filepath.Join(out, "docs", "index.html"), docIndexTmpl, idx))
@@ -206,7 +206,7 @@ func build(out string) (err error) {
 		must(write(filepath.Join(out, "guide", g.file+".html"), docTmpl, pg))
 	}
 	gidx := page{Title: "Guide", Desc: "A step-by-step guide to everything verd does, with small examples.", Root: "../",
-		Heading: "Learn verd, step by step", Lead: "Short chapters with examples you can copy. Read them in order, or jump to the one you need. For every option and key, see the References."}
+		Heading: "Verd field guide", Lead: "Start with the offline lesson or jump straight to your setup."}
 	decorate(&gidx, "../", "guide")
 	gidx.TOC = gitems
 	must(write(filepath.Join(out, "guide", "index.html"), docIndexTmpl, gidx))
@@ -231,6 +231,7 @@ func renderIn(src []byte, section string) (body, title string, toc []navItem) {
 	for _, m := range h2Re.FindAllStringSubmatch(b, -1) {
 		toc = append(toc, navItem{Title: html.UnescapeString(tagRe.ReplaceAllString(m[2], "")), Href: "#" + m[1]})
 	}
+	b = strings.ReplaceAll(b, `src="../../site/assets/`, `src="../assets/`)
 	b = highlightCode(b)
 	b = h2Re.ReplaceAllString(b, `<h2 id="$1">$2<a class="anchor" href="#$1">#</a></h2>`)
 	b = hrefRe.ReplaceAllStringFunc(b, func(a string) string {
@@ -281,16 +282,14 @@ func decorate(p *page, root, on string) {
 	p.HeadX, p.Tail = template.HTML(headX(root)), template.HTML(tailHTML(root))
 }
 
-// headX is the shared <head> tail: icons, social card, fonts and the stylesheet. The "js" class lets
-// the stylesheet hide things for an entrance only when the script that reveals them is running.
+// headX provides the shared icons, social preview and local stylesheet.
 func headX(root string) string {
 	return `<link rel="icon" type="image/svg+xml" href="` + root + `assets/favicon.svg"><link rel="apple-touch-icon" href="` + root + `assets/favicon.svg">` +
-		`<meta property="og:title" content="verd: competitive programming in your terminal"><meta property="og:image" content="` + siteURL + `assets/launch.jpg"><meta name="twitter:card" content="summary_large_image">` +
-		`<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@400;500;600&display=swap">` +
-		`<link rel="stylesheet" href="` + root + `assets/site.css"><script>document.documentElement.className="js"</script>`
+		`<meta property="og:title" content="Verd: competitive programming on your machine"><meta property="og:image" content="` + siteURL + `assets/launch.jpg"><meta name="twitter:card" content="summary_large_image">` +
+		`<link rel="stylesheet" href="` + root + `assets/site.css">`
 }
 
-// tailHTML loads the script every page shares: the bar, entrances, copy buttons and scroll position.
+// tailHTML loads the script every page shares: the bar, search, copy buttons and scroll position.
 func tailHTML(root string) string {
 	return `<script src="` + root + `assets/site.js" defer></script>`
 }
@@ -300,25 +299,25 @@ func nav(root, on string) string {
 	l := func(key, href, label string) string {
 		c := ""
 		if key == on {
-			c = ` class="on"`
+			c = ` class="on" aria-current="page"`
 		}
 		return `<a` + c + ` href="` + root + href + `">` + label + `</a>`
 	}
-	return `<header class="bar" id="bar"><a class="logo" href="` + root + `index.html"><img src="` + root + `assets/favicon.svg" alt="" width="28" height="28">verd</a>` +
-		`<nav class="links" id="menu" aria-label="Site">` + l("how", "index.html#how", "How it works") + l("features", "index.html#features", "Features") +
-		l("preview", "index.html#next-build", "Preview") + l("guide", "guide/index.html", "Guide") + l("docs", "docs/index.html", "Reference") + l("install", "install.html", "Install") + `</nav>` +
-		`<div class="acts"><a class="gh" href="` + repo + `">GitHub</a><a class="key blue" href="` + root + `index.html#install">Get verd</a>` +
+	return `<a class="skip" href="#main">Skip to content</a><header class="bar" id="bar"><a class="logo" href="` + root + `index.html"><img src="` + root + `assets/favicon.svg" alt="" width="28" height="28">verd</a>` +
+		`<nav class="links" id="menu" aria-label="Site">` + l("how", "index.html#how", "Workspace") + l("features", "index.html#features", "Practice") +
+		l("film", "index.html#film", "Film") + l("guide", "guide/index.html", "Guide") + l("docs", "docs/index.html", "Reference") + l("install", "install.html", "Install") + `</nav>` +
+		`<div class="acts"><a class="gh" href="` + repo + `">GitHub</a><a class="key blue" href="` + root + `index.html#install">Get Verd</a>` +
 		`<button class="key burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button></div><span class="prog"></span></header>`
 }
 
-// footer closes every page with the name built from four keys.
+// footer closes every page with the Strike logo.
 func footer(root string) string {
-	return `<footer><div class="mark" aria-hidden="true"><span>v</span><span>e</span><span>r</span><span>d</span></div><div class="foot">` +
+	return `<footer><a class="return" href="` + root + `index.html"><img width="36" height="36" src="` + root + `assets/logo.svg" alt="">verd</a><div class="foot">` +
 		`<div><a href="` + root + `guide/index.html">Guide</a><a href="` + root + `docs/index.html">Docs</a><a href="` + root + `usage.html">Usage</a></div>` +
 		`<div><a href="` + root + `install.html">Install</a><a href="` + repo + `/releases">Releases</a><a href="` + root + `docs/keys.html">Keys</a></div>` +
 		`<div><a href="` + repo + `">GitHub</a><a href="` + repo + `/issues">Issues</a><a href="` + root + `guide/troubleshooting.html">Troubleshooting</a></div>` +
-		`<div class="wide"><span>verd is a keyboard-driven terminal app for Codeforces and CSES.</span><span class="soft">MIT licensed. Not affiliated with Codeforces or CSES.</span></div></div>` +
-		`<div class="last"><span>Made for people who would rather not alt+tab.</span><a class="key blue" href="` + root + `index.html#install">Install verd</a></div></footer>`
+		`<div class="wide"><span>Verd · Competitive programming for Linux and macOS.</span><span class="soft">MIT licensed. Not affiliated with Codeforces or CSES.</span></div></div>` +
+		`<div class="last"><span>Codeforces + CSES</span><a class="key blue" href="` + root + `index.html#install">Install Verd</a></div></footer>`
 }
 
 func write(path string, t *template.Template, p page) error {
@@ -348,21 +347,19 @@ func copyDir(src, dst string) error {
 
 const head = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}} · verd</title><meta name="description" content="{{.Desc}}"><meta name="theme-color" content="#0f1012">
-{{.HeadX}}</head><body class="docs">{{.Nav}}`
+{{.HeadX}}</head><body class="docs">{{.Nav}}<main id="main">`
 
-const tail = `{{.Footer}}{{.Tail}}</body></html>`
+const tail = `</main>{{.Footer}}{{.Tail}}</body></html>`
 
 const tocBlock = `{{if .TOC}}<aside class="toc"><h4>On this page</h4>{{range .TOC}}<a href="{{.Href}}">{{.Title}}</a>{{end}}</aside>{{end}}`
 
 var proseTmpl = template.Must(template.New("prose").Parse(head + `<div class="layout nosidebar"><article class="prose">{{.BodyHTML}}</article>` + tocBlock + `</div>` + tail))
 
-var docTmpl = template.Must(template.New("doc").Funcs(nil).Parse(head + `<div class="layout"><nav class="side" aria-label="Documentation"><h4>{{.SideTitle}}</h4>{{range .Side}}<a{{if .On}} class="on"{{end}} href="{{.Href}}">{{.Title}}</a>{{end}}</nav>
+var docTmpl = template.Must(template.New("doc").Funcs(nil).Parse(head + `<div class="layout"><nav class="side" aria-label="Documentation"><h4>{{.SideTitle}}</h4>{{range .Side}}<a{{if .On}} class="on" aria-current="page"{{end}} href="{{.Href}}">{{.Title}}</a>{{end}}</nav>
 <article class="prose">{{.BodyHTML}}<div class="pager">{{if .Prev}}<a href="{{.Prev.Href}}"><small>Previous</small>{{.Prev.Title}}</a>{{else}}<span></span>{{end}}{{if .Next}}<a class="next" href="{{.Next.Href}}"><small>Next</small>{{.Next.Title}}</a>{{end}}</div></article>` + tocBlock + `</div>` + tail))
 
 var docIndexTmpl = template.Must(template.New("idx").Parse(head + `<div class="pagehead"><h1>{{.Heading}}</h1><p>{{.Lead}}</p></div>
-<div class="docgrid">{{range $c := .TOC}}<a href="{{$c.Href}}"><h3>{{$c.Title}}</h3><p>{{$c.Blurb}}</p></a>{{end}}</div>` + tail))
+<div class="chapter-search" hidden><label for="filter">Find a chapter</label><input type="search" id="filter" placeholder="Search titles and topics" autocomplete="off"><output for="filter" aria-live="polite"></output></div><div class="docgrid">{{range $c := .TOC}}<a href="{{$c.Href}}"><h3>{{$c.Title}}</h3><p>{{$c.Blurb}}</p></a>{{end}}</div>` + tail))
 
 // BodyHTML is Body as trusted HTML.
 func (p page) BodyHTML() template.HTML { return template.HTML(p.Body) }
-
-var _ = sort.Strings

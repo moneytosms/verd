@@ -1,14 +1,24 @@
 # Install
 
-verd is one static binary for **Linux and macOS** (amd64 and arm64). On Windows, run it inside WSL; native Windows is not supported.
+The **Verd CLI** includes the terminal UI. It runs on **Linux and macOS** (amd64 and arm64). On Windows, run it inside WSL; native Windows is not supported.
+
+## Desktop
+
+The CLI installer below does **not** install Desktop. Look for an unsigned desktop bundle on the [release page](https://github.com/moneytosms/verd/releases/latest) or [build it on your machine](https://github.com/moneytosms/verd/tree/main/desktop#build-on-your-own-machine). The native build targets are Linux x86-64 and Apple Silicon macOS. Linux needs GTK 3 and WebKitGTK 4.1. Keep the entire bundle together. Open **Setup** and try the [offline lesson](guide/desktop.html#start-offline).
+
+## Browser
+
+The [companion](guide/companion.html) is a developer-loaded preview, not a store install. Get the [source](https://github.com/moneytosms/verd) and load the `extension/` folder as unpacked in Chrome, or select `extension/manifest.json` as a temporary add-on in Firefox. Reload problem tabs. Focus works on Codeforces without a client. **Solve in Verd** needs a running paired app or the Neovim command-copy route.
 
 ## One line
+
+For the terminal UI or [Neovim](docs/neovim.html), install the CLI:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/moneytosms/verd/main/install.sh | sh
 ```
 
-It installs the latest release to `~/.local/bin` after checking its SHA-256. Make sure that directory is on your `PATH`. Set `VERD_VERSION=v0.8.4` to pin a version, or `VERD_INSTALL_DIR` to change the target.
+It installs the latest release to `~/.local/bin` after checking its SHA-256. Make sure that directory is on your `PATH`. Set `VERD_VERSION=v1.0.0` to pin a version, or `VERD_INSTALL_DIR` to change the target.
 
 ## Other ways
 
@@ -22,7 +32,7 @@ Or download a tarball from the [Releases](https://github.com/moneytosms/verd/rel
 
 | Tool | For | Notes |
 | --- | --- | --- |
-| `nvim` | Editing | Any editor works; Neovim is the one verd integrates deeply. Version 0.9 or newer. |
+| `nvim` | Editing | Any editor works; Neovim is the one verd integrates deeply. Use 0.10 or newer for the optional verd.nvim plugin. |
 | `g++`, `gcc`, `python3` | Building and running your Solutions | Only the languages you use. Add others under `[lang.*]`. |
 | `tmux` or `herdr` | The editor split | Optional. Without them verd can embed Neovim in its own window. |
 

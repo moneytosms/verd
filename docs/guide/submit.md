@@ -1,6 +1,6 @@
 # Submitting
 
-`s` in the Problem view, or `verd submit main.cpp`, sends your solution to Codeforces and follows the result.
+`s` in the Problem view, or `verd submit main.cpp`, opens a handoff by default. You still need to submit on the judge’s site.
 
 ## Browser mode (default)
 
@@ -17,6 +17,10 @@ echo $?                              # 0 only if the submission was Accepted
 ```
 
 Tracking stops at a final verdict or after five minutes. Submitting needs a connection; offline verd says so instead of guessing.
+
+## Compact judge window
+
+Desktop’s **Review submission** can open the judge in a dedicated window. To use it from the terminal, run the CLI bundled with Desktop and choose **Settings → Judge window → compact**. The standalone CLI falls back to your regular browser. Sign in, check the form and submit yourself. Remembering the judge login is optional and separate from direct mode. [Window requirements and privacy](../submit.md#compact-window-in-the-cli-and-tui)
 
 ## Direct mode (experimental)
 

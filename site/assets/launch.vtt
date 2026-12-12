@@ -1,0 +1,74 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:04.000
+The challenge: find two different positions
+whose values add up to eight.
+
+00:00:04.000 --> 00:00:06.000
+Verd 1.0. Competitive programming in one
+workspace.
+
+00:00:06.000 --> 00:00:10.000
+Read in Focus mode. Send a problem to a paired,
+running Verd client from Chrome or Firefox.
+
+00:00:10.000 --> 00:00:14.000
+Read the math. Open diagrams at full size.
+
+00:00:14.000 --> 00:00:18.000
+Write C++ beside the statement. Optional code
+intelligence with clangd or Pyright.
+
+00:00:18.000 --> 00:00:22.000
+The sample passes, but a custom test fails.
+Verd shows the expected and actual positions.
+
+00:00:22.000 --> 00:00:26.000
+The code used position two twice. Seven plus
+three makes ten, at positions three and four.
+
+00:00:26.000 --> 00:00:30.000
+Check for a match before storing the current
+value. Then rerun both tests.
+
+00:00:30.000 --> 00:00:34.000
+Both local tests pass. Review your solution and
+submit on the official judge yourself.
+
+00:00:34.000 --> 00:00:38.000
+Browse, read and run tests in the terminal.
+
+00:00:38.000 --> 00:00:44.000
+Stress testing finds a mismatch. Save the
+counterexample as a custom test.
+
+00:00:44.000 --> 00:00:48.000
+Filter failures, rerun only the failures, or
+inspect a saved case with the CLI.
+
+00:00:48.000 --> 00:00:52.000
+Pick a problem, test and replay in Neovim or
+LazyVim.
+
+00:00:52.000 --> 00:00:56.000
+Practice a timed contest or choose a weak
+topic.
+
+00:00:56.000 --> 00:01:00.000
+Export a local Codeforces and CSES progress
+card as SVG, PNG or PDF. Example data.
+
+00:01:00.000 --> 00:01:04.000
+Customize themes, reader size and Vim bindings.
+
+00:01:04.000 --> 00:01:08.000
+Start with an offline lesson. Run verd learn
+with a local Python interpreter.
+
+00:01:08.000 --> 00:01:12.000
+Desktop, terminal, editor and browser companion
+work together.
+
+00:01:12.000 --> 00:01:16.000
+Verd 1.0. Get started at
+moneytosms.github.io/verd.

@@ -58,4 +58,4 @@ Next: [Editorials](./editorials.md).
 
 ## If the round just started
 
-In the development build, press `enter` to open the highlighted match directly from search. If the problem list is still empty at kickoff, press `r` to retry or `o` for the official Codeforces page. A delayed start or hidden standings can still prevent a public list from loading. Opening a round does not register you or start a timed session.
+Press `enter` to open the highlighted match directly from search. If the problem list is still empty at kickoff, press `r` to retry or `o` for the official Codeforces page. A delayed start or hidden standings can still prevent a public list from loading. Opening a round does not register you or start a timed session.

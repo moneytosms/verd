@@ -16,7 +16,9 @@
 
 Switching tabs does not close a problem; it waits for you on its own tab.
 
-**Diagrams.** Use `verd config set images auto` for native pixels in kitty or Ghostty, outside a multiplexer. Verd keeps the original resolution up to 2,560 pixels on either side and 3,145,728 pixels total. Resizing the pane refits the picture without uploading another PNG. A small source image still has only its original detail.
+## Inspect a diagram
+
+Use `verd config set images auto` for native pixels in kitty or Ghostty, outside a multiplexer. Verd keeps the original resolution up to 2,560 pixels on either side and 3,145,728 pixels total. Resizing the pane refits the picture without uploading another PNG. A small source image still has only its original detail.
 
 On other terminals and inside tmux, screen or zellij, Verd fits the diagram to the pane with adaptive half- and quadrant-block characters. Each cell approximates four samples with two colours. Widen the pane for finer detail. Use `images blocks` to force text graphics or `images off` for links only. Supported raster formats are PNG, JPEG, GIF (first frame) and WebP.
 
@@ -55,6 +57,8 @@ With `autotest` on (default) saving the file runs the tests. From the shell: `ve
 
 ### Looking at a failure
 
+In Tests, press `!` to isolate failures. Esc restores the list. Use `F` to rerun failures, then `t` for the full suite. In Diff, `[` and `]` switch between failures.
+
 - `d` opens a side-by-side diff of expected and actual output, scrolled to the first mismatch.
 - `f` opens the selected test full-screen: input, expected, stdout and stderr, with panning for long lines.
 - `I`, `E`, `O` copy only the input, the expected output or the output of the selected test.
@@ -80,8 +84,8 @@ T      manage tests: view, edit, copy a sample into an editable test, delete
 
 Samples are read-only; copy one with `c` in the manager to change it.
 
-Next: [Stress testing](./stress.md), or [submit](./submit.md).
-
 ## Working in a narrow split
 
-In the development build, use `Tab` to move between Statement, Tests and Output in compact mode. Use `[` or `]` to jump between failures. If an edit fixes the failing case, a partial pass is not a full pass: press `t` to rerun the entire suite before submitting.
+Use `Tab` to move between Statement, Tests and Output in compact mode.
+
+Next: [Stress testing](./stress.md), or [submit](./submit.md).
