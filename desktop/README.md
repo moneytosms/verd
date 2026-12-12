@@ -24,6 +24,8 @@ Keep the whole Linux directory or macOS bundle together. Both contain `verd`, `v
 
 ## Your first solve
 
+Choose **Take a tour** on the starting screen or **Settings → Start tour** any time. The arrow keys, Back, Next and Skip move through the actual controls without changing your workspace or preferences.
+
 1. Choose **Setup**, check your tools and confirm the workspace. The folder picker edits the same `workspace` option as `verd config set workspace`. Use an absolute, private folder that you trust. Changing it does not move files. Restart an existing terminal session to pick up the new setting.
 2. Try the offline lesson using Python 3, C or C++. Select **Start solving** to open the built-in editor. Press Ctrl/Cmd + S to save, then run local tests. Desktop refuses a stale save if the file changed in another editor. To use your OS handler instead, choose **Settings → Editor → External (OS)**, or copy the path to Neovim. The starter intentionally fails two examples. Rerun after correcting it. Local test verdicts are not online submissions.
 3. Refresh the archive explicitly for online problems. Normal list and filter requests read the local catalog. Paste an official problem URL into search and press Enter to retain a contest or Gym route. Site permissions and network availability still apply.
@@ -34,7 +36,7 @@ The app reads Verd's usual XDG config and data directories. It never executes a 
 
 ## Review before submitting
 
-For a real online problem, review your saved solution first. The compact judge window uses an isolated WebKit process without the desktop bridge. It opens only supported official judge routes. Temporary sessions are the default. Enable remembered sign-in only on a private computer if supported. Closing Verd closes this helper. This window does not use your regular browser's session.
+For a real online problem, review your saved solution first. The compact judge window uses an isolated WebKit process without the desktop bridge. It opens only supported official judge routes. Temporary sessions are the default. Enable remembered sign-in only on a private computer if supported. Closing Verd closes this helper. This window does not use your regular browser's session. See [sign-in, privacy and fallback](judge/README.md).
 
 If sign-in or navigation is blocked, choose the system browser explicitly. No automatic fallback, credential handoff or submission occurs. Check the contest, problem, language and code on the judge before clicking Submit yourself. The offline lesson has no submission page.
 
