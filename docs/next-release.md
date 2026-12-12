@@ -96,6 +96,10 @@ run with your local permissions.
   adjust text size, density, surface and motion. Turn on **Vim navigation**
   for **j/k**, **gg/G** and **Ctrl+D/U** in the list and reader, and Vim
   bindings in the built-in editor. Use the Neovim plugin for your own config.
+- **Code intelligence:** in Desktop Settings, turn on **On demand** or
+  **Automatic**. Choose a system or custom server, or explicitly install the
+  pinned Python server. clangd covers C/C++; Pyright covers Python. Editing and
+  local tests work without either.
 - **Vim keys in the TUI:** `verd keys preset vim` replaces custom bindings.
   Back them up first with `verd keys export > my-keys.toml` and restore with
   `verd keys import my-keys.toml`.

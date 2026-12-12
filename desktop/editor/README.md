@@ -61,12 +61,21 @@ escape shortcut and each manual review action. It never contacts a judge.
 ## Optional code intelligence
 
 In Settings, choose **On demand** or **Automatic**. The default is **Off**.
-Use only trusted language tools and workspaces. The desktop process looks
-for `clangd` for C/C++ and `pyright-langserver` for Python. For system
-installs use the [clangd guide](https://clangd.llvm.org/installation) or
-[Pyright guide](https://github.com/microsoft/pyright/blob/main/docs/installation.md),
-then restart Verd with the executable on PATH. Ordinary editing, testing and
-Vim do not require a language server.
+In **Settings > Language servers**, choose how Verd finds tools:
+
+- **System** detects `clangd` for C/C++ and `pyright-langserver` for Python
+  on PATH. See the [clangd installation guide](https://clangd.llvm.org/installation)
+  and [Pyright installation guide](https://github.com/microsoft/pyright/blob/main/docs/installation.md).
+- **Install Pyright** installs the verified, pinned 1.1.414 package privately
+  when you click Install. It requires Node.js 18+ on PATH. It does not run npm
+  or modify system packages. Verd does not download tools or upgrade them
+  automatically.
+- **Custom** lets you choose a trusted executable in the native picker. Use
+  the plain or stdio launch mode your server requires. Verd checks the chosen
+  executable before starting it.
+
+Ordinary editing, testing and Vim do not require a language server.
+Use only trusted language tools and workspaces.
 
 Open **Code help** in the editor or use:
 
