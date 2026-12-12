@@ -420,6 +420,7 @@ func loadConfig(path string) (config.Config, error) {
 // buildSettings constructs the Settings map for a config, reused by startup and hot reload.
 func buildSettings(cfg config.Config) map[string]string {
 	return map[string]string{
+		"submit_window": cfg.SubmitWindow, "remember_submit_login": fmt.Sprint(cfg.RememberSubmitLogin),
 		"theme": cfg.Theme, "background": cfg.Background, "handle": cfg.Handle, "workspace": cfg.Workspace,
 		"default_lang": cfg.DefaultLang, "autotest": fmt.Sprint(cfg.Autotest), "resume": fmt.Sprint(cfg.Resume),
 		"time_multiplier": fmt.Sprint(cfg.TimeMultiplier), "float_eps": fmt.Sprint(cfg.FloatEps),
@@ -470,6 +471,7 @@ func runTUI(path string) error {
 	ctrl.Mux = pickMux(cfg.Split)
 	ctrl.SetEditor(cfg.Editor)
 	sub := newSubmitter(cfg, client, s)
+	sub.settingsPath = path
 	keys, err := checkKeys(cfg, path)
 	if err != nil {
 		return err

@@ -72,6 +72,13 @@
 # extension_port = 0
 # submit_mode = "browser"
 
+# "compact" takes precedence over submit_mode, using the bundled judge when installed.
+# This is a manual handoff. It never submits for you. Default window is the browser.
+# submit_window = "browser"
+# Opt into a persistent, separate WebKit profile shared with Verd Desktop.
+# Turning this off starts a private window; it does not erase an existing profile.
+# remember_submit_login = false
+
 # Browser for submit pages and Problem links: default (the system's) or a command, with
 # optional arguments: "firefox", "chromium --new-window".
 # browser = "default"

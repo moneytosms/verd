@@ -13,6 +13,20 @@ With the optional [Verd companion](../extension/README.md), pair the running TUI
 
 Verdicts are tracked the same way in both modes: verd polls your public `user.status` for a Submission newer than the one it saw before you submitted, and shows `Testing on test 7`, `Accepted`, `Wrong answer on test 2`, and so on. Each update is saved, so the Problem is marked solved without a refresh. In the TUI the status opens in a Submission modal (`q` closes it, tracking continues) and ends with a green `✓ Accepted` or a red `✗ Wrong answer on test N`, plus time and memory. Tracking stops at a final Verdict or after 5 minutes.
 
+## Compact window in the CLI and TUI
+
+Use the CLI shipped alongside the [desktop app](../desktop/README.md). In **Settings → Submit**, choose **Judge window → compact**, or run:
+
+```sh
+verd config set submit_window compact
+```
+
+Press `s` on the Problem or run `verd submit FILE`. The compact option always takes precedence over `submit_mode`, even if you previously chose direct mode. Your Solution goes to the clipboard. The window receives only an official Codeforces or CSES submit URL and an optional remember flag. Sign in, check the account, paste and submit yourself. This flow does not read browser cookies, automatically submit or offer code to the extension. Codeforces polling runs while the window is open. For CSES, mark the Problem solved yourself after judging.
+
+The window starts private. **Remember judge login** (`remember_submit_login = true`) opts into the same separate, per-judge WebKit profile as Verd Desktop where the OS supports it. Older macOS releases may use private windows only. Switching back to private does not delete saved data.
+
+A standalone CLI has no helper pin. If the bundled window is unavailable or cannot start, Verd tells you and uses the configured regular browser. It never runs an unverified helper from PATH. Once a window starts, **Use browser** explicitly opens the normal browser. Closing the window alone does not. If loading fails, use the displayed URL manually. To restore the standard workflow, set `submit_window` to `browser`; confirm `submit_mode` is also `browser` if you want manual submission.
+
 ## Browser mode
 
 1. The Solution is copied with the first tool found: `pbcopy` (macOS), `clip.exe` (WSL), `wl-copy` (Wayland), `xclip` or `xsel` (X11). An OSC 52 sequence is also sent for terminals that support it, which works over ssh and tmux.

@@ -100,6 +100,27 @@ run with your local permissions.
   Back them up first with `verd keys export > my-keys.toml` and restore with
   `verd keys import my-keys.toml`.
 
+## Review a solution before submitting
+
+For online problems in Desktop, open **Solution > Review submission**.
+Check the saved code, copy it and choose the judge window or your browser.
+On the official form, verify the account, problem and language before you
+paste and submit. Closing the window does not confirm a submission.
+
+For the same compact window from the TUI, run the CLI bundled with Desktop
+and choose **Settings > Judge window > compact**. The standalone CLI falls
+back to the regular browser. These shared settings also work from a terminal:
+
+```sh
+verd config set submit_window compact
+verd config set remember_submit_login true  # optional, on a private computer only
+```
+
+The remembered WebKit profile is separate from your browser and shared by the
+bundled clients for each judge. Private mode is the default. On macOS, remembering
+requires macOS 14 or later. Live sign-in has not been verified.
+[Sign-in and fallback](./submit.md#compact-window-in-the-cli-and-tui)
+
 ## Share a stats card
 
 See solved counts for Codeforces and CSES, plus a Codeforces rating

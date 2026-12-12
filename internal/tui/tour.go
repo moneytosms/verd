@@ -11,18 +11,19 @@ import (
 // The tour previews tabs on a copy. It never navigates, opens a file or
 // replays an action on the underlying model. Position zero means closed.
 var tourSteps = [...]struct {
-	tab                  int
-	title, focus, detail string
+	tab                           int
+	setting, title, focus, detail string
 }{
-	{0, "Find a problem", "{problems.search} Search   {problems.filters} Filters   {problems.open} Open", "Search by name or ID. For a first solve, filter for unsolved problems rated 800."},
-	{0, "Edit a solution", "{problem.edit} Edit   {problem.language} Language", "Open a problem, choose a language and edit the solution in your configured editor. Save your changes."},
-	{0, "Understand a failure", "{problem.run_tests} Test   {problem.next_failure} Failure   {problem.diff} Diff", "Run local tests. Select a failed case and compare expected and actual output. Passing samples is not a submission."},
-	{0, "Practice offline", "verd learn --lang python", "Run this in your shell. Fix the starter, then run all three samples. No judge account is needed."},
-	{0, "Review a tricky case", "{common.palette}  Add solution to redo queue", "From a problem, queue a solution for later. In your shell, verd redo lists reviews. Use verd replay to find saved failures."},
-	{1, "Find a live round", "{contests.chip_running} Running   {contests.open} Problems", "If the list is empty, press r to retry or o to open the round in your browser. Check registration and start time."},
-	{2, "Share progress", "{stats.export} Export   f Format   t Theme", "Export a local SVG, PNG or PDF. Your profile and problem links are optional. Check them before sharing."},
-	{4, "Connect your tools", "Pair browser   :VerdOpen   :VerdTest", "Pair a running client for Solve in Verd. With the Neovim plugin you can paste a copied :VerdOpen command instead. No pairing required."},
-	{4, "Make Verd yours", "{settings.search} Search settings   {common.help} Help", "Choose an editor, theme and shortcuts. Search Settings for Restart tour to revisit these steps."},
+	{0, "", "Find a problem", "{problems.search} Search · {problems.filters} Filters · {problems.open} Open", "Search by name or ID. For a first solve, filter for unsolved problems rated 800."},
+	{0, "", "Edit a solution", "{problem.edit} Edit · {problem.language} Language", "Open a problem, choose a language and edit the solution in your configured editor. Save your changes."},
+	{0, "", "Understand a failure", "{problem.run_tests} Test · {problem.next_failure} Failure · {problem.diff} Diff", "Run local tests. Select a failed case and compare expected and actual output. Passing samples is not a submission."},
+	{0, "", "Practice offline", "verd learn --lang python", "Run this in your shell. Fix the starter, then run all three samples. No judge account is needed."},
+	{0, "", "Review a tricky case", "{common.palette} · Add solution to redo queue", "From a problem, queue a solution for later. In your shell, verd redo lists reviews. Use verd replay to find saved failures."},
+	{1, "", "Find a live round", "{contests.chip_running} Running · {contests.open} Problems", "If the list is empty, press r to retry or o to open the round in your browser. Check registration and start time."},
+	{4, "Judge window", "Review before submitting", "Judge window · compact", "With the bundled CLI, compact opens a private form by default. Verify the account, problem and language, then paste and submit yourself."},
+	{2, "", "Share progress", "{stats.export} Export · f Format · t Theme", "Export a local SVG, PNG or PDF. Your profile and problem links are optional. Check them before sharing."},
+	{4, "Pair browser", "Connect your tools", "Pair browser · :VerdOpen · :VerdTest", "Pair a running client for Solve in Verd. With the Neovim plugin you can paste a copied :VerdOpen command instead. No pairing required."},
+	{4, "Restart tour", "Make Verd yours", "{settings.search} Search settings · {common.help} Help", "Choose an editor, theme and shortcuts. Search Settings for Restart tour to revisit these steps."},
 }
 
 func (m Model) startTour() Model {
@@ -110,25 +111,37 @@ func (m Model) tourClick(x, y int) Model {
 // underlying footer: its actions are deliberately inert until dismissal.
 func (m Model) tourScreen() string {
 	frame := m.tourBox()
-	m.tab = tourSteps[m.tour-1].tab
+	step := tourSteps[m.tour-1]
+	m.tab = step.tab
 	m.open, m.inner = nil, m.width
 	lines := make([]string, max(1, m.height))
 	if m.width >= 58 && m.height >= 12 {
 		var b strings.Builder
-		if m.tab == 4 {
-			m.setQ = "Pair browser"
-			if m.tour == len(tourSteps) {
-				m.setQ = "Restart tour"
-			}
-			m = m.keepSettingVisible()
-		}
-		m.tabView(&b)
 		st := m.styles()
-		for i, line := range strings.Split(b.String(), "\n") {
-			if i+2 >= m.height-1 {
-				break
+		if step.setting != "" {
+			// The original selected value may be hidden behind a centered
+			// overlay. Pin the actual target row above the coach instead.
+			m.setQ = step.setting
+			m = m.keepSettingVisible()
+			for _, r := range m.settingLines(m.width - 4) {
+				if r.idx == m.setSel {
+					lines[2] = paintRow("▌"+r.text, m.width, st.Selected)
+					break
+				}
 			}
-			lines[i+2] = st.Dim.Render(scrimText(xansi.Truncate(line, m.width, "")))
+		} else {
+			m.statsScroll = 0
+			m.tabView(&b)
+			for i, line := range strings.Split(b.String(), "\n") {
+				if i+2 >= m.height-1 {
+					break
+				}
+				text := scrimText(xansi.Truncate(line, m.width, ""))
+				lines[i+2] = st.Dim.Render(text)
+				if i == 0 || strings.HasPrefix(text, "▌") {
+					lines[i+2] = st.Accent.Render(text)
+				}
+			}
 		}
 		lines[0] = m.header(m.width)
 		lines[1] = m.rule(m.width)

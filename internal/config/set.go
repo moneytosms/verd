@@ -67,6 +67,9 @@ var settable = map[string]struct {
 	"header":             {kBool, nil},
 	"footer":             {kBool, nil},
 	"tabs":               {kStrings, nil},
+
+	"submit_window":         {kString, []string{"browser", "compact"}},
+	"remember_submit_login": {kBool, nil},
 }
 
 // ReadingPalettes are the values of reading_palette.

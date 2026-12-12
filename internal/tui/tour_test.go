@@ -26,6 +26,9 @@ func TestTourRestartAndReturn(t *testing.T) {
 			t.Fatal("step", m.tour)
 		}
 		mustHave(t, plain(m), step.title)
+		if step.setting != "" {
+			mustHave(t, strings.Split(plain(m), "\n")[2], step.setting)
+		}
 		if i > 0 {
 			k, _ := keyPress("left")
 			mm, _ := m.Update(k)

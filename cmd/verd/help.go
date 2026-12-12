@@ -137,7 +137,7 @@ var helpDocs = []cmdDoc{
 	{
 		Name: "submit", Group: "The contest loop", Summary: "submit the Solution and track the Verdict",
 		Usage:    []string{"verd submit <file>"},
-		About:    "In browser mode (default) copies the Solution to the clipboard, opens the Problem's submit page and tracks the new Submission. In direct mode (submit_mode = \"direct\", after verd login) it posts the Solution itself. Either way it follows the Submission until a final Verdict arrives and prints each status.",
+		About:    "With submit_window=compact, uses a manual handoff to the bundled judge window or the regular browser, never direct submission. Otherwise in browser mode (default) copies the Solution to the clipboard, opens the Problem's submit page and tracks the new Submission. In direct mode (submit_mode = \"direct\", after verd login) it posts the Solution itself. Either way it follows the Submission until a final Verdict arrives and prints each status.",
 		Exit:     "0 only if the Submission was Accepted.",
 		Examples: []opt{{"verd submit ~/verd/1900/A/main.cpp", ""}},
 		See:      []string{"login", "config"},

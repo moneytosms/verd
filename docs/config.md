@@ -28,6 +28,8 @@ verd reads `~/.config/verd/config.toml` (`$XDG_CONFIG_HOME/verd/config.toml` if 
 | `mouse` | `true` | Enable mouse reporting. `false` disables it for terminal-native selection everywhere. |
 | `wheel_lines` | `3` | Lines scrolled per mouse wheel notch (1–20). |
 | `mouse_select` | `true` | Enable drag-to-select-lines and copy in the Problem view. |
+| `submit_window` | `"browser"` | `browser` uses your Submission mode below. `compact` always uses a manual handoff, preferably in the pinned desktop helper. |
+| `remember_submit_login` | `false` | Allow the compact window to reuse its separate WebKit login with Verd Desktop. Turning this off does not erase the stored profile. |
 | `submit_mode` | `"browser"` | `browser` or `direct`. See [Submitting](./submit.md). |
 | `extension_port` | `0` | Optional [browser companion](../extension/README.md). Set a port from 1024 to 65535 and restart Verd. Zero disables the bridge. |
 | `browser` | `"default"` | Browser for submit pages and Problem links: `default` (the system opener: xdg-open, open, wslview) or a command with optional arguments (`"firefox"`, `"chromium --new-window"`). |
@@ -37,7 +39,7 @@ verd reads `~/.config/verd/config.toml` (`$XDG_CONFIG_HOME/verd/config.toml` if 
 | `tabs` | `["problems", "contests", "stats", "picker", "settings"]` | Visible tabs, in order. Names are `problems`, `contests`, `stats`, `picker`, `settings`; `settings` cannot be hidden. `verd config set tabs problems,stats,settings`. |
 | `embed_zoom` | `false` | Start the embedded Neovim zoomed (fullscreen, verd hidden) when it opens. `alt+z` toggles it. |
 
-An unknown `submit_mode`, `embed_side`, `border`, `background` or tab name is a config error.
+An unknown `submit_window`, `submit_mode`, `embed_side`, `border`, `background` or tab name is a config error.
 
 Tables: `[lang.*]` (below), `[keys.<context>]` for shortcuts and `[themes.<name>]` for color themes. Both are covered in [Customizing](./customizing.md), along with the CLI that edits them (`verd config set`, `verd keys`, `verd themes`). `theme` accepts any theme you define there.
 
