@@ -159,7 +159,7 @@ var scriptTags = []struct{ tag, from, to, mark string }{
 // prepStatement rewrites statement HTML that markdown cannot carry as is.
 func prepStatement(st *goquery.Selection) {
 	st.Find(".section-title").Each(func(_ int, s *goquery.Selection) {
-		s.ReplaceWithHtml("<h3>" + s.Text() + "</h3>")
+		s.ReplaceWithHtml("<h3>" + html.EscapeString(s.Text()) + "</h3>")
 	})
 	// HTML <sup>/<sub> (10<sup>9</sup>) would flatten to "109": use Unicode scripts like the TeX path.
 	for _, sc := range scriptTags {
@@ -182,12 +182,12 @@ func replaceImages(st *goquery.Selection) {
 }
 
 // flattenTables turns each table into one paragraph per row (Codeforces tex-tabular):
-// cell boundaries are lost as text.
+// preserve a visible cell boundary even in a narrow terminal.
 func flattenTables(st *goquery.Selection) {
 	st.Find("table").Each(func(_ int, t *goquery.Selection) {
 		var rows strings.Builder
 		t.Find("tr").Each(func(_ int, tr *goquery.Selection) {
-			rows.WriteString("<p>" + rowText(tr) + "</p>")
+			rows.WriteString("<p>" + html.EscapeString(rowText(tr)) + "</p>")
 		})
 		t.ReplaceWithHtml(rows.String())
 	})
@@ -199,12 +199,14 @@ func rowText(tr *goquery.Selection) string {
 	tr.Find("td, th").Each(func(_ int, td *goquery.Selection) {
 		cells = append(cells, strings.TrimSpace(td.Text()))
 	})
-	return strings.Join(cells, " ")
+	return strings.Join(cells, " │ ")
 }
 
 // mathCode renders one maths span as inline code. unicode shows the symbols; latex and raw show the TeX source.
 func mathCode(math string) func(latex string) string {
 	return func(latex string) string {
+		// The HTML parser escaped the formula when serializing the statement.
+		latex = html.UnescapeString(latex)
 		text := latex
 		if math != "latex" && math != "raw" {
 			text = unicodeMath(latex)

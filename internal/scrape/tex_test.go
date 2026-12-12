@@ -34,3 +34,20 @@ func TestConvertTeXWrapsSpans(t *testing.T) {
 		t.Fatalf("got %q want %q", got, want)
 	}
 }
+
+func TestContestMathAndRawFallback(t *testing.T) {
+	for in, want := range map[string]string{
+		`x \leqslant 2 \Rightarrow x \notin S`:          "x ≤ 2 ⇒ x ∉ S",
+		`a \equiv b \pmod{10^9+7}`:                      "a ≡ b (mod 10⁹+7)",
+		`\tfrac{n+1}{2} + \dbinom{n}{k}`:                "(n+1)/2 + C(n, k)",
+		`\texttt{YES} \iff \lvert x \rvert \geqslant 1`: "YES ⇔ | x | ≥ 1",
+		`\frac{a}{\mystery{x+y}}`:                       `\frac{a}{\mystery{x+y}}`,
+		`\begin{cases}x & y \\ z & w\end{cases}`:        `\begin{cases}x & y \\ z & w\end{cases}`,
+		`\sqrt[3]{x}`:                                   `\sqrt[3]{x}`,
+		`\frac{1}{n`:                                    `\frac{1}{n`,
+	} {
+		if got := ConvertTeX("$$$" + in + "$$$"); got != want {
+			t.Errorf("%q: got %q, want %q", in, got, want)
+		}
+	}
+}

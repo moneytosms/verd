@@ -123,6 +123,8 @@ var keyActions = []keyAction{
 	{"problem", "cycle_mode", "cycle Comparison Mode", ks("c")},
 	{"problem", "next_test", "select next test", ks("n")},
 	{"problem", "prev_test", "select previous test", ks("p")},
+	{"problem", "next_failure", "jump to next failing test", ks("]")},
+	{"problem", "prev_failure", "jump to previous failing test", ks("[")},
 	{"problem", "mark_test", "mark or unmark the selected test for a partial run", ks("space")},
 	{"problem", "run_marked", "run only the marked tests (or the selected one if none is marked)", ks("R")},
 	{"problem", "run_failed", "rerun only the tests that did not pass", ks("F")},
@@ -151,6 +153,8 @@ var keyActions = []keyAction{
 	{"full", "raw", "toggle folding of sanitizer noise in stderr", ks("z")},
 	{"full", "next", "next test", ks("n")},
 	{"full", "prev", "previous test", ks("p")},
+	{"full", "next_failure", "jump to next failing test", ks("]")},
+	{"full", "prev_failure", "jump to previous failing test", ks("[")},
 	{"full", "copy", "copy the section at the top", ks("y")},
 	{"full", "rerun", "rerun just this test", ks("r")},
 

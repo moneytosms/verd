@@ -16,7 +16,45 @@ func ConvertTeX(s string) string {
 
 // unicodeMath is the Unicode rendering of one LaTeX span (without its $$$ marks).
 func unicodeMath(latex string) string {
+	// Keep the entire expression intact for an unsupported construct.
+	// Flattening its braces can silently change what the formula means.
+	if !supportedMath(latex) {
+		return latex
+	}
 	return multiSpace.ReplaceAllString(tex(latex), " ")
+}
+
+func supportedMath(latex string) bool {
+	r := []rune(latex)
+	depth := 0
+	for i := 0; i < len(r); i++ {
+		switch r[i] {
+		case '{':
+			depth++
+		case '}':
+			depth--
+			if depth < 0 {
+				return false
+			}
+		case '\\':
+			end := cmdEnd(r, i)
+			name := string(r[i+1 : end])
+			i = end - 1
+			switch name {
+			case "left", "right", "frac", "dfrac", "tfrac", "binom", "dbinom", "tbinom", "color", "textcolor", "pmod":
+				continue
+			case "sqrt":
+				if j := skipSpace(r, end); j < len(r) && r[j] == '[' {
+					return false
+				}
+				continue
+			}
+			if _, ok := symbols[name]; !ok && !passthrough[name] {
+				return false
+			}
+		}
+	}
+	return depth == 0
 }
 
 // convertTeX replaces each $$$...$$$ span in s with conv of its LaTeX source.
@@ -27,6 +65,13 @@ func convertTeX(s string, conv func(latex string) string) string {
 }
 
 var symbols = map[string]string{
+	"leqslant": "≤", "geqslant": "≥", "ll": "≪", "gg": "≫", "notin": "∉", "nmid": "∤",
+	"mapsto": "↦", "Rightarrow": "⇒", "Leftrightarrow": "⇔", "implies": "⇒", "iff": "⇔", "leftrightarrow": "↔",
+	"lvert": "|", "rvert": "|", "vert": "|", "Vert": "‖", "langle": "⟨", "rangle": "⟩", "setminus": "∖",
+	"cdotp": "·", "ldotp": ".", "colon": ":", "dotsb": "…", "vdots": "⋮", "ddots": "⋱",
+	"enspace": " ", "thinspace": " ", "displaystyle": "", "textstyle": "",
+	"circ": "∘", "otimes": "⊗", "bigoplus": "⨁", "bigcup": "⋃", "bigcap": "⋂", "xor": "⊕",
+	"rho": "ρ", "tau": "τ", "xi": "ξ", "eta": "η", "varphi": "φ", "kappa": "κ", "ln": "ln", "lg": "lg", "sin": "sin", "cos": "cos", "tan": "tan",
 	"le": "≤", "leq": "≤", "ge": "≥", "geq": "≥", "ne": "≠", "neq": "≠", "cdot": "·", "times": "×",
 	"dots": "…", "ldots": "…", "cdots": "…", "oplus": "⊕", "in": "∈", "to": "→", "rightarrow": "→",
 	"leftarrow": "←", "sum": "Σ", "prod": "Π", "infty": "∞", "pm": "±", "lfloor": "⌊", "rfloor": "⌋",
@@ -41,7 +86,7 @@ var symbols = map[string]string{
 }
 
 // commands whose braced argument is passed through unchanged
-var passthrough = map[string]bool{"text": true, "mathrm": true, "mathbf": true, "mathit": true, "operatorname": true,
+var passthrough = map[string]bool{"texttt": true, "textrm": true, "textsf": true, "mathtt": true, "mathsf": true, "text": true, "mathrm": true, "mathbf": true, "mathit": true, "operatorname": true,
 	"textbf": true, "textit": true, "mathcal": true, "bf": true, "rm": true, "boldsymbol": true, "mathbb": true, "underline": true}
 
 const (
@@ -118,17 +163,21 @@ func texCommand(r []rune, i int, b *strings.Builder) int {
 			j++
 		}
 		return j
-	case "frac", "dfrac":
+	case "frac", "dfrac", "tfrac":
 		n, d, k := readTwo(r, j)
 		b.WriteString(paren(tex(n)) + "/" + paren(tex(d)))
 		return k
-	case "binom":
+	case "binom", "dbinom", "tbinom":
 		n, d, k := readTwo(r, j)
 		b.WriteString("C(" + tex(n) + ", " + tex(d) + ")")
 		return k
 	case "sqrt":
 		a, k := readArg(r, j)
 		b.WriteString("√" + paren(tex(a)))
+		return k
+	case "pmod":
+		a, k := readArg(r, j)
+		b.WriteString("(mod " + tex(a) + ")")
 		return k
 	case "color":
 		_, k := readArg(r, j)
@@ -146,7 +195,7 @@ func texCommand(r []rune, i int, b *strings.Builder) int {
 	if v, ok := symbols[name]; ok {
 		b.WriteString(v)
 	} else {
-		b.WriteString(name) // unknown command: keep its name, drop the backslash
+		b.WriteString("\\" + name)
 	}
 	return j
 }

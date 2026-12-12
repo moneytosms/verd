@@ -86,7 +86,7 @@ func (m Model) selected() (caseRow, bool) {
 // split reports whether the Problem view has room for the two-column layout, and its column widths.
 func (m Model) split() (left, right int, ok bool) {
 	w := m.contentWidth()
-	if w < 100 || m.height < 16 {
+	if w < 100 || m.height < 16 || m.paneHeight() < 14 {
 		return 0, 0, false
 	}
 	right = min(58, max(42, w*2/5))
@@ -194,7 +194,7 @@ func (m Model) viewSplit(b *strings.Builder, lw, rw int) string {
 	for _, l := range joinCols(left, lw, right, " ") {
 		b.WriteString(l + "\n")
 	}
-	return "{problem.pane_next} pane  {problem.down}/{problem.up} move  {problem.edit} edit  {problem.notes} note  {problem.copy} copy " + m.copyHint() + "  {problem.manage_tests} tests  {problem.run_tests} run  {problem.submit} submit  {problem.stress} stress  {problem.snippets} snippets  {problem.cycle_mode} mode  {problem.language} lang  {problem.open_browser} browser  {problem.back} back  {common.help} help  {problem.quit} quit"
+	return "{problem.pane_next} pane  {problem.down}/{problem.up} move  {problem.prev_failure}/{problem.next_failure} failed  {problem.edit} edit  {problem.notes} note  {problem.copy} copy " + m.copyHint() + "  {problem.manage_tests} tests  {problem.run_tests} run  {problem.submit} submit  {problem.stress} stress  {problem.snippets} snippets  {problem.cycle_mode} mode  {problem.language} lang  {problem.open_browser} browser  {problem.back} back  {common.help} help  {problem.quit} quit"
 }
 
 // infoLines is the Problem box: rating, limits, tags, language and Submission status.

@@ -755,7 +755,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	nm, cmd := m.update(msg)
 	if mm, ok := nm.(Model); ok {
-		nm = mm.rewrap()
+		nm = mm.rewrap().clampTestViews(m, msg)
 		if n := nm.(Model); n.imgWant || n.rawOut != "" {
 			cmds := []tea.Cmd{cmd}
 			if n.imgWant {
@@ -1361,6 +1361,7 @@ func (m Model) closeProblem() Model {
 	m.pending = nil
 	m.open, m.detail, m.body, m.errMsg, m.loading = nil, nil, nil, "", false
 	m.marks = nil
+	m.pane, m.tsel, m.detScroll, m.fullOff, m.fullX = paneStatement, 0, 0, 0, 0
 	return m
 }
 
@@ -1452,7 +1453,9 @@ func (m Model) problemTop(k string) (tea.Model, tea.Cmd, bool) {
 		}
 		return m, nil, true
 	case "f":
-		m.full, m.fullOff = true, 0
+		m.full, m.fullOff, m.fullX = true, 0, 0
+	case "[", "]":
+		m = m.jumpFailure(k == "]")
 	case "v":
 		m.showTags = !m.showTags
 	case "P":
@@ -1596,18 +1599,15 @@ func (m Model) openBrowser() (tea.Model, tea.Cmd, bool) {
 
 // moveInPane scrolls the focused pane (or moves the test selection) by d lines.
 func (m Model) moveInPane(d int) Model {
-	if _, _, ok := m.split(); ok {
-		switch m.pane {
-		case paneTests:
-			m.tsel = max(0, min(m.tsel+d, len(m.rows())-1))
-			m.detScroll = 0
-			return m
-		case paneDetail:
-			m.detScroll = max(0, m.detScroll+d)
-			return m
-		}
+	switch m.pane {
+	case paneTests:
+		m.tsel = max(0, min(m.tsel+d, len(m.rows())-1))
+		m.detScroll = 0
+	case paneDetail:
+		m.detScroll = max(0, m.detScroll+d)
+	default:
+		m.scroll = max(0, min(m.scroll+d, m.maxScroll()))
 	}
-	m.scroll = max(0, min(m.scroll+d, m.maxScroll()))
 	return m
 }
 
@@ -1634,9 +1634,9 @@ func (m Model) content() []string {
 		lines = append(lines, "")
 		lines = append(lines, m.paintStmt(m.body)...)
 		for i, s := range d.Samples {
-			lines = append(lines, "", fmt.Sprintf("Sample %d input:", i+1))
+			lines = append(lines, "", m.styles().Accent.Render(fmt.Sprintf("Sample %d input:", i+1)))
 			lines = append(lines, cleanLines(s.Input)...)
-			lines = append(lines, fmt.Sprintf("Sample %d output:", i+1))
+			lines = append(lines, m.styles().Accent.Render(fmt.Sprintf("Sample %d output:", i+1)))
 			lines = append(lines, cleanLines(s.Output)...)
 		}
 	}
@@ -1712,9 +1712,9 @@ func (m Model) mode() string {
 
 func (m Model) maxScroll() int {
 	if _, _, ok := m.split(); ok {
-		return max(0, len(m.stmtLines())-(m.paneHeight()-2))
+		return max(0, len(m.stmtBody())-(m.paneHeight()-2))
 	}
-	return max(0, len(m.content())-m.page())
+	return max(0, len(m.compactStatement())-m.compactHeight())
 }
 
 // clean drops control characters (ESC etc.) so server-supplied text can't inject terminal escapes.
@@ -1819,6 +1819,8 @@ func (m Model) screen() string {
 	if rw := m.railCols(m.width); rw > 0 && m.inner == 0 {
 		return m.withRail(rw, Model.screen)
 	}
+	// View already removed the embedded editor. Do not divide the width again.
+	m.inner = m.width
 	var b strings.Builder
 	if m.hdrOn() {
 		b.WriteString(m.header(m.width) + "\n" + m.rule(m.width) + "\n")
@@ -1924,18 +1926,7 @@ func (m Model) viewProblem(b *strings.Builder) string {
 	if lw, rw, ok := m.split(); ok {
 		return m.viewSplit(b, lw, rw)
 	}
-	lines := m.content()
-	if m.loading {
-		lines = append(lines, "", "loading...")
-	}
-	if m.errMsg != "" {
-		lines = append(lines, "", m.styles().Bad.Render(m.kx(clean(m.errMsg))))
-	}
-	end := min(len(lines), m.scroll+m.page())
-	for _, l := range lines[min(m.scroll, end):end] {
-		b.WriteString(" " + l + "\n")
-	}
-	return "{problem.back} back  {problem.edit} edit  {problem.notes} note  {problem.submit} submit  {problem.add_test} add test  {problem.language} lang  {problem.run_tests} test  {problem.stress} stress  {problem.cycle_mode} mode  {problem.down}/{problem.up} scroll  {problem.refetch} refetch  {problem.open_browser} browser  {common.help} help  {problem.quit} quit"
+	return m.viewCompact(b)
 }
 
 func ago(d time.Duration) string {

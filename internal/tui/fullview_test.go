@@ -14,7 +14,7 @@ import (
 )
 
 func TestFullTestView(t *testing.T) {
-	wa := runner.Result{Name: "sample-1", Verdict: runner.WA, Expected: "EXPWANT\n", Output: "STDOUTGOT\n", Stderr: "DBGERR line1\nline2\n", Mismatch: &runner.Mismatch{Line: 1, Col: 1, Want: "a", Got: "b"}}
+	wa := runner.Result{Name: "sample-1", Verdict: runner.WA, Expected: "EXPWANT\n", Output: "STDOUTGOT\n", Stderr: "DBGERR line1\n" + strings.Repeat("line2\n", 24), Mismatch: &runner.Mismatch{Line: 1, Col: 1, Want: "a", Got: "b"}}
 	m, ch := openWithTests(t, []runner.Event{
 		{Kind: runner.TestFinished, Result: wa},
 		{Kind: runner.Done, Verdict: runner.WA},

@@ -46,7 +46,7 @@ func (m Model) onClick(x, y int) (tea.Model, tea.Cmd) {
 		}
 		return m.clickInModal(x-mx, y-my)
 	}
-	if y == 0 {
+	if y == 0 && m.hdrOn() {
 		for i, r := range m.tabRanges() {
 			if x >= r[0] && x < r[1] {
 				m.tab = m.tabIDFromPos(i)
@@ -163,7 +163,7 @@ func (m Model) clickProblem(x, y int) (tea.Model, tea.Cmd) {
 	}
 	g, ok := m.splitGeom()
 	if !ok {
-		return m, nil
+		return m.clickCompact(x, y), nil
 	}
 	if x == g.lw-1 || x == g.lw { // the gap before the right column: drag to resize
 		m.dragging = true
@@ -370,7 +370,10 @@ func (m Model) wheelModal(d int) (Model, bool) {
 // wheelViewing scrolls the problem view: the tests table or detail pane on the right, else the statement.
 func (m Model) wheelViewing(x, y, d int) Model {
 	g, ok := m.splitGeom()
-	if !ok || x < g.lw {
+	if !ok {
+		return m.moveInPane(d)
+	}
+	if x < g.lw {
 		m.scroll = max(0, min(m.scroll+d, m.maxScroll()))
 		return m
 	}

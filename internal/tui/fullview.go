@@ -87,6 +87,10 @@ func (m Model) fullRows(row caseRow, cw int, wrap bool) (rows []fullRow, starts 
 // followed by the Expected line it should match.
 func fullSectionRows(row caseRow, s int, text string, bad []bool, tone []byte, cw int, wrap bool) []fullRow {
 	var rows []fullRow
+	var want []string
+	if s == 2 && len(bad) > 0 {
+		want = cleanLines(row.Want)
+	}
 	for i, l := range cleanLines(text) {
 		b := i < len(bad) && bad[i]
 		var tn byte
@@ -103,10 +107,9 @@ func fullSectionRows(row caseRow, s int, text string, bad []bool, tone []byte, c
 			r = r[n:]
 		}
 		if b && s == 2 {
-			w := cleanLines(row.Want)
 			hint := "(not in expected)"
-			if i < len(w) {
-				hint = "want: " + w[i]
+			if i < len(want) {
+				hint = "want: " + want[i]
 			}
 			rows = append(rows, fullRow{text: "  " + hint, note: true})
 		}
@@ -258,11 +261,12 @@ func (m Model) fullNote(off, end, n int) string {
 	if m.fullRaw {
 		raw = "fold stderr"
 	}
-	return m.kx(fmt.Sprintf("%d-%d/%d  {full.down}/{full.up} scroll  {full.pan_left}/{full.pan_right} pan  {full.wrap} %s  {full.raw} %s  {full.next}/{full.prev} test  {full.copy} copy  {full.rerun} rerun  {full.close} close", min(off+1, n), end, n, wrap, raw))
+	return m.kx(fmt.Sprintf("%d-%d/%d  {full.down}/{full.up} scroll  {full.prev_failure}/{full.next_failure} failed  {full.pan_left}/{full.pan_right} pan  {full.wrap} %s  {full.raw} %s  {full.next}/{full.prev} test  {full.copy} copy  {full.rerun} rerun  {full.close} close", min(off+1, n), end, n, wrap, raw))
 }
 
 // fullSection is the section the top visible row belongs to.
 func (m Model) fullSection(row caseRow) int {
+	m.width = m.contentWidth()
 	w, _ := m.modalSize(m.width, m.height)
 	_, starts := m.fullRows(row, max(4, w-6), m.fullWrap)
 	s := 0
@@ -290,7 +294,7 @@ func (m Model) updateFull(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case "home", "g":
 		m.fullOff = 0
 	case "end", "G":
-		m.fullOff = 1 << 30 // clamped when drawn
+		m.fullOff = 1 << 30 // bounded by clampTestViews before the next event
 	case "l", "right":
 		m.fullX += 8
 	case "h", "left":
@@ -299,6 +303,8 @@ func (m Model) updateFull(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.fullWrap, m.fullX = !m.fullWrap, 0
 	case "z":
 		m.fullRaw = !m.fullRaw
+	case "[", "]":
+		m = m.jumpFailure(k == "]")
 	case "n", "p": // next or previous test, from the top
 		d := 1
 		if k == "p" {

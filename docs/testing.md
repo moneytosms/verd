@@ -18,6 +18,14 @@ Output beyond 64 MB is cut and the test is `RE` with an "output limit exceeded" 
 
 Run tests with `t` in the TUI, by saving the Solution (`autotest`), or with `verd test <file>`. The command exits `0` only if every test is `AC`, which makes it usable in scripts and editor jobs.
 
+## Inspecting a failure
+
+When the editor or contest rail leaves too little room for two columns, verd shows a tab strip. Press `Tab` or `Shift+Tab` to switch between **Statement**, **Tests** and **Output**, or click a tab. The tests and output tabs share the same selection. In a roomy terminal the same keys move focus between the visible panes.
+
+- `j` / `k` select a test in **Tests** and scroll in **Output**. `G` goes to the bottom, `g` to the top.
+- `]` / `[` jump forward or backward through failures only. They wrap and skip unrun, unjudged and passing tests. The jump opens the selected case in **Output**; use `f` to inspect input, expected, actual and stderr in a single full-screen view. The same jump keys work there.
+- `d` shows the difference for the selected failing case. When the test has multiple input or output lines, verd highlights mismatched output, not a guessed correspondence between arbitrary input and output lines.
+
 ## Comparison Modes
 
 | Mode | Matches when |

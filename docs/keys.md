@@ -163,6 +163,8 @@ Contexts: `common`, `tabs`, `app`, `problems`, `contests`, `contest`, `contest_m
 | `c` | `cycle_mode` | cycle Comparison Mode |
 | `n` | `next_test` | select next test |
 | `p` | `prev_test` | select previous test |
+| `]` | `next_failure` | jump to next failing test |
+| `[` | `prev_failure` | jump to previous failing test |
 | `space` | `mark_test` | mark or unmark the selected test for a partial run |
 | `R` | `run_marked` | run only the marked tests (or the selected one if none is marked) |
 | `F` | `run_failed` | rerun only the tests that did not pass |
@@ -195,6 +197,8 @@ Contexts: `common`, `tabs`, `app`, `problems`, `contests`, `contest`, `contest_m
 | `z` | `raw` | toggle folding of sanitizer noise in stderr |
 | `n` | `next` | next test |
 | `p` | `prev` | previous test |
+| `]` | `next_failure` | jump to next failing test |
+| `[` | `prev_failure` | jump to previous failing test |
 | `y` | `copy` | copy the section at the top |
 | `r` | `rerun` | rerun just this test |
 
