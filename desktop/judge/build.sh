@@ -20,3 +20,7 @@ case "$(uname -s)" in
   *) exit 1 ;;
 esac
 "$out/verd-judge" --check
+# Reject non-submit input before any display or network work, in the packaged executable too.
+code=0
+"$out/verd-judge" file:///dev/null 2>/dev/null || code=$?
+[ "$code" -eq 2 ]

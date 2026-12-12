@@ -2,6 +2,8 @@
 #include "judge.h"
 #include <gtk/gtk.h>
 #include <webkit2/webkit2.h>
+#include <fcntl.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -112,17 +114,23 @@ static void action(const char *title, GCallback callback, const char *arg) {
     g_signal_connect(button, "clicked", callback, (gpointer)arg);
 }
 
+static bool private_dir(const char *path) {
+    struct stat st;
+    return g_path_is_absolute(path) && !g_mkdir_with_parents(path, 0700) && !lstat(path, &st) &&
+           S_ISDIR(st.st_mode) && st.st_uid == getuid() && !(st.st_mode & 077);
+}
+
 static WebKitWebsiteDataManager *profile(void) {
     if (!target->remember) return webkit_website_data_manager_new_ephemeral();
     const char *site = target->cses ? "cses" : "codeforces";
     g_autofree char *dir = g_build_filename(g_get_user_data_dir(), "verd", "judge", site, NULL);
     g_autofree char *cache = g_build_filename(g_get_user_cache_dir(), "verd", "judge", site, NULL);
     g_autofree char *db = g_build_filename(dir, "cookies.sqlite", NULL);
-    for (const char *path = dir; path; path = path == dir ? cache : NULL) {
-        struct stat st;
-        if (!g_path_is_absolute(path) || g_mkdir_with_parents(path, 0700) || lstat(path, &st) ||
-            !S_ISDIR(st.st_mode) || st.st_uid != getuid() || (st.st_mode & 077)) return NULL;
-    }
+    if (!private_dir(dir) || !private_dir(cache)) return NULL;
+    // Two helper processes must not write or clear the same WebKit data store.
+    // The descriptor intentionally stays open for the lifetime of this process.
+    int lock = open(dir, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+    if (lock < 0 || flock(lock, LOCK_EX | LOCK_NB)) return NULL;
     WebKitWebsiteDataManager *m = webkit_website_data_manager_new(
         "base-data-directory", dir, "base-cache-directory", cache, NULL);
     WebKitCookieManager *cookies = webkit_website_data_manager_get_cookie_manager(m);

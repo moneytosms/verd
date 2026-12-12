@@ -11,7 +11,7 @@
 - (BOOL)performDragOperation:(id<NSDraggingInfo>)sender { return NO; }
 @end
 
-@interface Window : NSObject <WKNavigationDelegate, WKUIDelegate, NSWindowDelegate>
+@interface VerdJudgeController : NSObject <WKNavigationDelegate, WKUIDelegate, NSWindowDelegate>
 @property const Judge *judge;
 @property (strong) NSWindow *window;
 @property (strong) WKWebView *view;
@@ -22,7 +22,7 @@
 @property int result;
 @end
 
-@implementation Window
+@implementation VerdJudgeController
 - (void)visit:(const char *)address {
     if (self.view == nil) return;
     self.status.stringValue = @"";
@@ -37,7 +37,12 @@
     [NSApp stop:nil];
 }
 - (BOOL)windowShouldClose:(NSWindow *)sender { return !self.clearing; }
-- (void)windowWillClose:(NSNotification *)note { [NSApp stop:nil]; }
+- (void)windowWillClose:(NSNotification *)note {
+    [NSApp stop:nil];
+    // Forget may finish between Cocoa events. Wake the run loop to exit.
+    [NSApp postEvent:[NSEvent otherEventWithType:NSEventTypeApplicationDefined location:NSZeroPoint
+        modifierFlags:0 timestamp:0 windowNumber:0 context:nil subtype:0 data1:0 data2:0] atStart:NO];
+}
 - (void)forget:(id)sender {
     if (@available(macOS 14.0, *)) {
         if (self.clearing || !self.profileID) return;
@@ -109,6 +114,11 @@
 - (void)webView:(WKWebView *)view requestMediaCapturePermissionForOrigin:(WKSecurityOrigin *)origin
  initiatedByFrame:(WKFrameInfo *)frame type:(WKMediaCaptureType)type
  decisionHandler:(void (^)(WKPermissionDecision))decide API_AVAILABLE(macos(12.0)) {
+    decide(WKPermissionDecisionDeny);
+}
+
+- (void)webView:(WKWebView *)view requestGeolocationPermissionForOrigin:(WKSecurityOrigin *)origin
+ initiatedByFrame:(WKFrameInfo *)frame decisionHandler:(void (^)(WKPermissionDecision))decide API_AVAILABLE(macos(12.0)) {
     decide(WKPermissionDecisionDeny);
 }
 
@@ -194,7 +204,7 @@ int show_window(const Judge *judge) {
         [NSApplication sharedApplication];
         [NSApp setActivationPolicy:NSApplicationActivationPolicyRegular];
         install_menu();
-        Window *window = [Window new];
+        VerdJudgeController *window = [VerdJudgeController new];
         window.judge = judge;
         @autoreleasepool { [window open]; }
         [NSApp activateIgnoringOtherApps:YES];
