@@ -105,3 +105,26 @@ func TestTerminalLanding(t *testing.T) {
 		}
 	}
 }
+
+func TestInstallSurfaces(t *testing.T) {
+	home, err := os.ReadFile("../content/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"terminal", "desktop", "browser"} {
+		for _, attribute := range []string{
+			`id="tab-` + name + `"`, `aria-controls="download-` + name + `"`,
+			`id="download-` + name + `"`, `aria-labelledby="tab-` + name + `"`,
+		} {
+			if strings.Count(string(home), attribute) != 1 {
+				t.Errorf("expected one %s", attribute)
+			}
+		}
+	}
+	for _, name := range []string{"editor", "paper", "tests", "stats", "companion", "sent"} {
+		file := filepath.Join("../assets", name+".png")
+		if info, err := os.Stat(file); err != nil || info.Size() == 0 {
+			t.Errorf("missing product capture: %s", file)
+		}
+	}
+}

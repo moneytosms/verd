@@ -1,0 +1,33 @@
+/* Match the existing install selector without sharing its command handlers. */
+#downloads{margin-top:24px;font-size:var(--t5)}
+#downloads [role=tablist]:not([hidden]){display:inline-flex;padding:4px;gap:4px;background:var(--tone2);border-radius:6px;max-width:100%}
+#downloads [role=tab]{min-width:0;padding:10px clamp(7px,1.2vw,15px);border:0;border-radius:4px;background:none;color:var(--soft);cursor:pointer;font:500 clamp(13px,1.3vw,15px) var(--sans)}
+#downloads [aria-selected=true]{color:var(--on);background:var(--ink)}
+#downloads [role=tabpanel]{min-height:132px}
+#downloads .cmdbar,#downloads .packages{margin-top:12px}
+#downloads .packages{display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:var(--tone1);padding:13px;border-radius:10px}
+#downloads .packages a{font-weight:600;background:var(--blue);color:var(--on);padding:10px 14px;border-bottom:3px solid #3f66b8;border-radius:5px;text-decoration:none}
+#downloads .packages a:hover{background:#9bbcff}
+#downloads .packages a:active{transform:translateY(2px)}
+#downloads .after{margin-top:10px}
+#downloads .after a,#downloads summary,#downloads .archives a{color:var(--blue)}
+#downloads summary{cursor:pointer;margin-top:5px}
+#downloads .archives{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:8px}
+@media(max-width:820px){
+  #downloads [role=tabpanel]{min-height:174px}
+  #downloads .packages a{flex:1 1 115px;text-align:center;align-self:stretch;display:grid;place-items:center}
+  #downloads .cmdbar code{font-size:12px}
+}
+#rig [hidden]{display:none!important}
+#preview-open{display:block;overflow:hidden;background:var(--ground);border-radius:8px 0 0 8px;cursor:zoom-in}
+#preview-image{width:100%;aspect-ratio:1.8;object-fit:contain}
+.preview-controls{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:10px;padding-right:20px;font-size:14px}
+.preview-controls button{border:0;background:none;color:inherit;cursor:pointer;min-height:36px;min-width:42px;font:600 15px var(--sans)}
+.preview-controls button:hover{text-decoration:underline}
+#preview{padding-bottom:8px}
+#preview :focus-visible{outline-color:var(--on);outline-offset:-2px}
+#preview-open:focus-visible{outline-color:var(--gold)}
+@media(prefers-reduced-motion:no-preference){
+  .js #preview{animation:preview-enter .34s var(--ease)}
+  @keyframes preview-enter{from{opacity:.3;transform:perspective(1200px) rotateY(-4deg) translateX(14px)}}
+}

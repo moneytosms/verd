@@ -2,6 +2,12 @@
 
 A Wails v2 window on the same Verd workspace as the terminal and Neovim. It does not install another judge or need a local HTTP daemon for the UI. The front end is embedded, with no Node build step. Browser pairing is optional.
 
+## Download
+
+Unsigned v1.0.0 preview: [macOS (Apple silicon)](https://github.com/moneytosms/verd/releases/download/v1.0.0/verd-desktop-preview_1.0.0_darwin_arm64.tar.gz) · [Linux (x64)](https://github.com/moneytosms/verd/releases/download/v1.0.0/verd-desktop-preview_1.0.0_linux_amd64.tar.gz) · [SHA-256 checksums](https://github.com/moneytosms/verd/releases/download/v1.0.0/checksums.txt).
+
+Extract the archive and keep the bundle together. Open `Verd.app` on macOS or run `./verd-linux/verd-desktop` on Linux with GTK 3 and WebKitGTK 4.1. The bundle includes its own matching CLI. [Start with the offline lesson](#your-first-solve) or build from source below if your platform blocks unsigned apps.
+
 ## Build on your own machine
 
 Use the Go toolchain in [go.mod](../go.mod) on the target OS and architecture, with cgo enabled for the desktop host. The desktop module pins Wails separately from the terminal. Neither the Wails CLI nor a global installation of Verd is required.

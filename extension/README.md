@@ -4,6 +4,8 @@ Read a Codeforces statement without clutter, or send the current problem to an o
 
 ## Install locally
 
+Download the unsigned v1.0.0 preview for [Chrome](https://github.com/moneytosms/verd/releases/download/v1.0.0/verd-chrome.zip) or [Firefox](https://github.com/moneytosms/verd/releases/download/v1.0.0/verd-firefox.zip) ([checksums](https://github.com/moneytosms/verd/releases/download/v1.0.0/checksums.txt)). Extract the ZIP. In the steps below, use the extracted folder containing `manifest.json` instead of the checkout’s `extension/` directory.
+
 - **Chrome / Chromium:** in `chrome://extensions`, enable Developer mode, select **Load unpacked**, then choose the `extension/` directory.
 - **Firefox 128+:** open `about:debugging#/runtime/this-firefox`, select **Load Temporary Add-on**, then choose `manifest.json`. A temporary installation disappears on browser restart.
 - Allow the problem sites you use, pin the extension, then reload existing Codeforces or CSES problem tabs.

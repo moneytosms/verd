@@ -7,6 +7,7 @@
 <meta name="description" content="verd is a keyboard-driven terminal app for Codeforces and CSES: read a problem, solve it in Neovim, test locally, stress test, submit and watch the verdict. Every step is one key.">
 <meta name="theme-color" content="#0f1012">
 {{HEADX}}
+<link rel="stylesheet" href="assets/downloads.css">
 </head>
 <body>
 {{NAV}}
@@ -14,14 +15,44 @@
 <header class="hero" id="top">
   <div class="pitch">
     <h1>Codeforces, one key at a time.</h1>
-    <p class="lead"><b>verd is a terminal app for Codeforces and CSES.</b> Read the problem, solve it in Neovim, test and stress it locally, submit, and watch the verdict land. You review the final submission.</p>
-    <div class="cmdbar" id="cmdbar">
-      <code><i>$</i>curl -fsSL https://raw.githubusercontent.com/<wbr>moneytosms/verd/main/install.sh | sh</code>
-      <button class="key blue" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/moneytosms/verd/main/install.sh | sh">Copy</button>
+    <p class="lead" id="pitch-copy"><b>verd is a terminal app for Codeforces and CSES.</b> Read the problem, solve it in Neovim, test and stress it locally, submit, and watch the verdict land. You review the final submission.</p>
+    <div id="downloads">
+      <div role="tablist" aria-label="Install verd" hidden>
+        <button type="button" id="tab-terminal" role="tab" aria-selected="true" aria-controls="download-terminal">Terminal</button>
+        <button type="button" id="tab-desktop" role="tab" aria-selected="false" aria-controls="download-desktop" tabindex="-1">Desktop</button>
+        <button type="button" id="tab-browser" role="tab" aria-selected="false" aria-controls="download-browser" tabindex="-1">Extension</button>
+      </div>
+      <div role="tabpanel" id="download-terminal" aria-labelledby="tab-terminal">
+        <div class="cmdbar" id="cmdbar">
+          <code><i>$</i>curl -fsSL https://raw.githubusercontent.com/<wbr>moneytosms/verd/main/install.sh | sh</code>
+          <button class="key blue" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/moneytosms/verd/main/install.sh | sh">Copy</button>
+        </div>
+        <p class="after">Run <code>verd init</code>, then <code>verd</code>. Linux, macOS or WSL. <a href="docs/neovim.html">Neovim setup</a></p>
+        <details><summary>Download CLI archives · v1.0.0</summary>
+          <div class="archives">
+            <a href="https://github.com/moneytosms/verd/releases/download/v1.0.0/verd_1.0.0_darwin_arm64.tar.gz">Mac · Apple silicon</a> <a href="https://github.com/moneytosms/verd/releases/download/v1.0.0/verd_1.0.0_darwin_amd64.tar.gz">Mac · Intel</a>
+            <a href="https://github.com/moneytosms/verd/releases/download/v1.0.0/verd_1.0.0_linux_amd64.tar.gz">Linux · x64</a> <a href="https://github.com/moneytosms/verd/releases/download/v1.0.0/verd_1.0.0_linux_arm64.tar.gz">Linux · ARM64</a> <a href="https://github.com/moneytosms/verd/releases/download/v1.0.0/checksums.txt">Checksums</a>
+          </div>
+        </details>
+      </div>
+      <div role="tabpanel" id="download-desktop" aria-labelledby="tab-desktop" hidden>
+        <div class="packages">
+          <a href="https://github.com/moneytosms/verd/releases/download/v1.0.0/verd-desktop-preview_1.0.0_darwin_arm64.tar.gz">macOS · Apple silicon ↓</a>
+          <a href="https://github.com/moneytosms/verd/releases/download/v1.0.0/verd-desktop-preview_1.0.0_linux_amd64.tar.gz">Linux · x64 ↓</a>
+        </div>
+        <p class="after">Unsigned preview · v1.0.0. Extract the archive and keep the bundle together. <a href="install.html#desktop">Desktop setup</a></p>
+      </div>
+      <div role="tabpanel" id="download-browser" aria-labelledby="tab-browser" hidden>
+        <div class="packages">
+          <a href="https://github.com/moneytosms/verd/releases/download/v1.0.0/verd-chrome.zip">Chrome ZIP ↓</a>
+          <a href="https://github.com/moneytosms/verd/releases/download/v1.0.0/verd-firefox.zip">Firefox ZIP ↓</a>
+        </div>
+        <p class="after">Unsigned preview · v1.0.0. Unzip first. Load unpacked in Chrome or temporarily in Firefox. <a href="install.html#browser">Extension setup</a></p>
+      </div>
+      <noscript><p class="after"><a href="install.html#desktop">Desktop downloads</a> · <a href="install.html#browser">Chrome and Firefox downloads</a></p></noscript>
     </div>
-    <p class="after">Then <code>verd init</code> and <code>verd</code>. Free and open source, for Linux, macOS and WSL.</p>
     <p class="more">
-      <a href="{{ROOT}}guide/start.html">Five-minute quick start <span class="key" aria-hidden="true">&rarr;</span></a>
+      <a id="quick-start" href="{{ROOT}}guide/start.html"><span>Five-minute quick start</span> <span class="key" aria-hidden="true">&rarr;</span></a>
       <a href="#film">Watch the 1:42 film <span class="key" aria-hidden="true">&rarr;</span></a>
     </p>
   </div>
@@ -31,6 +62,16 @@
       <p class="cue" id="cue" aria-live="polite">Press t to run the samples</p>
       <div class="term" id="term" data-ui role="img" aria-label="verd's own interface on Codeforces 4A Watermelon, stepping from the first test run to Accepted">
         <noscript><img src="{{ROOT}}assets/launch.jpg" width="1920" height="1080" alt="verd showing a problem beside its tests"></noscript>
+      </div>
+    </div>
+    <button type="button" id="preview-next" class="key now" hidden aria-label="Show next preview">→</button>
+    <div class="stage" id="preview" hidden>
+      <p class="cue" id="preview-label" aria-live="polite"></p>
+      <a id="preview-open" aria-label="Open full-size preview"><img id="preview-image" alt=""></a>
+      <div class="preview-controls">
+        <button type="button" id="preview-back" aria-label="Previous preview">←</button>
+        <span id="preview-step"></span>
+        <button type="button" id="preview-forward">Next →</button>
       </div>
     </div>
   </div>
@@ -232,6 +273,7 @@ verd</pre>
 </section>
 
 {{FOOTER}}
+<script src="assets/downloads.js" defer></script>
 <script src="{{ROOT}}assets/frames.js" defer></script>
 <script src="{{ROOT}}assets/home.js" defer></script>
 {{TAIL}}

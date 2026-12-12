@@ -15,29 +15,17 @@
   <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-bb9af7?labelColor=1a1b26"></a>
 </p>
 
-**[Watch the launch film](https://moneytosms.github.io/verd/#film)** · **[Read the guide](https://moneytosms.github.io/verd/guide/index.html)** · **[Verd 1.0 setup](./docs/next-release.md)**
+**verd** is a terminal companion for competitive programming: [Codeforces](https://codeforces.com) and, if you enable it, the [CSES Problem Set](https://cses.fi/problemset/). Find a Problem, read the statement, write the Solution in Neovim, run the samples, hunt for counterexamples and follow the Verdict. You review and submit on the judge’s site by default.
 
-Verd is a keyboard-driven terminal workspace for [Codeforces](https://codeforces.com) and the optional [CSES Problem Set](https://cses.fi/problemset/). Keep the statement next to your code, run samples locally and save the case that breaks your solution.
-
-| Start here | First step |
-| --- | --- |
-| [Terminal](#install) | Install the CLI. Try `verd learn --lang python` with Python 3. [Neovim and LazyVim](./docs/neovim.md#optional-verdnvim-plugin) can use the same binary. |
-| [Desktop](./desktop/README.md#build-on-your-own-machine) | Use the unsigned desktop bundle or build locally. Open Setup, start the offline lesson and press **F4** for split view. |
-| [Chrome or Firefox](./docs/guide/companion.md) | Load the companion separately. Enable Focus on Codeforces or pair a running client to use **Solve in Verd**. |
-
-![Pick, read, edit, test, stress and review](./assets/readme/loop.svg)
-
-## Terminal views
+**[Install the CLI](#install)** · [Watch the film](https://moneytosms.github.io/verd/#film) · [Desktop preview](./desktop/README.md#download) · [Chrome and Firefox](./extension/README.md#install-locally) · [Neovim and LazyVim](./docs/neovim.md#optional-verdnvim-plugin)
 
 <p align="center">
-  <img src="./assets/readme/screens.svg" width="100%" alt="The Problems list with filter chips and colored ratings and tags; the filter modal with a tag picker; the split Problem view with tests and the selected test input, expected and output; and the Settings tab with a theme gallery.">
+  <img src="./assets/readme/loop.svg" width="100%" alt="The verd loop: pick, read, edit, test, stress, submit.">
 </p>
-
-These are real frames rendered by verd's own model (Tokyo Night theme), not mock-ups. Eight themes ship (`terminal`, `tokyo-night`, `dracula`, `catppuccin`, `gruvbox`, `nord`, `one-dark`, `solarized`), switchable live in the Settings tab (`5`), which also edits `config.toml` for you. The mouse works: click tabs, rows, panes and settings, scroll with the wheel, click outside a modal to close it. The Problem view splits when the terminal is at least 100 columns wide; `tab` moves between its panes, and small things (help, diffs, the test manager, a Submission) open in modals you close with `q`.
 
 ## Why
 
-- **Readable problems.** Desktop renders supported math locally. Zoom into diagrams there or press `D` in the terminal to inspect them. Direct Kitty and Ghostty sessions can use native pixels.
+- **Readable problems.** Press `D` to inspect a diagram, zoom or pan. Direct Kitty and Ghostty sessions can use native pixels. Desktop renders supported math locally.
 - **Deliberate practice.** Queue a problem for review, replay a failed test or export a local [stats card](./docs/next-release.md#share-a-stats-card) as SVG, PNG or PDF.
 - **Command palette.** Press `ctrl+k`, type a few letters, and run any action or setting. Yes/no settings flip in place. Start here when you wonder what verd can do.
 - **Local Verdicts first.** AC, WA, TLE, RE, MLE and CE are decided on your machine, with time and memory per test, before you spend a real submission.
@@ -51,9 +39,17 @@ These are real frames rendered by verd's own model (Tokyo Night theme), not mock
 - **Offline practice.** Start with a bundled lesson or work from cached statements. Syncing history and submitting need a connection.
 - **Review before submitting.** The default handoff copies the solution and opens the judge form. You check the language and submit. Direct submit is opt-in and [experimental](./docs/submit.md#direct-mode).
 
-## Desktop preview
+## See it
 
-**Editor-first desktop.** Keep the statement beside your code or use **F6** to focus. Adjust pane sizes, fonts and themes. Vim bindings, clangd and Pyright are optional. [Desktop guide](./docs/guide/desktop.md)
+<p align="center">
+  <img src="./assets/readme/screens.svg" width="100%" alt="The Problems list with filter chips and colored ratings and tags; the filter modal with a tag picker; the split Problem view with tests and the selected test input, expected and output; and the Settings tab with a theme gallery.">
+</p>
+
+These are real frames rendered by verd's own model (Tokyo Night theme), not mock-ups. Eight themes ship (`terminal`, `tokyo-night`, `dracula`, `catppuccin`, `gruvbox`, `nord`, `one-dark`, `solarized`), switchable live in the Settings tab (`5`), which also edits `config.toml` for you. The mouse works: click tabs, rows, panes and settings, scroll with the wheel, click outside a modal to close it. The Problem view splits when the terminal is at least 100 columns wide; `tab` moves between its panes, and small things (help, diffs, the test manager, a Submission) open in modals you close with `q`.
+
+### Desktop preview
+
+Prefer a window? [Download the unsigned preview](./desktop/README.md#download). Keep the statement beside your code or use **F6** to focus. Adjust pane sizes, fonts and themes. Vim bindings, clangd and Pyright are optional. [Desktop guide](./docs/guide/desktop.md)
 
 [![Verd Desktop showing a sample statement with a formula, diagram and local test results beside the C++ editor](./site/assets/tests.png)](./docs/guide/desktop.md)
 
@@ -61,9 +57,9 @@ These are real frames rendered by verd's own model (Tokyo Night theme), not mock
 
 ## Install
 
-The installer includes the CLI and terminal UI. [Desktop](./desktop/README.md) and the [browser companion](./extension/README.md) are separate unsigned previews.
+The installer includes the CLI and terminal UI. For a first problem without an account, run `verd learn --lang python` after installing. [Desktop](./desktop/README.md) and the [browser companion](./extension/README.md) are separate unsigned previews.
 
-**Install the CLI** (Linux and macOS, amd64 and arm64):
+**One line** (Linux and macOS, amd64 and arm64):
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/moneytosms/verd/main/install.sh | sh

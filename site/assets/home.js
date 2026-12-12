@@ -52,7 +52,7 @@
   now.onclick = function () { press(true) };
   go(0);
   var heroSeen = true;
-  if (!calm) auto = setInterval(function () { if (heroSeen && !document.hidden) press(false) }, 3400);
+  if (!calm) auto = setInterval(function () { if (heroSeen && !now.hidden && !document.hidden) press(false) }, 3400);
   // the rig leans a little toward the pointer
   var rig = $('rig');
   if (!calm && matchMedia('(hover: hover)').matches) {
@@ -124,7 +124,7 @@
     if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     document.querySelectorAll('.band [data-k="' + (window.CSS && CSS.escape ? CSS.escape(e.key) : e.key) + '"]').forEach(function (k) { k.classList.add('lit'); setTimeout(function () { k.classList.remove('lit') }, 420) });
     if (inView.verdict && e.key === 't') return verdict();
-    if (inView.top && (e.key === S[at].key || (at === S.length - 1 && e.key === 'Enter' && e.target === document.body))) press(true);
+    if (inView.top && !now.hidden && (e.key === S[at].key || (at === S.length - 1 && e.key === 'Enter' && e.target === document.body))) press(true);
   });
 
   // --- install dialog

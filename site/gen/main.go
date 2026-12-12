@@ -308,7 +308,7 @@ func nav(root, on string) string {
 	return `<header class="bar" id="bar"><a class="logo" href="` + root + `index.html"><img src="` + root + `assets/logo.svg" alt="" width="28" height="28">verd</a>` +
 		`<nav class="links" id="menu" aria-label="Site">` + l("how", "index.html#how", "How it works") + l("features", "index.html#features", "Features") +
 		l("guide", "guide/index.html", "Guide") + l("docs", "docs/index.html", "Reference") + l("install", "install.html", "Install") + `</nav>` +
-		`<div class="acts"><a class="gh" href="` + repo + `">GitHub</a><a class="key blue" href="` + root + `index.html#install">Get verd</a>` +
+		`<div class="acts"><a class="gh" href="` + repo + `">GitHub</a><a class="key blue" href="` + root + `index.html#downloads">Get verd</a>` +
 		`<button class="key burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button></div><span class="prog"></span></header>`
 }
 
@@ -319,7 +319,7 @@ func footer(root string) string {
 		`<div><a href="` + root + `install.html">Install</a><a href="` + repo + `/releases">Releases</a><a href="` + root + `docs/keys.html">Keys</a></div>` +
 		`<div><a href="` + repo + `">GitHub</a><a href="` + repo + `/issues">Issues</a><a href="` + root + `guide/troubleshooting.html">Troubleshooting</a></div>` +
 		`<div class="wide"><span>verd is a keyboard-driven terminal app for Codeforces and CSES.</span><span class="soft">MIT licensed. Not affiliated with Codeforces or CSES.</span></div></div>` +
-		`<div class="last"><span>Made for people who would rather not alt+tab.</span><a class="key blue" href="` + root + `index.html#install">Install verd</a></div></footer>`
+		`<div class="last"><span>Made for people who would rather not alt+tab.</span><a class="key blue" href="` + root + `index.html#downloads">Install verd</a></div></footer>`
 }
 
 func write(path string, t *template.Template, p page) error {
