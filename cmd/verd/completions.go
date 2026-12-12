@@ -96,7 +96,7 @@ _verd_complete() {
             ;;
         *)
             if [[ "$cword" -eq 1 ]]; then
-                COMPREPLY=($(compgen -W "init setup lang config test stress snippet editorial help submit update uninstall daily sync login logout keys themes doctor completions schema version" -- "$cur"))
+                COMPREPLY=($(compgen -W "init setup lang open config test stress snippet editorial help submit update uninstall daily sync login logout keys themes doctor completions schema version" -- "$cur"))
             fi
             ;;
     esac
@@ -129,6 +129,7 @@ _verd() {
                 "help:show help for a command"
                 "submit:submit solution"
                 "update:update verd"                "uninstall:remove verd"
+                "open:open a problem URL"
                 "daily:daily pick"
                 "sync:sync solved marks"
                 "login:save browser session"
@@ -227,6 +228,7 @@ complete -c verd -n "__fish_use_subcommand_only" -a "help" -d "show help for a c
 complete -c verd -n "__fish_use_subcommand_only" -a "submit" -d "submit solution"
 complete -c verd -n "__fish_use_subcommand_only" -a "update" -d "update verd"
 complete -c verd -n "__fish_use_subcommand_only" -a "uninstall" -d "remove verd"
+complete -c verd -n "__fish_use_subcommand_only" -a "open" -d "open a problem URL"
 complete -c verd -n "__fish_use_subcommand_only" -a "daily" -d "daily pick"
 complete -c verd -n "__fish_use_subcommand_only" -a "sync" -d "sync solved marks"
 complete -c verd -n "__fish_use_subcommand_only" -a "login" -d "save browser session"

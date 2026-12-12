@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Verd companion</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <strong>verd<span>_</span></strong
+      ><span>COMPANION</span>
+    </header>
+    <p id="status" role="status">Checking settings…</p>
+    <fieldset>
+      <legend>Connect to the terminal</legend>
+      <label
+        >Port
+        <input type="number" id="port" min="1024" max="65535" value="27184"
+      /></label>
+      <label for="key">Private pairing key</label>
+      <input
+        id="key"
+        type="password"
+        autocomplete="off"
+        placeholder="Paste from Settings → Pair browser"
+      />
+      <div>
+        <button id="pair" type="button">Pair</button>
+        <button id="forget" type="button">Forget key</button>
+      </div>
+      <label><input type="checkbox" id="open" /> Open in Verd · Alt+V</label>
+      <label
+        ><input type="checkbox" id="fill" /> Offer manual Codeforces fill</label
+      >
+    </fieldset>
+    <fieldset>
+      <legend>Practice tools</legend>
+      <label><input type="checkbox" id="blind" /> Hide tags and rating</label>
+      <label
+        ><input type="checkbox" id="rating" /> Show Codeforces rating</label
+      >
+      <label
+        ><input type="checkbox" id="copy" /> Copy sample inputs and
+        outputs</label
+      >
+      <label><input type="checkbox" id="reader" /> Reader styling</label>
+      <label><input type="checkbox" id="reminders" /> Contest reminders</label>
+      <label
+        >Minutes before start
+        <input type="number" min="1" max="1440" value="15" id="minutes"
+      /></label>
+    </fieldset>
+    <small>All features are optional. Verd never presses Submit.</small>
+    <script src="shared.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

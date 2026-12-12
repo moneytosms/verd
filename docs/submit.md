@@ -9,6 +9,8 @@
 | Risk | None. | Account risk, see below. |
 | Verdict tracking | Yes | Yes |
 
+With the optional [Verd companion](../extension/README.md), pair the running TUI and enable **Offer manual Codeforces fill**. Choose the matching problem and click **Fill from Verd** within two minutes of the handoff to set the source and language. Check both before pressing Submit yourself. If the page does not expose a compatible editor, use the normal clipboard workflow.
+
 Verdicts are tracked the same way in both modes: verd polls your public `user.status` for a Submission newer than the one it saw before you submitted, and shows `Testing on test 7`, `Accepted`, `Wrong answer on test 2`, and so on. Each update is saved, so the Problem is marked solved without a refresh. In the TUI the status opens in a Submission modal (`q` closes it, tracking continues) and ends with a green `✓ Accepted` or a red `✗ Wrong answer on test N`, plus time and memory. Tracking stops at a final Verdict or after 5 minutes.
 
 ## Browser mode

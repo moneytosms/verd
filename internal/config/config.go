@@ -18,6 +18,7 @@ import (
 )
 
 type Config struct {
+	ExtensionPort    int      `toml:"extension_port"`
 	Handle           string   `toml:"handle"`
 	Workspace        string   `toml:"workspace"`
 	SnippetsDir      string   `toml:"snippets_dir"`
@@ -224,6 +225,9 @@ func userLangTables(b []byte) map[string]bool {
 
 // validate checks the decoded config and returns the first problem, in a fixed order.
 func (c *Config) validate() error {
+	if c.ExtensionPort != 0 && (c.ExtensionPort < 1024 || c.ExtensionPort > 65535) {
+		return errors.New("extension_port: set 0 to disable or use 1024-65535")
+	}
 	if c.Background != "auto" && c.Background != "dark" && c.Background != "light" {
 		return fmt.Errorf("background %q: want auto, dark or light", c.Background)
 	}
@@ -357,7 +361,7 @@ func (c Config) Get(key string) (string, bool) {
 	vals := map[string]any{
 		"handle": c.Handle, "workspace": c.Workspace, "snippets_dir": c.SnippetsDir, "default_lang": c.DefaultLang, "theme": c.Theme,
 		"background": c.Background, "editor": c.Editor, "split": c.Split, "embed_focus_key": c.EmbedFocusKey,
-		"embed_side": c.EmbedSide, "embed_zoom": c.EmbedZoom, "submit_mode": c.SubmitMode, "browser": c.Browser, "time_multiplier": c.TimeMultiplier,
+		"embed_side": c.EmbedSide, "embed_zoom": c.EmbedZoom, "submit_mode": c.SubmitMode, "extension_port": c.ExtensionPort, "browser": c.Browser, "time_multiplier": c.TimeMultiplier,
 		"float_eps": c.FloatEps, "embed_ratio": c.EmbedRatio, "autotest": c.Autotest, "resume": c.Resume,
 		"source_cf": c.SourceCF, "source_cses": c.SourceCSES,
 		"images": c.Images, "reading_width": c.ReadingWidth, "reading_margin": c.ReadingMargin, "reading_spacing": c.ReadingSpacing,

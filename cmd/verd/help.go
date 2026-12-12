@@ -193,6 +193,12 @@ var helpDocs = []cmdDoc{
 		See:      []string{"snippet", "config"},
 	},
 	{
+		Name: "open", Group: "The contest loop", Summary: "open a problem URL in the running TUI",
+		Usage:    []string{"verd open <url>"},
+		About:    "Pass a Codeforces or CSES problem URL to an existing Verd session. No browser extension or HTTP listener is needed.",
+		Examples: []opt{{"verd open https://codeforces.com/contest/1900/problem/A", ""}},
+	},
+	{
 		Name: "daily", Group: "The contest loop", Summary: "today's unsolved pick",
 		Usage: []string{"verd daily"},
 		About: "Prints one unsolved Codeforces Problem near your rating, taken from your weak topics when you have any. It is seeded by the date, so you get the same pick all day. Needs the Problem cache: start verd once to sync it.",

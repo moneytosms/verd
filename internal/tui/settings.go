@@ -61,6 +61,8 @@ var settingDefs = []settingDef{
 	{"Snippets", "snippet_edit", "Edit snippet", "Pick a snippet from the library and edit it in the editor. A built-in snippet gets an editable copy in the library folder that replaces it. tab in the picker changes language.", "snippetedit", true},
 	{"Snippets", "snippet_add", "Add snippet", "Type a name in the picker and press enter: creates a new snippet for the language from a template and opens it. Names use letters, digits, _ and -.", "snippetadd", true},
 	{"Snippets", "snippet_dir", "Snippet folder", "Open the snippet library folder in the editor: one file per snippet, per language. Delete a copy of a built-in to restore the original.", "snippetdir", true},
+	{"Browser", "extension_port", "Extension port", "0 disables the browser companion. To enable it set 27184 (or any port from 1024 to 65535), restart verd, then select Pair browser.", "text", false},
+	{"Browser", "pair_browser", "Pair browser", "Press enter twice to rotate and copy a private pairing key via OSC 52. Paste only into Verd's extension popup. This revokes the previous pairing.", "pair", true},
 	{"General", "browser", "Browser", "Where submit pages and Problem links open: default (the system's) or an installed browser. Any command works from config.toml (\"chromium --new-window\").", "enum", false},
 	{"Data", "clear_cache", "Clear cache", "Deletes everything fetched from Codeforces and CSES (Problems, contests, statements, Submissions, editorials) and refetches it. Use it when cached data looks stale or wrong. Solved marks, per-Problem state and the contest session stay. Solutions and tests in the workspace are not touched.", "action", true},
 	{"Submit", "submit_mode", "Submit mode", "browser copies the Solution and opens Codeforces (safe). direct posts it from verd with your saved session: experimental, account risk. See docs/submit.md.", "enum", false},
@@ -365,6 +367,23 @@ func moveSetting(key string, vis []int, pos, sel int) int {
 // settingEnter acts on the selected setting: run, edit, open or step.
 func (m Model) settingEnter(d settingDef) (tea.Model, tea.Cmd) {
 	switch {
+	case d.kind == "pair":
+		if m.deps.PairBrowser == nil {
+			m.setNote = "Set extension port and restart verd"
+			return m, nil
+		}
+		const confirm = "Enter again to rotate and copy key"
+		if m.setNote != confirm {
+			m.setNote = confirm
+			return m, nil
+		}
+		key, err := m.deps.PairBrowser()
+		if err != nil {
+			m.setNote = "Could not save browser pairing"
+			return m, nil
+		}
+		m.setNote = "saved: paste key into popup (OSC 52)"
+		return m, tea.SetClipboard(key)
 	case d.kind == "action":
 		return m.clearCache()
 	case d.kind == "snippets" && m.deps.EditTemplate != nil:
@@ -536,7 +555,7 @@ func (m Model) settingValue(d settingDef, i int, val string, st theme.Styles) st
 		return st.Dim.Render(fmt.Sprintf("enter to edit (%d changed)", len(m.km.user)))
 	case "snippets":
 		return st.Dim.Render("‹ ") + st.Accent.Render(m.snippetLang()) + st.Dim.Render(" ›  enter to edit")
-	case "action":
+	case "action", "pair":
 		return st.Dim.Render("enter to run")
 	case "snippetedit", "snippetadd":
 		return st.Dim.Render("enter to pick a snippet")

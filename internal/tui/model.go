@@ -35,6 +35,7 @@ var tabs = []string{"Problems", "Contests", "Stats", "Picker", "Settings"}
 
 // Deps are the side effects the model needs; nil funcs are no-ops.
 type Deps struct {
+	PairBrowser func() (string, error) // opt-in, only bound while the loopback bridge is running
 	// Load returns a Problem's detail, cache-first unless force.
 	Load    func(p cf.Problem, force bool) (*scrape.Detail, error)
 	OpenURL func(url string) error
@@ -832,6 +833,9 @@ func (m Model) rewrap() Model {
 }
 
 func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if req, ok := msg.(BrowserOpen); ok {
+		return m.browserOpen(req)
+	}
 	nm, cmd, ok := m.updateEmbed(msg)
 	if ok {
 		return nm, cmd

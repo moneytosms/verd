@@ -1,0 +1,64 @@
+html.verd-reader
+  :is(.problem-statement, .content .md, .content .task-statement) {
+  max-width: 78ch;
+  margin: 1.6rem auto;
+  padding: 1.6rem;
+  line-height: 1.65;
+  font-family: system-ui, sans-serif;
+  border: 1px solid #81939e55;
+  border-radius: 14px;
+}
+html.verd-reader :is(.problem-statement, .content) pre {
+  padding: 1rem;
+  overflow: auto;
+  font:
+    14px/1.45 ui-monospace,
+    monospace;
+}
+html.verd-reader .problem-statement .MathJax {
+  line-height: 1.4;
+}
+html.verd-reader .roundbox {
+  border-radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  html.verd-reader
+    :is(.problem-statement, .content .md, .content .task-statement) {
+    background: #151e28;
+    color: #deebf6;
+  }
+  html.verd-reader
+    .problem-statement
+    :is(pre, .title, .sample-test .input, .sample-test .output) {
+    background: #1e2b38;
+    color: #deebf6;
+  }
+  html.verd-reader :is(.problem-statement, .content .md) a {
+    color: #83dcb6;
+  }
+}
+html.verd-blind :is(.tag-box, .tag-box-container, [data-verd-rating]) {
+  display: none !important;
+}
+[data-verd-ui] button {
+  margin: 0.35em;
+  padding: 0.35em 0.75em;
+  border-radius: 6px;
+  background: #17242d;
+  color: #8be5b7;
+  border: 1px solid #456259;
+  font: 600 13px system-ui;
+  cursor: pointer;
+}
+[data-verd-ui] button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+[data-verd-rating] {
+  font:
+    bold 14px ui-monospace,
+    monospace;
+  padding: 0.25em 0.65em;
+  border-radius: 5px;
+  background: #f3f5f7;
+}

@@ -68,6 +68,8 @@
 # direct posts it from verd using the browser session saved by `verd login`. EXPERIMENTAL:
 # it replays your Codeforces cookies, which Codeforces may treat as automation (account risk),
 # and it falls back to browser on any failure.
+# Optional companion: 0 disables it; set 27184, restart, then Settings > Pair browser.
+# extension_port = 0
 # submit_mode = "browser"
 
 # Browser for submit pages and Problem links: default (the system's) or a command, with

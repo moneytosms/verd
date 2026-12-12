@@ -29,6 +29,7 @@ verd reads `~/.config/verd/config.toml` (`$XDG_CONFIG_HOME/verd/config.toml` if 
 | `wheel_lines` | `3` | Lines scrolled per mouse wheel notch (1–20). |
 | `mouse_select` | `true` | Enable drag-to-select-lines and copy in the Problem view. |
 | `submit_mode` | `"browser"` | `browser` or `direct`. See [Submitting](./submit.md). |
+| `extension_port` | `0` | Optional [browser companion](../extension/README.md). Set a port from 1024 to 65535 and restart Verd. Zero disables the bridge. |
 | `browser` | `"default"` | Browser for submit pages and Problem links: `default` (the system opener: xdg-open, open, wslview) or a command with optional arguments (`"firefox"`, `"chromium --new-window"`). |
 | `border` | `"rounded"` | Box border glyphs: `rounded`, `square`, `heavy`, `double`, `ascii`, or `none` (no frame, title line only). |
 | `header` | `true` | Show the tab bar and the rule under it. The tab keys (`1`-`5`, `tab`) still work when it is hidden. |

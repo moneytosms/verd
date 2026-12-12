@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"time"
 
+	"github.com/moneytosms/verd/internal/bridge"
 	"github.com/moneytosms/verd/internal/cf"
 	"github.com/moneytosms/verd/internal/config"
 	"github.com/moneytosms/verd/internal/creds"
@@ -23,13 +24,14 @@ import (
 
 // submitter holds what a submit flow needs; fields are injectable for tests.
 type submitter struct {
-	cfg      config.Config
-	client   *cf.Client
-	store    *store.Store
-	env      submit.Env
-	run      func(argv []string, stdin []byte) error // copy tool / opener
-	interval time.Duration
-	timeout  time.Duration
+	companion *bridge.Server
+	cfg       config.Config
+	client    *cf.Client
+	store     *store.Store
+	env       submit.Env
+	run       func(argv []string, stdin []byte) error // copy tool / opener
+	interval  time.Duration
+	timeout   time.Duration
 	// direct posts the Solution with the saved session; any error means "use the browser instead".
 	direct func(ctx context.Context, contest int, index string, compilerID int, src []byte) error
 }
@@ -124,6 +126,9 @@ func (s *submitter) begin(ctx context.Context, p cf.Problem, lang string) (*Star
 	}
 	if sent {
 		return s.track(ctx, st, tr, base), nil
+	}
+	if s.companion != nil {
+		s.companion.Offer(p, s.cfg.Lang[lang].CFCompilerID, src)
 	}
 	s.handoff(st, src, submit.URL(p.ContestID, p.Index))
 	return s.track(ctx, st, tr, base), nil

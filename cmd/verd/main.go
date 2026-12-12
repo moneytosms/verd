@@ -135,6 +135,7 @@ func commands(out io.Writer, path string) map[string]func(args []string) error {
 		"login":       func(args []string) error { return loginCmd(out, os.Stdin, credStore()) },
 		"logout":      func(args []string) error { return runLogout(out, args) },
 		"sync":        func(args []string) error { return runSync(out, args) },
+		"open":        runOpen,
 		"daily":       func(args []string) error { return runDaily(out, path) },
 		"keys":        func(args []string) error { return keysCmd(out, path, args[1:]) },
 		"lang":        func(args []string) error { return langCmd(out, path, args[1:]) },
@@ -414,7 +415,7 @@ func buildSettings(cfg config.Config) map[string]string {
 		"default_lang": cfg.DefaultLang, "autotest": fmt.Sprint(cfg.Autotest), "resume": fmt.Sprint(cfg.Resume),
 		"time_multiplier": fmt.Sprint(cfg.TimeMultiplier), "float_eps": fmt.Sprint(cfg.FloatEps),
 		"editor": cfg.Editor, "source_cf": fmt.Sprint(cfg.SourceCF), "source_cses": fmt.Sprint(cfg.SourceCSES), "split": cfg.Split, "embed_ratio": fmt.Sprint(cfg.EmbedRatio), "embed_focus_key": cfg.EmbedFocusKey,
-		"embed_side": cfg.EmbedSide, "embed_zoom": fmt.Sprint(cfg.EmbedZoom), "border": cfg.Border, "submit_mode": cfg.SubmitMode, "browser": cfg.Browser,
+		"embed_side": cfg.EmbedSide, "embed_zoom": fmt.Sprint(cfg.EmbedZoom), "border": cfg.Border, "submit_mode": cfg.SubmitMode, "browser": cfg.Browser, "extension_port": fmt.Sprint(cfg.ExtensionPort),
 		"images": cfg.Images, "reading_width": fmt.Sprint(cfg.ReadingWidth), "reading_margin": fmt.Sprint(cfg.ReadingMargin),
 		"reading_spacing": cfg.ReadingSpacing, "reading_headings": cfg.ReadingHeadings,
 		"reading_math": cfg.ReadingMath, "reading_emphasis": fmt.Sprint(cfg.ReadingEmphasis),
@@ -480,6 +481,15 @@ func runTUI(path string) error {
 		Settings:    buildSettings(cfg),
 		LangSummary: langSummary(cfg),
 	}
+	// Do not expose any listener until the user chooses a port. A failed
+	// bridge must not prevent the ordinary terminal workflow from starting.
+	ready := make(chan struct{})
+	companion, browserNotice := startCompanion(cfg, ready, func() *tea.Program { return prog })
+	if companion != nil {
+		defer companion.Close()
+		sub.companion = companion
+		deps.PairBrowser = companion.Pair
+	}
 	deps.NewerVersion = newerRelease
 	deps.Update = runUpdate
 	deps.WhatsNew = whatsNew
@@ -508,10 +518,14 @@ func runTUI(path string) error {
 	}
 
 	note := workspace.Warning(workspace.New(cfg.Workspace).Root, os.Getenv("WSL_DISTRO_NAME") != "")
+	if browserNotice != "" {
+		note = browserNotice
+	}
 	model := tui.New(data.Problems, note, deps).WithTheme(cfg.Theme).WithBackground(cfg.Background).WithData(data)
 	statePath := filepath.Join(config.DataDir(), "state.json")
 	model = restoreState(model, statePath, cfg.Resume)
 	prog = tea.NewProgram(model)
+	close(ready)
 	go srv.Serve(func(ctx context.Context, req ipc.Request, emit func(ipc.Message)) error {
 		current := *profiles.Load()
 		updated := *sub
@@ -544,6 +558,7 @@ func checkKeys(cfg config.Config, path string) (map[string][]string, error) {
 // ipcHandler serves `verd test|submit|stress` from another shell through the running TUI.
 func ipcHandler(cfg config.Config, s *store.Store, client *cf.Client, sub *submitter, prog *tea.Program) ipc.Handler {
 	return dispatch(map[string]ipc.Handler{
+		"open":   openHandler(prog),
 		"test":   testHandler(cfg, config.CacheDir(), detailFor(s, client), modeFor(s), func(r tui.ExternalRun) { prog.Send(r) }),
 		"submit": submitHandler(sub, func(r tui.ExternalSubmit) { prog.Send(r) }),
 		"stress": stressHandler(cfg, config.CacheDir(), detailFor(s, client), modeFor(s), func(r tui.ExternalRun) { prog.Send(r) }),
