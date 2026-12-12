@@ -114,13 +114,12 @@ func Render(statementHTML string, width int, style string, o Options) (string, e
 	st := doc.Find(".problem-statement")
 	st.Find(".header, .sample-tests").Remove() // shown separately
 	prepStatement(st)
+	renderMath(st, o.Math)
 	body, err := st.Html()
 	if err != nil {
 		return "", err
 	}
-	// Maths becomes inline code, so the terminal draws it in its own colour and background.
-	texBody := convertTeX(body, mathCode(o.Math))
-	markdown, err := md.ConvertString(texBody)
+	markdown, err := md.ConvertString(body)
 	if err != nil {
 		return "", err
 	}
@@ -200,6 +199,21 @@ func rowText(tr *goquery.Selection) string {
 		cells = append(cells, strings.TrimSpace(td.Text()))
 	})
 	return strings.Join(cells, " │ ")
+}
+
+// Convert only ordinary text nodes: a stray delimiter must not swallow
+// tags, modify a link target or turn literal code into a formula. Plain
+// clients read the same tree, replacing the display breaks with newlines.
+func renderMath(st *goquery.Selection, mode string) {
+	conv := mathCode(mode)
+	st.Find("*").AddSelection(st).Not("pre, code, pre *, code *, script, style").Contents().Each(func(_ int, n *goquery.Selection) {
+		if goquery.NodeName(n) != "#text" || !strings.Contains(n.Get(0).Data, "$$$") {
+			return
+		}
+		escaped := html.EscapeString(n.Get(0).Data)
+		rendered := mathSpans(escaped, conv, "<div>", "</div>")
+		n.ReplaceWithHtml(rendered)
+	})
 }
 
 // mathCode renders one maths span as inline code. unicode shows the symbols; latex and raw show the TeX source.

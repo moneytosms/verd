@@ -1495,6 +1495,11 @@ func (m Model) updateDiff(r *testRun, msg tea.KeyPressMsg) (tea.Model, tea.Cmd) 
 	switch msg.String() {
 	case "esc", "d", "q":
 		r.diff = false
+	case "[", "]":
+		if r.overall != runner.CE {
+			m = m.jumpFailure(msg.String() == "]")
+			r.diffOff, r.diffInit = 0, false
+		}
 	case "e":
 		if r.overall == runner.CE {
 			return m.editAtError()

@@ -75,10 +75,10 @@ func (m Model) screenModalBox() []string {
 // runDiffBox is the diff of the selected run row, or the compile error; nil when neither applies.
 func (m Model) runDiffBox() []string {
 	if row, ok := m.selected(); ok && row.Res != nil {
-		return m.diffBox(*row.Res, &m.run.diffOff, &m.run.diffInit, "")
+		return m.diffBox(*row.Res, &m.run.diffOff, &m.run.diffInit, "  {problem.prev_failure}/{problem.next_failure} failed")
 	}
 	if m.run.overall == runner.CE {
-		return m.textBox("Compile error", cleanLines(m.run.compile), &m.run.diffOff, true)
+		return m.textBox("Compile error", cleanLines(m.run.compile), &m.run.diffOff, true, "")
 	}
 	return nil
 }
@@ -91,7 +91,7 @@ func (m Model) modalSize(maxW, maxH int) (w, h int) {
 func (m Model) diffBox(res runner.Result, diffOff *int, diffInit *bool, extra string) []string {
 	switch res.Verdict {
 	case runner.RE, runner.TLE, runner.MLE:
-		return m.textBox(res.Name+"  "+strings.TrimSpace(res.Verdict), runtimeErrLines(res), diffOff, false)
+		return m.textBox(res.Name+"  "+strings.TrimSpace(res.Verdict), runtimeErrLines(res), diffOff, false, extra)
 	}
 	st := m.styles()
 	w, h := m.modalSize(100, 36)
@@ -156,7 +156,7 @@ func runtimeErrLines(res runner.Result) []string {
 }
 
 // textBox is a scrollable plain-text modal (compiler output, runtime errors); hl marks file:line lines.
-func (m Model) textBox(title string, lines []string, off *int, hl bool) []string {
+func (m Model) textBox(title string, lines []string, off *int, hl bool, hint string) []string {
 	st := m.styles()
 	w, h := m.modalSize(100, 36)
 	rows := max(3, h-3)
@@ -170,7 +170,6 @@ func (m Model) textBox(title string, lines []string, off *int, hl bool) []string
 		}
 		body = append(body, l)
 	}
-	hint := ""
 	if hl && m.deps.EditAt != nil {
 		hint = "  {problem.edit} open at first error"
 	}

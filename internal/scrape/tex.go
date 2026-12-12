@@ -6,10 +6,12 @@ import (
 )
 
 var multiSpace = regexp.MustCompile(` {2,}`)
-var texSpan = regexp.MustCompile(`(?s)\$\$\$(.+?)\$\$\$`)
 
-// ConvertTeX replaces every $$$...$$$ span in s with a Unicode rendering of its LaTeX.
-// Run it on the raw HTML before HTML-to-markdown, which would escape `_` and `\`.
+// Codeforces configures MathJax with three dollars for inline math and
+// six for display math. Match the longer pair first, before its prefix.
+var texSpan = regexp.MustCompile(`(?s)\${6}.+?\${6}|\${3}.+?\${3}`)
+
+// ConvertTeX renders inline and display math in plain statement text.
 func ConvertTeX(s string) string {
 	return convertTeX(s, unicodeMath)
 }
@@ -57,14 +59,27 @@ func supportedMath(latex string) bool {
 	return depth == 0
 }
 
-// convertTeX replaces each $$$...$$$ span in s with conv of its LaTeX source.
+// convertTeX gives display formulas their own line.
 func convertTeX(s string, conv func(latex string) string) string {
+	return mathSpans(s, conv, "\n", "\n")
+}
+
+func mathSpans(s string, conv func(string) string, before, after string) string {
 	return texSpan.ReplaceAllStringFunc(s, func(m string) string {
+		if len(m) > 12 && strings.HasPrefix(m, "$$$$$$") && strings.HasSuffix(m, "$$$$$$") {
+			return before + conv(m[6:len(m)-6]) + after
+		}
 		return conv(m[3 : len(m)-3])
 	})
 }
 
 var symbols = map[string]string{
+	"gets": "←", "longrightarrow": "⟶", "longleftarrow": "⟵", "Longrightarrow": "⟹", "Longleftrightarrow": "⟺",
+	"lbrace": "{", "rbrace": "}", "lVert": "‖", "rVert": "‖", "parallel": "∥", "perp": "⊥",
+	"triangle": "△", "angle": "∠", "degree": "°", "cong": "≅", "sim": "∼", "propto": "∝",
+	"wedge": "∧", "vee": "∨", "supset": "⊃", "supseteq": "⊇", "varnothing": "∅", "nexists": "∄",
+	"Gamma": "Γ", "Theta": "Θ", "Lambda": "Λ", "Pi": "Π", "Phi": "Φ", "Psi": "Ψ", "psi": "ψ", "nu": "ν", "chi": "χ", "zeta": "ζ",
+	"deg": "deg", "lim": "lim", "exp": "exp", "dotsc": "…", "dotsm": "…", "dotsi": "…",
 	"leqslant": "≤", "geqslant": "≥", "ll": "≪", "gg": "≫", "notin": "∉", "nmid": "∤",
 	"mapsto": "↦", "Rightarrow": "⇒", "Leftrightarrow": "⇔", "implies": "⇒", "iff": "⇔", "leftrightarrow": "↔",
 	"lvert": "|", "rvert": "|", "vert": "|", "Vert": "‖", "langle": "⟨", "rangle": "⟩", "setminus": "∖",
@@ -228,6 +243,8 @@ func readGroup(r []rune, i int) (string, int) {
 	depth, j := 1, i+1
 	for ; j < len(r) && depth > 0; j++ {
 		switch r[j] {
+		case '\\':
+			j = cmdEnd(r, j) - 1 // escaped braces are literal, not group boundaries
 		case '{':
 			depth++
 		case '}':

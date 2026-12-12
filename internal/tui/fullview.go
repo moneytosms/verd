@@ -188,14 +188,17 @@ func (m Model) fullHead(row caseRow, res *runner.Result, cw int) []string {
 // fullMismatch is the first differing line and how many lines differ.
 func (m Model) fullMismatch(row caseRow, res *runner.Result) string {
 	mm := res.Mismatch
-	_, bg := diffLines(runner.Mode(m.mode()), cleanLines(row.Want), cleanLines(res.Output))
+	bw, bg := diffLines(runner.Mode(m.mode()), cleanLines(row.Want), cleanLines(res.Output))
+	// Count the union of marked rows: missing output has no actual row
+	// to mark, and extra output has no expected row.
+	total := max(len(bw), len(bg))
 	n := 0
-	for _, b := range bg {
-		if b {
+	for i := range total {
+		if (i < len(bw) && bw[i]) || (i < len(bg) && bg[i]) {
 			n++
 		}
 	}
-	return fmt.Sprintf("first difference: line %d col %d (%d/%d lines differ): want %q got %q", mm.Line, mm.Col, n, len(bg), clip(clean(mm.Want), 30), clip(clean(mm.Got), 30))
+	return fmt.Sprintf("first difference: line %d col %d (%d/%d lines differ): want %q got %q", mm.Line, mm.Col, n, total, clip(clean(mm.Want), 30), clip(clean(mm.Got), 30))
 }
 
 // fullWhy is why the test failed: the hint, the failing location with its code, and the trace.

@@ -136,3 +136,36 @@ func TestDiffWheelClampsAndReverses(t *testing.T) {
 		t.Fatal("k did not move after wheel overscroll in diff")
 	}
 }
+
+func TestDiffJumpBetweenFailures(t *testing.T) {
+	m := longTestModel(t)
+	m.cases = []Case{{Name: "wrong"}, {Name: "pass"}, {Name: "timeout"}, {Name: "unrun"}}
+	m.run = &testRun{results: []runner.Result{
+		{Name: "wrong", Verdict: runner.WA, Expected: m.cases[0].Input, Output: "oops"},
+		{Name: "pass", Verdict: runner.AC},
+		{Name: "timeout", Verdict: runner.TLE, Input: "slow input"},
+	}}
+	m, _ = send(m, "d")
+	m, _ = send(m, "j")
+	m, _ = send(m, "]")
+	if !m.run.diff || m.tsel != 2 || m.run.diffOff != 0 {
+		t.Fatalf("diff did not advance to timeout: %s", plain(m))
+	}
+	mustHave(t, plain(m), "slow input")
+	m, _ = send(m, "[")
+	mustHave(t, plain(m), "Diff: wrong", "oops")
+	m, _ = send(m, "esc")
+	if m.run.diff || m.tsel != 0 {
+		t.Fatal("did not keep current failure after closing")
+	}
+}
+
+func TestMissingOutputIsCounted(t *testing.T) {
+	m := longTestModel(t)
+	m.cases = []Case{{Name: "wrong", Want: "a\nb\nc\n"}}
+	m.run = &testRun{results: []runner.Result{
+		{Name: "wrong", Verdict: runner.WA, Expected: "a\nb\nc\n", Output: "a\n", Mismatch: &runner.Mismatch{Line: 2, Col: 1, Want: "b"}},
+	}}
+	m, _ = send(m, "f")
+	mustHave(t, plain(m), "2/3 lines differ")
+}

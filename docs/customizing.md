@@ -224,6 +224,8 @@ Your terminal sets the font. What verd controls is how a statement is laid out a
 | `reading_math` | `unicode`, `latex`, `raw` | Maths is drawn as code, so it stands out from the text. `unicode` shows symbols (`1 ≤ w ≤ 10⁹`); `latex` shows the TeX source (`1 \le w \le 10^9`). `raw` is the same as `latex`. The terminal cannot typeset real LaTeX. |
 | `reading_emphasis` | `true`, `false` | `false` turns italics and bold into plain text, for fonts that render them badly. |
 
+Verd recognizes Codeforces inline (`$$$…$$$`) and display (`$$$$$$…$$$$$$`) formulas. The Unicode reader handles common comparisons, arrows, sets, Greek letters, subscripts, powers, fractions, square roots and binomials. Unsupported commands and environments such as matrices stay as TeX rather than losing their grouping. Use **Reading → Math rendering → raw** for the source or open the original page for full typesetting. Literal code blocks are not interpreted as math.
+
 Colors of headings and text come from the theme (see [Themes](#themes-and-styling)); `glamour_dark` / `glamour_light` in a theme pick the statement style.
 
 ### Reading palettes

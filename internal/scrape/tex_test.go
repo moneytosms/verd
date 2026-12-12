@@ -5,6 +5,8 @@ import "testing"
 func TestConvertTeX(t *testing.T) {
 	for in, want := range map[string]string{
 		`$$$1 \le n \le 2 \cdot 10^5$$$`:                    "1 ≤ n ≤ 2 · 10⁵",
+		`$$$$$$\Theta(n)\Longrightarrow A\supseteq B$$$$$$`: "\nΘ(n)⟹ A⊇ B\n",
+		`$$$\text{a\}b} + \angle ABC$$$`:                    "a}b + ∠ ABC",
 		`$$$a_i$$$`:                                         "aᵢ",
 		`$$$10^{-6}$$$`:                                     "10⁻⁶",
 		`$$$1 \le t \le 10^4$$$`:                            "1 ≤ t ≤ 10⁴",

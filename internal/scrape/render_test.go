@@ -230,3 +230,44 @@ func TestStatementEntitiesAndUnsupportedMath(t *testing.T) {
 		}
 	}
 }
+
+func TestStatementDisplayMathAndLiteralCode(t *testing.T) {
+	// These are the inlineMath and displayMath delimiters in testdata/1A.html.
+	const raw = `<div class="problem-statement"><p>Take $$$a_1$$$ then $$$$$$\frac{a+b}{2} \leq n$$$$$$ next. <a href="https://example.org/guide">Reference</a></p><pre>$$$x_2$$$</pre><p>Literal <code>$$$y_3$$$</code>.</p></div>`
+	for _, mode := range []string{"unicode", "raw", "plain"} {
+		o := DefaultOptions()
+		o.Math = mode
+		var out string
+		var err error
+		if mode == "plain" {
+			out, err = PlainStatement(raw)
+		} else {
+			out, err = Render(raw, 120, "notty", o)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		inline, display := "a₁", "(a+b)/2 ≤ n"
+		if mode == "raw" {
+			inline, display = "a_1", `\frac{a+b}{2} \leq n`
+		}
+		if !strings.Contains(out, inline) || !strings.Contains(out, "$$$x_2$$$") || !strings.Contains(out, "$$$y_3$$$") {
+			t.Errorf("%s: math or literal code lost: %q", mode, out)
+		}
+		if !strings.Contains(out, "Reference") || strings.Contains(out, "<a ") || strings.Contains(out, "</") {
+			t.Errorf("%s: link lost or markup leaked: %q", mode, out)
+		}
+		if mode != "plain" && !strings.Contains(out, "https://example.org/guide") {
+			t.Errorf("%s: link target lost: %q", mode, out)
+		}
+		found := false
+		for _, l := range strings.Split(out, "\n") {
+			if strings.TrimSpace(l) == display {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%s: missing standalone formula: %q", mode, out)
+		}
+	}
+}

@@ -20,13 +20,14 @@ func PlainStatement(raw string) (string, error) {
 	body.Find(".header,.sample-tests,script,style,noscript").Remove()
 	body.Find("img").ReplaceWithHtml("<span>[image on original page]</span>")
 	prepStatement(body)
+	renderMath(body, "unicode")
 	body.Find("li").PrependHtml("• ")
 	body.Find("br").ReplaceWithHtml("\n")
 	body.Find("p,h1,h2,h3,h4,li,pre,div").Each(func(_ int, el *goquery.Selection) {
 		el.BeforeHtml("\n")
 		el.AfterHtml("\n")
 	})
-	text := stripControl(ConvertTeX(body.Text()))
+	text := stripControl(body.Text())
 	lines := strings.Split(text, "\n")
 	out := lines[:0]
 	for _, line := range lines {
