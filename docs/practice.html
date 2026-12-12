@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Practice without an account · verd</title><meta name="description" content="Start offline, revisit problems and replay a failed test."><meta name="theme-color" content="#0f1012">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg"><link rel="apple-touch-icon" href="../assets/favicon.svg"><meta property="og:title" content="Verd: competitive programming on your machine"><meta property="og:image" content="https://moneytosms.github.io/verd/assets/launch.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="../assets/site.css"></head><body class="docs"><a class="skip" href="#main">Skip to content</a><header class="bar" id="bar"><a class="logo" href="../index.html"><img src="../assets/favicon.svg" alt="" width="28" height="28">verd</a><nav class="links" id="menu" aria-label="Site"><a href="../index.html#how">Workspace</a><a href="../index.html#features">Practice</a><a href="../index.html#film">Film</a><a href="../guide/index.html">Guide</a><a class="on" aria-current="page" href="../docs/index.html">Reference</a><a href="../install.html">Install</a></nav><div class="acts"><a class="gh" href="https://github.com/moneytosms/verd">GitHub</a><a class="key blue" href="../index.html#install">Get Verd</a><button class="key burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button></div><span class="prog"></span></header><main id="main"><div class="layout"><nav class="side" aria-label="Documentation"><h4>Documentation</h4><a href="next-release.html">Verd 1.0</a><a href="customizing.html">Customizing</a><a href="config.html">Configuration</a><a href="keys.html">Keys</a><a href="testing.html">Testing and stress</a><a class="on" aria-current="page" href="practice.html">Practice</a><a href="neovim.html">Neovim and editors</a><a href="embedded-pane.html">Embedded pane</a><a href="sources.html">Sources</a><a href="submit.html">Submitting</a><a href="contests.html">Contest sessions</a><a href="editorials.html">Editorials</a><a href="cli-api.html">CLI API</a></nav>
+<article class="prose"><h1 id="practice-without-an-account">Practice without an account</h1>
+<h2 id="first-solve-offline">First solve, offline<a class="anchor" href="#first-solve-offline">#</a></h2>
+<p>Run <code>verd learn --lang python</code> (or <code>cpp</code> / <code>c</code>) with a local interpreter or compiler.
+Verd creates <strong>One more table</strong>, an original warm-up about seating participants at a club meeting.
+It creates a starter, a README and three sample pairs in the reserved <code>0/First</code> directory.
+Nothing is downloaded or submitted. Running <code>learn</code> again adds missing files and keeps existing edits.</p>
+<p>For the default workspace and Python:</p>
+<pre><code class="hl"><span class="sc">verd</span> learn <span class="sf">--lang</span> python
+<span class="ss">file=&#34;$HOME/verd/0/First/main.py&#34;</span>
+<span class="sc">verd</span> test <span class="ss">&#34;$file&#34;</span> <span class="sf">-v</span>
+<span class="sc">verd</span> replay show <span class="ss">&#34;$file&#34;</span></code></pre>
+<p>With a custom workspace, use the path printed by <code>learn</code>. The starter intentionally passes <strong>1 of 3</strong> samples.
+On the second sample, the starter prints 2 for seven people at tables of three. Where would the seventh person sit?
+Change the calculation in your editor, save, then run:</p>
+<pre><code class="hl"><span class="sc">verd</span> replay run <span class="ss">&#34;$file&#34;</span>   <span class="cm"># only the previous failure</span>
+<span class="sc">verd</span> test <span class="ss">&#34;$file&#34;</span>         <span class="cm"># all three samples</span></code></pre>
+<p>A successful replay is evidence for <strong>one input</strong>, not a complete solve. The local lesson has no submit action.
+If the compiler or interpreter is missing, try <code>verd doctor</code> or switch the tutorial language.</p>
+<h2 id="keep-a-contest-follow-up">Keep a contest follow-up<a class="anchor" href="#keep-a-contest-follow-up">#</a></h2>
+<p>In an open TUI problem with a solution, press <strong>Ctrl+K</strong>, search <strong>redo queue</strong>, and press Enter.
+Or use the command shown after a failed <code>verd test</code>. For example, after a contest:</p>
+<pre><code class="hl"><span class="sc">verd</span> redo add <span class="ss">&#34;$file&#34;</span> <span class="ss">&#34;Handle a final partially filled table&#34;</span>
+<span class="sc">verd</span> redo
+<span class="sc">verd</span> redo later <span class="ss">&#34;$file&#34;</span>
+<span class="sc">verd</span> redo done <span class="ss">&#34;$file&#34;</span></code></pre>
+<ul>
+<li><strong>add</strong> puts a solution on the due-now list. Re-adding without a note keeps the old note.</li>
+<li><strong>later</strong> schedules the next review 1, 3, 7, then 14 days from now. The list is sorted by due time.</li>
+<li><strong>done</strong> removes the review only. It does not mark a judge problem solved or delete its failure.</li>
+</ul>
+<p>Review is explicit. A contest, failed attempt, or session end never launches an editor, runs code or submits on its own.
+The same solution file can be tested from the terminal, editor or desktop. Tests and reviews are local, not a second judge.</p>
+<h2 id="what-replay-keeps">What replay keeps<a class="anchor" href="#what-replay-keeps">#</a></h2>
+<p><code>verd replay</code> lists the latest saved case per solution in this workspace. For a specific path use
+<code>verd replay show FILE</code>, <code>verd replay run FILE</code> or <code>verd replay forget FILE</code>.</p>
+<p>A failing test run keeps its <strong>first</strong> judged failure, including input, expected and actual output,
+stderr, effective limits, comparison mode and the main source file's SHA-256. A stress mismatch also saves
+the seed or inclusive seed range, including multi-case failures that only reproduce together.
+A stress crash or timeout with no reference output is unjudged if the corrected program finishes.
+Compilation errors and cancellations do not replace the case.</p>
+<p>Replay uses the <strong>current</strong> solution, language configuration and, if required, current custom checker.
+It uses a private temporary test pair, never reruns the generator and never replaces the saved failure.
+As with normal local testing, only run code and checkers you trust. There is no sandbox.
+Exit 0 means AC, 1 a completed non-AC run, and 2 an invalid request or setup error.
+Append <code>--json</code> to any practice command for a versioned result envelope.</p>
+<h2 id="data-and-export">Data and export<a class="anchor" href="#data-and-export">#</a></h2>
+<p>The queue, notes and saved failures live in a separate SQLite file in the private
+<code>$XDG_DATA_HOME/verd/practice/</code> directory (normally <code>~/.local/share/verd/practice/</code>).
+No solution source is copied. Output and error previews are capped at 64 KiB each.
+If the input or expected output exceeds 4 MiB, the source changes during a test, or storage fails,
+the previous record may remain. Compare the printed revision before relying on it.
+Set <code>VERD_NO_REPLAY=1</code> <strong>before starting each Verd process</strong>, including a running TUI,
+to disable new failure captures. Existing records remain until forgotten.</p>
+<pre><code class="hl"><span class="sc">verd</span> redo export <span class="ss">&#34;$HOME/verd-practice.json&#34;</span></code></pre>
+<p>This writes a private, versioned JSON snapshot of this workspace's review notes and latest saved failures.
+It refuses to overwrite any existing file. Non-UTF-8 case data has an additional lossless <code>raw_base64</code> field.
+Keep the export private: it includes absolute paths, notes, inputs and outputs. It is a data export,
+not an executable restore file or a backup of your source code. Back up your workspace separately.</p>
+<div class="pager"><a href="testing.html"><small>Previous</small>Testing and stress</a><a class="next" href="neovim.html"><small>Next</small>Neovim and editors</a></div></article><aside class="toc"><h4>On this page</h4><a href="#first-solve-offline">First solve, offline</a><a href="#keep-a-contest-follow-up">Keep a contest follow-up</a><a href="#what-replay-keeps">What replay keeps</a><a href="#data-and-export">Data and export</a></aside></div></main><footer><a class="return" href="../index.html"><img width="36" height="36" src="../assets/logo.svg" alt="">verd</a><div class="foot"><div><a href="../guide/index.html">Guide</a><a href="../docs/index.html">Docs</a><a href="../usage.html">Usage</a></div><div><a href="../install.html">Install</a><a href="https://github.com/moneytosms/verd/releases">Releases</a><a href="../docs/keys.html">Keys</a></div><div><a href="https://github.com/moneytosms/verd">GitHub</a><a href="https://github.com/moneytosms/verd/issues">Issues</a><a href="../guide/troubleshooting.html">Troubleshooting</a></div><div class="wide"><span>Verd · Competitive programming for Linux and macOS.</span><span class="soft">MIT licensed. Not affiliated with Codeforces or CSES.</span></div></div><div class="last"><span>Codeforces + CSES</span><a class="key blue" href="../index.html#install">Install Verd</a></div></footer><script src="../assets/site.js" defer></script></body></html>

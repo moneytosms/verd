@@ -1,0 +1,151 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verd 1.0 · verd</title><meta name="description" content="Choose a client, export a stats card and review submission options."><meta name="theme-color" content="#0f1012">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg"><link rel="apple-touch-icon" href="../assets/favicon.svg"><meta property="og:title" content="Verd: competitive programming on your machine"><meta property="og:image" content="https://moneytosms.github.io/verd/assets/launch.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="../assets/site.css"></head><body class="docs"><a class="skip" href="#main">Skip to content</a><header class="bar" id="bar"><a class="logo" href="../index.html"><img src="../assets/favicon.svg" alt="" width="28" height="28">verd</a><nav class="links" id="menu" aria-label="Site"><a href="../index.html#how">Workspace</a><a href="../index.html#features">Practice</a><a href="../index.html#film">Film</a><a href="../guide/index.html">Guide</a><a class="on" aria-current="page" href="../docs/index.html">Reference</a><a href="../install.html">Install</a></nav><div class="acts"><a class="gh" href="https://github.com/moneytosms/verd">GitHub</a><a class="key blue" href="../index.html#install">Get Verd</a><button class="key burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button></div><span class="prog"></span></header><main id="main"><div class="layout"><nav class="side" aria-label="Documentation"><h4>Documentation</h4><a class="on" aria-current="page" href="next-release.html">Verd 1.0</a><a href="customizing.html">Customizing</a><a href="config.html">Configuration</a><a href="keys.html">Keys</a><a href="testing.html">Testing and stress</a><a href="practice.html">Practice</a><a href="neovim.html">Neovim and editors</a><a href="embedded-pane.html">Embedded pane</a><a href="sources.html">Sources</a><a href="submit.html">Submitting</a><a href="contests.html">Contest sessions</a><a href="editorials.html">Editorials</a><a href="cli-api.html">CLI API</a></nav>
+<article class="prose"><h1 id="verd-10">Verd 1.0</h1>
+<p>The <a href="https://github.com/moneytosms/verd/blob/main/README.md#install">installer</a> installs the CLI and terminal UI. Desktop, the browser companion and the Neovim plugin are separate. Use matching versions if you combine them. <a href="../guide/desktop.html">Desktop shortcuts and first solve</a></p>
+<h2 id="pick-a-starting-point">Pick a starting point<a class="anchor" href="#pick-a-starting-point">#</a></h2>
+<h3 id="new-to-competitive-programming">New to competitive programming</h3>
+<p>Start with the offline lesson. No judge account, network sync or editor
+plugin is needed. Install Python 3 or use a C or C++ compiler.</p>
+<ul>
+<li><strong>Desktop:</strong> follow the <a href="https://github.com/moneytosms/verd/blob/main/desktop/README.md#build-on-your-own-machine">macOS or Linux build steps</a>.
+Run <code>./desktop/build.sh</code> from the repository root after installing the native
+dependencies. Launch <code>open dist/Verd.app</code> on macOS or
+<code>./dist/verd-linux/verd-desktop</code> on Linux. Keep the bundle intact: each
+Wails window uses the matching CLI packaged beside it. In <strong>Setup</strong>, check
+your tools and workspace. Start the offline lesson, prepare a solution,
+save your changes in <strong>Solution</strong> and run the samples.</li>
+<li><strong>Terminal:</strong> <a href="#terminal-or-editor">build the CLI</a> and run
+<code>verd learn --lang python</code>. Copy the test command it prints.</li>
+</ul>
+<p><strong>1 of 3 passing is intentional.</strong> Look at the sample with seven people and
+three seats per table. Change the calculation so nobody is left standing,
+save, then run all three again. <a href="practice.html">Practice guide</a></p>
+<h3 id="starting-from-a-problem-in-the-browser">Starting from a problem in the browser</h3>
+<p>Load <code>extension/</code> unpacked in Chrome's developer mode, or temporarily load
+<code>extension/manifest.json</code> from Firefox's <code>about:debugging</code>. Reload existing
+problem tabs. <a href="https://github.com/moneytosms/verd/blob/main/extension/README.md">Installation and pairing</a></p>
+<ul>
+<li><strong>Just reading?</strong> Enable <strong>Focus</strong> for Codeforces. No Verd process or key
+is needed. Press Esc outside text fields to restore the page.</li>
+<li><strong>Already in Neovim?</strong> Choose <strong>Neovim · copy :VerdOpen</strong>, enable <strong>Show Solve
+in Verd</strong> and paste the copied command into Neovim. This does not control
+your editor remotely.</li>
+<li><strong>Using Desktop or the terminal UI?</strong> Pair each running client separately
+and enable <strong>Show Solve in Verd</strong>. In Desktop use <strong>Setup</strong>; in the TUI
+search Settings for <strong>Pair browser</strong> after enabling the listener.
+Enter the same base port for both, but use each client's own key.</li>
+</ul>
+<p><strong>Auto</strong> uses the last successful destination when both paired clients
+respond, initially Desktop. Pin a client if you never want to switch.
+A click sends a problem reference, not your browser session. It does not
+launch a closed app, run a solution or submit. For a live contest use the
+original contest URL. The extension cannot give Verd access to a restricted
+statement.</p>
+<h3 id="terminal-or-editor">Terminal or editor</h3>
+<p>Install the CLI, or build from source as follows. From the repository root, use the Go version in <a href="https://github.com/moneytosms/verd/blob/main/go.mod">go.mod</a>.
+Keep this build on the current shell's PATH without replacing your installed CLI:</p>
+<pre><code class="hl"><span class="sc">go</span> build <span class="sf">-o</span> ./dist/bin/verd ./cmd/verd
+<span class="sc">export</span> <span class="ss">PATH=&#34;$PWD/dist/bin:$PATH&#34;</span>
+<span class="sc">verd</span> init       <span class="cm"># first setup only</span>
+<span class="sc">verd</span> doctor
+<span class="sc">verd</span>            <span class="cm"># open the terminal UI</span></code></pre>
+<p>Use <strong>Ctrl+K</strong> for actions and <strong>?</strong> for the current shortcuts.
+For stock Neovim or LazyVim, point the <a href="neovim.html#optional-verdnvim-plugin">plugin</a>
+at this local checkout. Start Neovim from the same shell or set its <code>bin</code>
+to the absolute path of the matching CLI. Try <code>:checkhealth verd</code>,
+<code>:VerdLearn python</code>, then <code>:VerdTest</code> on the saved file.</p>
+<h2 id="take-the-tour">Take the tour<a class="anchor" href="#take-the-tour">#</a></h2>
+<ul>
+<li><strong>Desktop:</strong> select <strong>Take a tour</strong> on the start screen, or <strong>Settings &gt;
+Start tour</strong> later. The highlight follows the actual controls.</li>
+<li><strong>TUI:</strong> choose <strong>Settings &gt; Restart tour</strong>, or press <strong>Ctrl+K</strong>, search for
+<strong>Restart tour</strong> and press Enter. Use the arrow keys or click <strong>Back</strong> and
+<strong>Next</strong>. Esc skips the rest. The tour previews tabs without changing your
+filters, launching an editor or testing code. It stays out of contest sessions.</li>
+</ul>
+<h2 id="keep-one-workspace">Keep one workspace<a class="anchor" href="#keep-one-workspace">#</a></h2>
+<p>The TUI, desktop and editor use the same configured solution folder, language
+templates and local judge. Changing the workspace does not move files.
+Restart running clients after a change. Skip <code>verd --here</code> unless you want
+to work in a different folder. Only test code and checkers you trust: they
+run with your local permissions.</p>
+<ul>
+<li><strong>Review later:</strong> <code>verd redo add FILE &quot;Check the boundary case&quot;</code> adds a
+reminder. <code>verd redo later FILE</code> postpones it. <code>verd redo done FILE</code> clears
+the reminder without marking the problem solved.</li>
+<li><strong>Reproduce a failure:</strong> <code>verd replay show FILE</code> inspects the stored case.
+<code>verd replay run FILE</code> tests today's code against that case. Run
+<code>verd test FILE</code> for the full suite. The <a href="practice.html#data-and-export">practice export</a>
+contains private notes, paths and test data. Keep it off public profiles.</li>
+<li><strong>Desktop shortcuts:</strong> <strong>Ctrl/Cmd+K</strong> opens commands. In <strong>Settings</strong>,
+adjust text size, density, surface and motion. Turn on <strong>Vim navigation</strong>
+for <strong>j/k</strong>, <strong>gg/G</strong> and <strong>Ctrl+D/U</strong> in the list and reader, and Vim
+bindings in the built-in editor. Use the Neovim plugin for your own config.</li>
+<li><strong>Code intelligence:</strong> in Desktop Settings, turn on <strong>On demand</strong> or
+<strong>Automatic</strong>. Choose a system or custom server, or explicitly install the
+pinned Python server. clangd covers C/C++; Pyright covers Python. Editing and
+local tests work without either.</li>
+<li><strong>Vim keys in the TUI:</strong> <code>verd keys preset vim</code> replaces custom bindings.
+Back them up first with <code>verd keys export &gt; my-keys.toml</code> and restore with
+<code>verd keys import my-keys.toml</code>.</li>
+</ul>
+<h2 id="review-a-solution-before-submitting">Review a solution before submitting<a class="anchor" href="#review-a-solution-before-submitting">#</a></h2>
+<p>For online problems in Desktop, open <strong>Solution &gt; Review submission</strong>.
+Check the saved code, copy it and choose the judge window or your browser.
+On the official form, verify the account, problem and language before you
+paste and submit. Closing the window does not confirm a submission.</p>
+<p>For the same compact window from the TUI, run the CLI bundled with Desktop
+and choose <strong>Settings &gt; Judge window &gt; compact</strong>. The standalone CLI falls
+back to the regular browser. These shared settings also work from a terminal:</p>
+<pre><code class="hl"><span class="sc">verd</span> config set submit_window compact
+<span class="sc">verd</span> config set remember_submit_login true  <span class="cm"># optional, on a private computer only</span></code></pre>
+<p>The remembered WebKit profile is separate from your browser and shared by the
+bundled clients for each judge. Private mode is the default. On macOS, remembering
+requires macOS 14 or later. Live sign-in has not been verified.
+<a href="submit.html#compact-window-in-the-cli-and-tui">Sign-in and fallback</a></p>
+<h2 id="share-a-stats-card">Share a stats card<a class="anchor" href="#share-a-stats-card">#</a></h2>
+<p>See solved counts for Codeforces and CSES, plus a Codeforces rating
+breakdown. These are <strong>local snapshots</strong>, not live or verified profiles.
+They count distinct cached Codeforces accepts and CSES solved marks,
+not local sample passes. Refresh your history before sharing. If you use
+multiple handles, keep separate Verd data directories: switching handles
+alone does not separate cached results.</p>
+<ul>
+<li><strong>Desktop:</strong> open <strong>Stats</strong> and, once there are solves, expand <strong>Export
+progress</strong>. Choose a format and palette, then <strong>Save as…</strong>.</li>
+<li><strong>TUI:</strong> press <strong>3</strong> for Stats, then <strong>e</strong>. Use <strong>f</strong> for format, <strong>t</strong>
+for theme, <strong>p</strong> for profile and <strong>l</strong> for problem links. Press Enter to
+write the displayed filename in the current directory, or Esc to cancel.</li>
+<li><strong>CLI:</strong> inspect the local totals with <code>verd api stats</code>. That JSON can
+include your handle and problem list. For a public card, use a new filename:</li>
+</ul>
+<pre><code class="hl"><span class="sc">verd</span> stats export <span class="sf">--format</span> svg <span class="sf">--theme</span> current <span class="sf">--output</span> verd.svg
+<span class="sc">verd</span> stats export <span class="sf">--format</span> png <span class="sf">--theme</span> dark <span class="sf">--output</span> verd.png
+<span class="sc">verd</span> stats export <span class="sf">--format</span> pdf <span class="sf">--theme</span> light <span class="sf">--output</span> verd.pdf</code></pre>
+<p>Profile and problem details are off by default. Add <code>--include-profile</code> or
+<code>--include-problems</code> for your Codeforces handle or up to six example problems.
+SVG and PDF can carry clickable links; PNG prints the addresses. Nothing is
+uploaded or overwritten. For a GitHub profile, put the SVG next to your README and add
+<code>![My Verd progress](./verd.svg)</code>. Regenerate the file to update the counts.</p>
+<h2 id="verification-and-limits">Verification and limits<a class="anchor" href="#verification-and-limits">#</a></h2>
+<p>Codeforces is the default. <a href="sources.html">CSES</a> is optional. Local sample
+results are not online verdicts. The desktop and extension packages are
+unsigned previews, not store releases.</p>
+<ul>
+<li><a href="https://github.com/moneytosms/verd/blob/main/desktop/README.md#verify-and-profile">Desktop checks</a> distinguish the
+bundled CLI check from the Linux WebKit window test. A successful build
+does not verify interactive use on macOS.</li>
+<li><a href="https://github.com/moneytosms/verd/blob/main/extension/README.md#verify-before-publishing">Companion checks</a> cover
+routing and offline fixtures. Firefox 134 and 142 were exercised with
+local fixtures and preconfigured keys. This does not prove interactive
+pairing, real contest access or Chrome compatibility. Test both browsers
+on live pages before distribution.</li>
+<li><a href="cli-api.html#reproducing-the-measurements">CLI measurements</a>: with a
+warm 12,000-problem database, opening it and loading data and stats took
+24.02 ms versus 37.25 ms before (median of five, Linux amd64, one Go CPU).
+The <a href="https://github.com/moneytosms/verd/blob/main/docs/research/performance.md#reproducing-the-measurements">TUI benchmarks</a>
+measure catalog work and redraws separately. Neither measures desktop
+startup, display latency or network time.</li>
+</ul>
+<div class="pager"><span></span><a class="next" href="customizing.html"><small>Next</small>Customizing</a></div></article><aside class="toc"><h4>On this page</h4><a href="#pick-a-starting-point">Pick a starting point</a><a href="#take-the-tour">Take the tour</a><a href="#keep-one-workspace">Keep one workspace</a><a href="#review-a-solution-before-submitting">Review a solution before submitting</a><a href="#share-a-stats-card">Share a stats card</a><a href="#verification-and-limits">Verification and limits</a></aside></div></main><footer><a class="return" href="../index.html"><img width="36" height="36" src="../assets/logo.svg" alt="">verd</a><div class="foot"><div><a href="../guide/index.html">Guide</a><a href="../docs/index.html">Docs</a><a href="../usage.html">Usage</a></div><div><a href="../install.html">Install</a><a href="https://github.com/moneytosms/verd/releases">Releases</a><a href="../docs/keys.html">Keys</a></div><div><a href="https://github.com/moneytosms/verd">GitHub</a><a href="https://github.com/moneytosms/verd/issues">Issues</a><a href="../guide/troubleshooting.html">Troubleshooting</a></div><div class="wide"><span>Verd · Competitive programming for Linux and macOS.</span><span class="soft">MIT licensed. Not affiliated with Codeforces or CSES.</span></div></div><div class="last"><span>Codeforces + CSES</span><a class="key blue" href="../index.html#install">Install Verd</a></div></footer><script src="../assets/site.js" defer></script></body></html>
