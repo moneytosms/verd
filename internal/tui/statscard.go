@@ -43,9 +43,10 @@ func (m Model) cardBox() []string {
 		"",
 		"f   File type       " + st.Accent.Render(strings.ToUpper(o.Format)),
 		"t   Theme           " + o.Theme,
-		"p   Show handle     " + choice(o.IncludeProfile),
+		"p   Profile link     " + choice(o.IncludeProfile),
 		"l   Problem links   " + choice(o.IncludeProblems) + " (up to 6)",
 		"",
+		st.Dim.Render("Local totals are not verified per account."),
 		st.Dim.Render("Current directory, local file only"),
 		c.filename(),
 	}

@@ -42,6 +42,7 @@ type scene []element
 
 func rgb(v uint32) color.RGBA { return color.RGBA{uint8(v >> 16), uint8(v >> 8), uint8(v), 255} }
 
+var safeHandle = regexp.MustCompile(`^[a-zA-Z0-9_.-]{1,24}$`)
 var safeProblemURL = regexp.MustCompile(`^https://(codeforces\.com/problemset/problem/[1-9][0-9]*/[A-Z][A-Z0-9]{0,7}|cses\.fi/problemset/task/[1-9][0-9]*)$`)
 
 func card(d Dashboard, o CardOptions) scene {
@@ -65,12 +66,10 @@ func card(d Dashboard, o CardOptions) scene {
 	rect(78, 24, 7, 38, accent)
 	label(100, 62, 35, true, ink, "verd")
 	label(212, 59, 18, true, muted, "SOLVED PROBLEMS")
-	if o.IncludeProfile && d.Handle != "" {
-		profile := strings.Join(strings.Fields(d.Handle), " ")
-		if len([]rune(profile)) > 24 {
-			profile = string([]rune(profile)[:24]) + "…"
-		}
-		label(706, 60, 20, true, ink, "@"+profile)
+	if o.IncludeProfile && safeHandle.MatchString(d.Handle) && strings.Trim(d.Handle, ".") != "" {
+		url := "https://codeforces.com/profile/" + d.Handle
+		label(505, 60, 20, true, accent, strings.TrimPrefix(url, "https://"))
+		s[len(s)-1].url = url
 	}
 	rect(56, 91, 1088, 2, rule)
 	label(56, 146, 23, false, muted, "Total solved")
@@ -116,7 +115,7 @@ func card(d Dashboard, o CardOptions) scene {
 		number(228+chart, y, 20, b.Count, ink)
 	}
 	rect(56, 634, 1088, 2, rule)
-	label(56, 672, 18, false, muted, "Local snapshot   /   Unique Codeforces accepts and CSES solved marks")
+	label(56, 672, 18, false, muted, "Local cache   /   Codeforces accepts and CSES solved marks   /   Not verified per account")
 	return s
 }
 

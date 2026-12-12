@@ -33,8 +33,8 @@ var helpDocs = []cmdDoc{
 	{
 		Name: "stats", Group: "The contest loop", Summary: "export a shareable local progress card",
 		Usage:    []string{"verd stats export --output PATH [--format svg|png|pdf] [--theme current|light|dark] [--include-profile] [--include-problems] [--json]"},
-		About:    "Count unique cached Codeforces accepts and CSES solved marks, including those without a cached statement. No network, publishing or file replacement. Choose a matching filename extension. Defaults to SVG and the configured background (dark for auto), without handle or links.",
-		Flags:    []opt{{"--include-profile", "include the configured Codeforces handle"}, {"--include-problems", "show up to six solved Problem links (text in PNG)"}, {"--json", "print the save result as JSON"}},
+		About:    "Count unique cached Codeforces accepts and CSES solved marks, including those without a cached statement. This is local history, not verified per account. Switching handles can mix results. No network, publishing or file replacement. Choose a matching filename extension. Defaults to SVG and the configured background (dark for auto), without handle or links.",
+		Flags:    []opt{{"--include-profile", "link the configured Codeforces handle (text in PNG)"}, {"--include-problems", "show up to six solved Problem links (text in PNG)"}, {"--json", "print the save result as JSON"}},
 		Examples: []opt{{"verd stats export --output solved.svg", "anonymous SVG"}, {"verd stats export --format pdf --theme light --output profile.pdf --include-profile --include-problems", "PDF with links"}},
 		See:      []string{"api", "sync"},
 	},
