@@ -65,10 +65,11 @@ _verd_complete() {
     cword=$COMP_CWORD
 
     case "${words[1]}" in
-        api|redo|replay)
+        api|redo|replay|stats)
             if [[ "$cword" -eq 2 ]]; then
                 case "${words[1]}" in
-                    api) COMPREPLY=($(compgen -W "list problem edit test doctor" -- "$cur")) ;;
+                    stats) COMPREPLY=($(compgen -W "export" -- "$cur")) ;;
+                    api) COMPREPLY=($(compgen -W "list problem edit test doctor stats" -- "$cur")) ;;
                     redo) COMPREPLY=($(compgen -W "list add later done export" -- "$cur")) ;;
                     replay) COMPREPLY=($(compgen -W "list show run forget" -- "$cur")) ;;
                 esac
@@ -104,7 +105,7 @@ _verd_complete() {
             ;;
         *)
             if [[ "$cword" -eq 1 ]]; then
-                COMPREPLY=($(compgen -W "init setup learn redo replay api lang open config test stress snippet editorial help submit update uninstall daily sync login logout keys themes doctor completions schema version" -- "$cur"))
+                COMPREPLY=($(compgen -W "init setup learn redo replay api stats lang open config test stress snippet editorial help submit update uninstall daily sync login logout keys themes doctor completions schema version" -- "$cur"))
             fi
             ;;
     esac
@@ -128,6 +129,7 @@ _verd() {
             local commands=(
                 "init:write config and Templates"
                 "setup:guided setup"
+                "stats:export a local progress card"
                 "api:query from an editor"
                 "replay:rerun a saved failure"
                 "redo:schedule another attempt"
@@ -166,8 +168,12 @@ _verd() {
                     local subcmds=(list show run forget)
                     _describe "operation" subcmds
                     ;;
+                stats)
+                    local subcmds=(export)
+                    _describe "operation" subcmds
+                    ;;
                 api)
-                    local subcmds=(list problem edit test doctor)
+                    local subcmds=(list problem edit test doctor stats)
                     _describe "operation" subcmds
                     ;;
                 lang)
@@ -243,7 +249,9 @@ complete -c verd -n "__fish_seen_subcommand_from" -f
 complete -c verd -n "__fish_use_subcommand_only" -f
 
 # Main commands
-complete -c verd -n "__fish_seen_subcommand_from api" -a "list problem edit test doctor"
+complete -c verd -n "__fish_use_subcommand_only" -a "stats" -d "export a local progress card"
+complete -c verd -n "__fish_seen_subcommand_from stats" -a "export"
+complete -c verd -n "__fish_seen_subcommand_from api" -a "list problem edit test doctor stats"
 complete -c verd -n "__fish_use_subcommand_only" -a "api" -d "query from an editor"
 complete -c verd -n "__fish_seen_subcommand_from replay" -a "list show run forget"
 complete -c verd -n "__fish_use_subcommand_only" -a "replay" -d "rerun a saved failure"

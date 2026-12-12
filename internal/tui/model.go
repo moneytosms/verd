@@ -109,6 +109,7 @@ type Deps struct {
 	// SaveSessionStats records the running session's stats; SaveReport writes the ended session's
 	// Markdown report and says where.
 	SaveSessionStats func(session.Stats) error
+	ExportStats      func(string, stats.CardOptions) (string, error)
 	SaveReport       func(s session.Session, markdown string) (string, error)
 	// Standings downloads the live standings of a contest with the user's row (see cf.Client.Standings).
 	Standings func(contest int) (*cf.Standing, error)
@@ -191,6 +192,8 @@ type Model struct {
 	stats       stats.Stats
 	statsScroll int
 	statsSel    int
+	csesSolved  int
+	card        *cardDialog
 	theme       theme.Theme
 	dark        bool // terminal background; dark until detected otherwise
 	help        bool
@@ -362,6 +365,7 @@ func (m Model) borderStyle() string {
 func (m Model) WithData(d Data) Model {
 	m.handle, m.rating, m.syncedAt = d.Handle, d.Rating, d.SyncedAt
 	m.Problems, m.status, m.stats = d.Problems, d.Statuses, d.Stats
+	m.csesSolved = countCSES(d.Statuses)
 	m.raw = d
 	m = m.applySession(d)
 	m.statsSel = min(m.statsSel, max(0, len(d.Stats.Unsolved)-1))
@@ -403,6 +407,7 @@ func (m Model) refresh(stage int) tea.Cmd {
 // WithStatuses sets the user's solved/attempted marks (keyed "<contest><index>").
 func (m Model) WithStatuses(st map[string]store.Status) Model {
 	m.status = st
+	m.csesSolved = countCSES(st)
 	return m.keepContestVisible().refilter()
 }
 
@@ -902,6 +907,13 @@ func (m Model) updateGroups(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 
 func (m Model) updateRun(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 	switch msg := msg.(type) {
+	case cardSaved:
+		if msg.err != nil {
+			m.Notice = "Export failed: " + clean(msg.err.Error())
+		} else {
+			m.Notice = "Saved " + clean(msg.path)
+		}
+		return m, nil, true
 	case submitStartedMsg, ExternalSubmit, subUpdateMsg, toastClearMsg, reloadMsg:
 		nm, cmd, _ := m.onSubmitMsg(msg)
 		return nm, cmd, true
@@ -1152,6 +1164,9 @@ func (m Model) onPaste(msg tea.PasteMsg) Model {
 }
 
 func (m Model) updateKeyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if m.card != nil {
+		return m.updateCard(msg)
+	}
 	if m.profiles != nil {
 		return m.updateProfiles(msg)
 	}

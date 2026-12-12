@@ -67,6 +67,7 @@ var keyActions = []keyAction{
 	{"contest", "down", "move down", ks("j", "down")},
 	{"contest", "open", "open the Problem", ks("enter")},
 
+	{"stats", "export", "export a local stats card", ks("e")},
 	{"stats", "quit", "quit", ks("q")},
 	{"stats", "down", "scroll down", ks("j", "down")},
 	{"stats", "up", "scroll up", ks("k", "up")},

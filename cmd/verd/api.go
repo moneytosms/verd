@@ -10,6 +10,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/moneytosms/verd/internal/stats"
 	"github.com/moneytosms/verd/internal/workspace"
 )
 
@@ -71,7 +72,7 @@ func runAPI(out io.Writer, path string, args []string) error {
 
 func dispatchAPI(ctx context.Context, path string, args []string) (any, error) {
 	if len(args) == 0 {
-		return nil, usageError("expected list, problem, edit, test or doctor")
+		return nil, usageError("expected list, problem, edit, test, stats or doctor")
 	}
 	action, rest := args[0], args[1:]
 	if action == "doctor" {
@@ -90,6 +91,11 @@ func dispatchAPI(ctx context.Context, path string, args []string) (any, error) {
 	}
 	defer s.Close()
 	switch action {
+	case "stats":
+		if len(rest) != 0 {
+			return nil, usageError("stats takes no arguments")
+		}
+		return stats.Snapshot(ctx, s, cfg.Handle)
 	case "list":
 		return apiList(ctx, cfg, s, rest)
 	case "problem", "edit":

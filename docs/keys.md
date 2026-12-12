@@ -95,6 +95,7 @@ Contexts: `common`, `tabs`, `app`, `problems`, `contests`, `contest`, `contest_m
 
 | Key(s) | Action | What it does |
 | --- | --- | --- |
+| `e` | `export` | export a local stats card |
 | `q` | `quit` | quit |
 | `j`, `down` | `down` | scroll down |
 | `k`, `up` | `up` | scroll up |

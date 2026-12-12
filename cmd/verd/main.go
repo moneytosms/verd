@@ -135,6 +135,7 @@ func commands(out io.Writer, path string) map[string]func(args []string) error {
 		"uninstall":   func(args []string) error { return runUninstall(out, path, args) },
 		"setup":       func(args []string) error { return setupCmd(out, os.Stdin, path, credStore()) },
 		"test":        func(args []string) error { return runTest(out, path, args) },
+		"stats":       func(args []string) error { return statsCommand(out, path, args[1:]) },
 		"learn":       func(args []string) error { return runPractice(out, path, args) },
 		"redo":        func(args []string) error { return runPractice(out, path, args) },
 		"replay":      func(args []string) error { return runPractice(out, path, args) },
@@ -777,6 +778,17 @@ func sessionDeps(d *tui.Deps, cfg config.Config, s *store.Store) {
 
 // dataDeps wires the cache, sync, settings and credentials.
 func dataDeps(d *tui.Deps, cfg config.Config, path string, s *store.Store, client *cf.Client, ctx context.Context) {
+	d.ExportStats = func(dest string, opts stats.CardOptions) (string, error) {
+		path, err := filepath.Abs(dest)
+		if err != nil {
+			return "", err
+		}
+		dashboard, err := stats.Snapshot(context.Background(), s, cfg.Handle)
+		if err != nil {
+			return "", err
+		}
+		return path, stats.Save(path, dashboard, opts)
+	}
 	d.SaveKeys = func(ctx, action string, ks []string) error { return config.SetKeys(path, ctx, action, ks) }
 	d.Reload = func() (tui.Data, error) { return loadData(s, cfg.Handle) }
 	d.Sync = func(source string) (string, error) {

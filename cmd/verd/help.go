@@ -31,8 +31,16 @@ var helpGroups = []string{"Get started", "The contest loop", "Customize", "Accou
 
 var helpDocs = []cmdDoc{
 	{
+		Name: "stats", Group: "The contest loop", Summary: "export a shareable local progress card",
+		Usage:    []string{"verd stats export --output PATH [--format svg|png|pdf] [--theme current|light|dark] [--include-profile] [--include-problems] [--json]"},
+		About:    "Count unique cached Codeforces accepts and CSES solved marks, including those without a cached statement. No network, publishing or file replacement. Choose a matching filename extension. Defaults to SVG and the configured background (dark for auto), without handle or links.",
+		Flags:    []opt{{"--include-profile", "include the configured Codeforces handle"}, {"--include-problems", "show up to six solved Problem links (text in PNG)"}, {"--json", "print the save result as JSON"}},
+		Examples: []opt{{"verd stats export --output solved.svg", "anonymous SVG"}, {"verd stats export --format pdf --theme light --output profile.pdf --include-profile --include-problems", "PDF with links"}},
+		See:      []string{"api", "sync"},
+	},
+	{
 		Name: "api", Group: "The contest loop", Summary: "query Verd from an editor or desktop client",
-		Usage:    []string{"verd api list [--query TEXT] [--limit N] [--offset N] [--source cf|cses] [--status solved|attempted|unsolved] [--max-rating N] [--refresh]", "verd api problem ID|URL", "verd api edit ID|URL [--lang LANG]", "verd api test FILE", "verd api doctor"},
+		Usage:    []string{"verd api list [--query TEXT] [--limit N] [--offset N] [--source cf|cses] [--status solved|attempted|unsolved] [--max-rating N] [--refresh]", "verd api problem ID|URL", "verd api edit ID|URL [--lang LANG]", "verd api test FILE", "verd api doctor", "verd api stats"},
 		About:    "Prints one versioned JSON response. List is offline unless you request a refresh. Problem uses the statement cache, fetching missing details. Edit prepares a Solution without launching an editor. Test runs the local toolchain and your code, never submits. See docs/cli-api.md.",
 		Exit:     "0 success, 1 completed with failing checks or a non-AC verdict, 2 request failed.",
 		Examples: []opt{{"verd api problem 0First", "offline lesson"}, {"verd api list --query graphs --limit 20", "first page of cached matches"}, {"verd api edit 1900A --lang cpp", "get a Solution path"}},

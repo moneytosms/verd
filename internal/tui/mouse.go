@@ -23,6 +23,10 @@ func (m Model) modalRect() (x, y, w, h int, ok bool) {
 
 // closeModal dismisses whichever modal is open.
 func (m Model) closeModal() Model {
+	if m.card != nil {
+		m.card = nil
+		return m
+	}
 	if m.profiles != nil {
 		if m.profiles.op == "" {
 			m.profiles = nil
