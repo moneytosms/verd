@@ -37,6 +37,24 @@ The synthetic catalog has 2,000 contests and 12,000 problems. The problem query 
 
 ## GPU and language options
 
-A GPU-backed terminal can help with host-side drawing, but cannot remove redundant Go catalog scans, and Verd cannot assume a particular terminal or graphics API over SSH. Keep normal text/half-block rendering and the existing optional Kitty image protocol. For a graphics-specific report, first compare the same terminal dimensions, image mode, scene and machine across the affected terminal and another terminal, with local and SSH runs separated. No real GPU terminal was tested here.
+**Use the terminal's renderer.** For small labels, use kitty or Ghostty directly with `verd config set images auto`. Verd selects Kitty graphics with Unicode placeholders there. In WezTerm, Alacritty, tmux, screen or zellij, auto chooses text blocks; GPU-backed text alone does not add pixels to a glyph. Use `D` to inspect a loaded diagram, zoom with `+` and pan with the arrows. Keep the desktop frontend optional. Neither a new native window nor a Rust rewrite would fix unnecessary Go-side work in the TUI.
 
-Do not add a native GUI renderer, GPU upload pipeline for scaling, or Rust rewrite based on these results. Revisit only with an end-to-end trace showing that host rendering, image scaling, or another measured cost still dominates. For a new slowdown, include Verd version, OS and terminal, size, active filter, whether the cache was warm, and the exact keys pressed. Keep account tokens, solution text and private test data out of reports.
+### What the renderer costs
+
+Same decoded 1024×768 opaque white image with one black diagonal, fixed 80×30 output cells. Median of three runs on Linux/amd64, AMD EPYC 9V74, Go 1.27.3, one logical CPU. These are separate from the catalog benchmarks above.
+
+| Go work per operation | 740f7039 | New | String bytes built, old → new |
+| --- | ---: | ---: | ---: |
+| Generate text blocks from scratch | 3.98 ms | 5.51 ms | 93,720 → 11,604 |
+| Kitty PNG, first placement and placeholders | 21.39 ms | 9.23 ms | 42,110 → 42,966 |
+| Kitty 2× crop and placeholders, image already uploaded | unavailable | 0.068 ms | 19,862 new |
+
+Kitty preparation took 57% less time and preserved 1024×768 instead of shrinking to 1000×750. The zoom path repositions pixels without encoding them again. Text mode now samples 160×60 instead of 80×60, still limited to two colours per cell. This costs 1.53 ms more on a fresh render, but emits fewer repeated colour sequences on this sparse fixture. Unchanged inline text images reuse their rendered rows. Noisy images compress differently.
+
+```sh
+go test -run '^$' -bench '^BenchmarkDiagramProtocol$' -benchmem -count=3 -benchtime=300ms -cpu 1 ./internal/img
+```
+
+For the baseline, copy `internal/img/protocol_bench_test.go` to a checkout of `740f7039`, omitting the `region` declaration and `kitty-zoom` case. Bytes count command and row strings before screen diffing, not actual terminal traffic. The host had no exposed GPU device, desktop display, kitty or Ghostty. These are **CPU measurements**, not GPU acceleration, frame rates or visual compatibility tests.
+
+**Defer GPU scaling.** A custom compute path would still need portable fallbacks and pixel transfer. Reconsider only if profiling shows resampling dominates after caching. To test real host drawing, use the same machine, font, 80×30 pane and cached diagram. Compare auto and forced blocks in each terminal, check scrolling, resize, zoom and return, then record input-to-paint latency separately for first draw and warm navigation. Keep local, multiplexer and SSH runs separate.
