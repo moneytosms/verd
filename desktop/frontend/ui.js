@@ -1,3 +1,4 @@
+import {languageToolsUI} from './lsp_tools.js';
 // Only locally defined path data is used in icons; API data is always text.
 export const $ = id => document.getElementById(id);
 export const all = selector => [...document.querySelectorAll(selector)];
@@ -169,6 +170,7 @@ function apply() {
   }
 }
 export function appearance(onChange) {
+  $('intelligenceNote').closest('.controls').after(languageToolsUI());
   apply();
   light.addEventListener('change',apply);
   function change(update) {
