@@ -42,6 +42,7 @@ var settable = map[string]struct {
 	"embed_zoom":         {kBool, nil},
 	"submit_mode":        {kString, []string{"browser", "direct"}},
 	"browser":            {kString, nil},
+	"extension_port":     {kInt, nil},
 	"time_multiplier":    {kFloat, nil},
 	"float_eps":          {kFloat, nil},
 	"embed_ratio":        {kFloat, nil},
@@ -66,6 +67,9 @@ var settable = map[string]struct {
 	"header":             {kBool, nil},
 	"footer":             {kBool, nil},
 	"tabs":               {kStrings, nil},
+
+	"submit_window":         {kString, []string{"browser", "compact"}},
+	"remember_submit_login": {kBool, nil},
 }
 
 // ReadingPalettes are the values of reading_palette.
@@ -136,6 +140,9 @@ func parseInt(key, value string) (int, error) {
 	i, err := strconv.ParseInt(strings.TrimSpace(value), 10, 64)
 	if err != nil {
 		return 0, fmt.Errorf("%s: %q is not a number", key, value)
+	}
+	if key == "extension_port" && i != 0 && (i < 1024 || i > 65535) {
+		return 0, fmt.Errorf("extension_port: set 0 to disable or use 1024-65535")
 	}
 	if key == "reading_width" {
 		if i < 0 || i > 200 {

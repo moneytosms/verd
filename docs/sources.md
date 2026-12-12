@@ -30,8 +30,8 @@ Sync only adds marks: it never clears one you set with `m`. Tasks you merely tri
 
 ### Adding a provider
 
-A provider is a `provider` value in `cmd/verd/sync.go`: a login (username and password to session cookie) and a function listing the solved ids. The marks, the keyring storage, the `verd sync` command and the `Y` key come with it. LeetCode would fit the same shape (its solved list needs a session cookie too), but it would also need its own source for the problems themselves, so it is not planned yet.
+The providers in `cmd/verd/sync.go` are for syncing solved marks with an account. A new problem source also needs its own catalog, task details, URL routing and settings. An archive with manual marks does not need an account integration.
 
-## USACO
+## USACO and LeetCode
 
-Not implemented. Its statements are public (`usaco.org/index.php?page=viewproblem2&cpid=N`) and contests list their problems on results pages, but submitting needs a login, so it would use the same browser handoff and manual marks as CSES. Official test data is published as per-contest zip files, which could give full local tests; that is the main reason to add it. A new source needs one Source tag in `internal/cf/source.go`, a fetcher beside `internal/cses`, and a line in `refresh.Source`.
+Neither is implemented. The proposed next source is USACO archive practice: a small reviewed list of finished rounds, links to the original problems, local tests and manual marks. No live USACO support is planned for that first version. LeetCode catalog import and account sync are outside this proposal. See `docs/research/archive-sources.md` in the repository for the comparison, restrictions and acceptance tests.

@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+  <title>verd</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="editor.css">
+  <link rel="stylesheet" href="workbench.css">
+  <link rel="stylesheet" href="statement.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <nav aria-label="Workspace">
+    <a id="logo" href="#search" title="verd • Search (/)">
+      <svg viewBox="0 0 128 128" aria-hidden="true">
+  <defs>
+    <linearGradient id="tileStrike" x2="0" y2="1">
+      <stop stop-color="#303c3e"/><stop offset="1" stop-color="#101416"/>
+    </linearGradient>
+    <linearGradient id="rimStrike" x2="0" y2="1">
+      <stop stop-color="#526164"/><stop offset="1" stop-color="#090e11"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tileStrike)" stroke="url(#rimStrike)" stroke-width="1.5" d="M64 2 C92 2 106 2 116 12 C126 22 126 36 126 64 C126 92 126 106 116 116 C106 126 92 126 64 126 C36 126 22 126 12 116 C2 106 2 92 2 64 C2 36 2 22 12 12 C22 2 36 2 64 2Z"/>
+  <g transform="translate(17 17) scale(0.734375)" fill="#83e5b9">
+    <g transform="scale(4)"><path d="M7 10 15 2 17.5 4.5 9.5 12.5Z M18.5 21.5 26.5 13.5 29 16 21 24Z"/>
+    <path d="M11.75 12.75 17.75 6.75 24.25 13.25 18.25 19.25 16.75 17.75 6.25 28.25 2.75 24.75 13.25 14.25Z"/>
+    <path d="M14 26H28V30H14Z"/></g>
+  </g>
+      </svg>
+      <b>verd</b>
+    </a>
+    <button data-icon="library" data-view="library" aria-pressed="true">Problems</button>
+    <button data-icon="save" data-view="saved" aria-pressed="false">Saved</button>
+    <button data-icon="clock" data-view="recent" aria-pressed="false">Recent</button>
+    <button data-icon="redo" id="practice">Practice</button>
+    <button data-icon="chart" id="stats">Stats</button>
+    <div class="spacer"></div>
+    <button data-icon="setup" id="setup" title="Setup and shortcuts (?)">Setup</button>
+    <button data-icon="settings" id="settings" title="Settings (Ctrl/Cmd + ,)">Settings</button>
+  </nav>
+  <aside id="catalog" aria-label="Browse problems">
+    <header class="row">
+      <h1 id="view">Problems</h1>
+      <button data-icon="close" id="closeCatalog" title="Close problems" aria-label="Close problems"></button>
+      <button data-icon="refresh" id="refresh" title="Sync catalog" aria-label="Sync catalog"></button>
+      <button data-icon="filter" id="filters" title="Filter problems" aria-label="Filter problems" aria-expanded="false" aria-controls="filterbar"></button>
+    </header>
+    <div class="searchbox row">
+      <span data-icon="search"></span>
+      <input type="search" id="search" aria-label="Find a problem or enter an ID or URL" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Search, ID or URL">
+      <kbd>/</kbd>
+    </div>
+    <div class="segments" id="sources" role="group" aria-label="Source">
+      <button data-source="" aria-pressed="true">All</button>
+      <button data-source="cf" aria-pressed="false">Codeforces</button>
+      <button data-source="cses" aria-pressed="false">CSES</button>
+    </div>
+    <section id="filterbar" hidden>
+      <label>Progress
+        <select id="status">
+          <option value="">Any</option><option value="unsolved">Unsolved</option><option value="attempted">Attempted</option><option value="solved">Solved</option>
+        </select>
+      </label>
+      <label>Max rating
+        <select id="rating">
+          <option value="">Any</option><option>800</option><option>1000</option><option>1200</option><option>1400</option><option>1600</option><option>1800</option><option>2000</option><option>2400</option>
+        </select>
+      </label>
+    </section>
+    <div class="row caption">
+      <output id="count" aria-live="polite">Loading…</output>
+      <button class="link" id="clear" hidden>Reset</button>
+    </div>
+    <div id="results"></div>
+    <div id="pager" class="row" hidden>
+      <button data-icon="prev" aria-label="Previous page" id="prev"></button>
+      <span id="range"></span>
+      <button data-icon="next" aria-label="Next page" id="next"></button>
+    </div>
+  </aside>
+  <main>
+    <header id="toolbar" class="row toolbar">
+      <button data-icon="expand" id="panel" aria-label="Focus mode" aria-pressed="false" title="Toggle focus mode (F6)"></button>
+      <button id="statementToggle" aria-keyshortcuts="F4" aria-controls="task" title="Toggle statement" data-icon="panel" hidden>Statement</button>
+      <span id="crumb">Workspace</span>
+      <div class="spacer"></div>
+      <button data-icon="commands" id="commands" aria-label="Commands" title="Commands (Ctrl/Cmd + K)"></button>
+      <button class="link" id="browserTarget" hidden></button>
+      <button class="link" id="running" hidden></button>
+      <button data-icon="save" id="bookmark" aria-label="Save problem" aria-pressed="false" title="Save problem (B)" hidden></button>
+      <button data-icon="copy" id="copyLink" aria-label="Copy problem URL" title="Copy problem URL" hidden></button>
+    </header>
+    <article id="reader" tabindex="0" aria-label="Problem reader">
+      <div id="welcome">
+        <svg class="map" viewBox="0 0 640 170" fill="none" aria-hidden="true">
+          <defs>
+            <pattern id="grid" width="15" height="15" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r=".9" fill="currentColor" opacity=".3"/></pattern>
+            <linearGradient id="route"><stop stop-color="var(--accent)"/><stop offset="1" stop-color="var(--blue)"/></linearGradient>
+            <path id="ridge" d="M-8 66c85 0 102-44 178-44s71 61 140 61S397 7 474 7s77 42 180 41"/>
+          </defs>
+          <rect width="640" height="170" fill="url(#grid)"/>
+          <g id="lines" stroke="url(#route)" opacity=".3"></g>
+          <use href="#ridge" y="29" stroke="url(#route)" stroke-width="3"/>
+          <g stroke="var(--surface)" stroke-width="4" fill="var(--accent)"><circle cx="170" cy="51" r="7"/><circle cx="310" cy="112" r="7"/><circle cx="474" cy="36" r="15" fill="var(--blue)"/></g>
+          <path d="M468 36l4 4 8-9" stroke="var(--surface)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h2>Start practicing</h2>
+        <p>Search the catalog or paste a problem URL.</p>
+        <div class="actions">
+          <button class="primary" id="start" data-icon="play">Start offline lesson</button>
+          <button class="secondary" id="beginner">Unsolved ≤ 1000</button>
+        </div>
+        <div class="actions welcomeLinks">
+          <button class="link" id="intro">Set up your workspace</button>
+          <button class="link" id="firstTour">Take a tour</button>
+        </div>
+      </div>
+      <div id="detail" hidden></div>
+    </article>
+    <footer id="dock" hidden>
+      <div id="notice" role="status"></div>
+      <div id="operations" class="actions">
+        <select aria-label="Solution language" id="language"></select>
+        <button id="prepare" class="secondary" data-icon="file">Start solving</button>
+        <button id="open" class="secondary" data-icon="external" hidden>Open externally</button>
+        <button id="run" class="primary" data-icon="play" title="Run local tests (Ctrl / Cmd + Enter)" disabled>Run tests</button>
+        <button id="cancel" class="danger" data-icon="stop" hidden>Cancel</button>
+      </div>
+    </footer>
+  </main>
+  <dialog id="prefs" aria-labelledby="prefTitle">
+    <header class="row"><h2 id="prefTitle">Settings</h2><button data-icon="close" aria-label="Close settings"></button></header>
+    <fieldset><legend>Theme</legend>
+      <div class="swatches">
+        <button data-theme="system"><i></i>System</button>
+        <button data-theme="dark"><i></i>Dark</button>
+        <button data-theme="day"><i></i>Light</button>
+        <button data-theme="night"><i></i>Mint</button>
+        <button data-theme="dusk"><i></i>Dusk</button>
+      </div>
+    </fieldset>
+    <fieldset><legend>Surface</legend>
+      <div class="segments" id="surfaces">
+        <button data-surface="matte">Matte</button>
+        <button data-surface="glass">Frosted</button>
+        <button data-surface="solid">Contrast</button>
+      </div>
+    </fieldset>
+    <div class="controls">
+      <label>Reader typeface<select id="font"><option value="sans">System</option><option value="serif">Serif</option><option value="mono">Monospace</option></select></label>
+      <label>Text size<select id="size"><option value="14">Small</option><option value="16">Default</option><option value="18">Large</option><option value="20">Extra large</option></select></label>
+      <label>List density<select id="density"><option value="regular">Comfortable</option><option value="compact">Compact</option></select></label>
+      <label>Editor<select id="after"><option value="stay">Built-in</option><option value="open">External (OS)</option></select></label>
+      <label title="Requires installed clangd (C/C++) or pyright-langserver (Python).">Code intelligence<select id="intelligence" aria-describedby="intelligenceNote"><option value="off">Off</option><option value="manual">On demand</option><option value="auto">Automatic</option></select></label>
+      <small class="quiet" id="intelligenceNote">Uses local clangd (C/C++) or pyright-langserver (Python). Enable only for trusted workspaces.</small>
+    </div>
+    <label class="toggle"><input type="checkbox" id="spoilers"> Hide ratings and topic tags</label>
+    <label class="toggle"><input type="checkbox" id="vim"> Vim navigation <small class="quiet">j / k · gg / G · Ctrl + d / u</small></label>
+    <label class="toggle"><input type="checkbox" id="reduce"> Reduce motion</label>
+    <div class="actions"><button id="tourStart" class="secondary">Start tour</button><button id="reset" class="link">Restore defaults</button><button id="forget" class="link">Clear recent problems</button></div>
+  </dialog>
+  <dialog id="guide" aria-labelledby="guideTitle">
+    <header class="row"><h2 id="guideTitle">Workspace setup</h2><button data-icon="close" aria-label="Close setup"></button></header>
+    <ol>
+      <li>Check your workspace and language tools below. Try the offline lesson with Python, C or C++.</li>
+      <li>Sync the catalog or paste a Codeforces or CSES problem URL into search. Press Enter to open it.</li>
+      <li>Choose Start solving. Save your edits with Ctrl/Cmd + S, then run local tests. Use Settings for an external editor.</li>
+    </ol>
+    <div class="actions">
+      <button id="choose" class="secondary" data-icon="folder">Change workspace</button>
+      <button id="check" class="secondary" data-icon="refresh">Check setup</button>
+    </div>
+    <p id="workspace"></p>
+    <div id="checks" aria-live="polite"></div>
+    <details>
+      <summary>Browser extension</summary>
+      <p>Pair only with the verd extension on this computer. Generating a new key revokes the old one. Keep it private.</p>
+      <p>Enable the local bridge in your shared verd config. Enter the base port in the extension, then pair using your private key.</p>
+      <div class="actions">
+        <button id="enableBrowser" class="secondary">Enable bridge</button>
+        <button id="pair" class="secondary">Generate new key</button>
+      </div>
+      <pre id="pairing" role="status"></pre>
+    </details>
+    <details>
+      <summary>Keyboard shortcuts</summary>
+      <p><kbd>/</kbd> Search · <kbd>↑</kbd> <kbd>↓</kbd> Navigate list · <kbd>Enter</kbd> Read</p>
+      <p><kbd>Ctrl / Cmd + Enter</kbd> Run from editor · <kbd>F4</kbd> Statement · <kbd>F6</kbd> Focus mode</p>
+      <p><kbd>Z</kbd> Focus · <kbd>B</kbd> Save · <kbd>E</kbd> Edit solution · <kbd>T</kbd> Test · <kbd>?</kbd> Setup</p>
+      <p><kbd>Ctrl / Cmd + K</kbd> Commands · <kbd>Ctrl / Cmd + Shift + P</kbd> Commands in editor · <kbd>Ctrl / Cmd + ,</kbd> Settings</p>
+    </details>
+  </dialog>
+  <dialog id="review" aria-labelledby="reviewTitle">
+    <header class="row"><h2 id="reviewTitle">Practice</h2><button data-icon="close" aria-label="Close practice"></button></header>
+    <div class="segments" role="group" aria-label="Practice history">
+      <button id="redo" aria-pressed="true">Redo queue</button>
+      <button id="replay" aria-pressed="false">Counterexamples</button>
+    </div>
+    <div id="history" aria-live="polite"></div>
+  </dialog>
+  <dialog id="palette" aria-label="Commands">
+    <header class="row"><input type="search" id="action" aria-label="Search commands" placeholder="Search commands" autocomplete="off"><button data-icon="close" aria-label="Close commands"></button></header>
+    <div id="choices"></div>
+  </dialog>
+  <dialog id="dashboard" aria-labelledby="statsTitle">
+    <header class="row"><h2 id="statsTitle">Progress</h2><button data-icon="close" aria-label="Close stats"></button></header>
+    <div id="numbers" aria-live="polite"></div>
+    <details id="share">
+      <summary>Export progress</summary>
+      <div class="controls">
+        <label>Format<select id="format"><option>SVG</option><option>PNG</option><option>PDF</option></select></label>
+        <label>Palette<select id="paletteChoice"><option value="current">Match appearance</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+      </div>
+      <label class="toggle"><input type="checkbox" id="includeProfile"> Include Codeforces profile link</label>
+      <label class="toggle"><input type="checkbox" id="includeProblems"> Include problem links (text on PNG)</label>
+      <button id="export" class="primary">Save as…</button>
+      <p id="exportStatus" role="status"></p>
+    </details>
+  </dialog>
+  <dialog id="tour" aria-labelledby="tourTitle" aria-describedby="tourText">
+    <div id="highlight" aria-hidden="true"></div>
+    <section id="coach">
+      <div aria-live="polite" aria-atomic="true">
+        <p id="tourCount"></p>
+        <h2 id="tourTitle"></h2>
+        <p id="tourText"></p>
+      </div>
+      <div class="actions">
+        <button id="skip">Skip</button><div class="spacer"></div>
+        <button id="back" class="secondary">Back</button>
+        <button id="forward" class="primary" autofocus>Next</button>
+      </div>
+    </section>
+  </dialog>
+  <div id="toast" hidden role="status"></div>
+</body>
+</html>

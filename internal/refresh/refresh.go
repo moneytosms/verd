@@ -76,7 +76,7 @@ func Detail(ctx context.Context, s *store.Store, c *cf.Client, p cf.Problem, for
 			return nil, err
 		}
 	} else {
-		page, err := c.Page(ctx, p.ContestID, p.Index)
+		page, err := c.ProblemPage(ctx, p)
 		if err != nil {
 			return nil, err
 		}

@@ -4,8 +4,6 @@ package runner
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -41,10 +39,13 @@ const (
 )
 
 type Spec struct {
-	Solution string // path to the source file
-	Lang     config.Lang
-	CacheDir string // compiled binaries live here
-	Tests    []workspace.Test
+	// OnFailure receives the first failed case before its input is closed.
+	// Read synchronously: Result.Input is only a preview for large cases.
+	OnFailure func(Result, io.Reader)
+	Solution  string // path to the source file
+	Lang      config.Lang
+	CacheDir  string // compiled binaries live here
+	Tests     []workspace.Test
 
 	TimeLimitMS int // the Problem's limit; 0 = unlimited
 	MemoryMB    int // soft: reported and flagged MLE, not enforced; 0 = unchecked
@@ -110,6 +111,8 @@ const (
 
 type Event struct {
 	Kind        EventKind
+	SuiteKey    string // CompileFinished: opaque identity for merging partial Test Runs
+	TestCount   int    // before applying Only
 	Cached      bool   // CompileFinished: binary reused
 	Interpreted bool   // CompileFinished: nothing to compile
 	Err         string // CompileFinished: compiler output when it failed
@@ -138,7 +141,11 @@ func Run(ctx context.Context, spec Spec) <-chan Event {
 			ch <- Event{Kind: Done, Verdict: CE}
 			return
 		}
-		ch <- Event{Kind: CompileFinished, Cached: cached, Interpreted: len(spec.Lang.Compile) == 0}
+		ev := Event{Kind: CompileFinished, Cached: cached, Interpreted: len(spec.Lang.Compile) == 0, TestCount: len(spec.Tests)}
+		if spec.Live { // only interactive runs reuse per-case verdicts
+			ev.SuiteKey = r.suiteKey()
+		}
+		ch <- ev
 		overall := AC
 		for _, t := range spec.Tests {
 			if ctx.Err() != nil {
@@ -183,40 +190,62 @@ func (r *run) vars() map[string]string {
 	return map[string]string{"{src}": r.spec.Solution, "{bin}": r.bin, "{dir}": filepath.Dir(r.spec.Solution), "{include}": config.IncludeDir()}
 }
 
-// compile builds the Solution unless an identical build (source + compile argv) is cached.
+// compile builds the Solution unless this workspace, toolchain, source and local headers match a cached build.
 func (r *run) compile() (cached bool, err error) {
 	if len(r.spec.Lang.Compile) == 0 {
 		return true, nil // interpreted
 	}
-	src, err := os.ReadFile(r.spec.Solution)
+	base, err := r.buildKey()
 	if err != nil {
 		return false, err
 	}
-	h := sha256.New()
-	h.Write(src)
-	h.Write([]byte{0})
-	h.Write([]byte(strings.Join(r.spec.Lang.Compile, "\x00")))
-	r.bin = filepath.Join(r.spec.CacheDir, hex.EncodeToString(h.Sum(nil)))
-	if st, err := os.Stat(r.bin); err == nil && st.Mode().IsRegular() {
-		return true, nil
+	dir := filepath.Dir(r.spec.Solution)
+	track := trackHeaders(r.spec.Lang.Compile)
+	depfile := base + ".d"
+	final, reusable := base, true
+	if track {
+		final, reusable = headerKey(base, dir, depfile)
+	}
+	if reusable {
+		if st, err := os.Stat(final); err == nil && st.Mode().IsRegular() {
+			r.bin = final
+			return true, nil
+		}
 	}
 	if err := os.MkdirAll(r.spec.CacheDir, 0o755); err != nil {
 		return false, err
 	}
-	tmp := r.bin + ".tmp" // a failed or interrupted build must not look cached
-	final := r.bin
+	// Isolate simultaneous builds (editor save + manual test, or two CLIs).
+	work, err := os.MkdirTemp(r.spec.CacheDir, ".build-*")
+	if err != nil {
+		return false, err
+	}
+	defer os.RemoveAll(work)
+	tmp := filepath.Join(work, "out")
 	r.bin = tmp
 	argv := expand(r.spec.Lang.Compile, r.vars())
+	if track {
+		argv = append(argv, "-MMD", "-MF", tmp+".d", "-MT", "verd")
+	}
 	cmd := exec.CommandContext(r.ctx, argv[0], argv[1:]...)
 	cmd.Dir = filepath.Dir(r.spec.Solution)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		os.Remove(tmp)
 		msg := strings.TrimSpace(string(out))
 		if msg == "" {
 			msg = err.Error()
 		}
 		return false, errors.New(msg)
+	}
+	if track {
+		if key, ok := headerKey(base, dir, tmp+".d"); ok {
+			final = key
+			// Binary hits remain safe if the optional index cannot be saved.
+			_ = os.Rename(tmp+".d", depfile)
+		} else {
+			// An unparseable depfile must not enable reuse of a stale binary.
+			final = base + "-" + filepath.Base(work)
+		}
 	}
 	if err := os.Rename(tmp, final); err != nil {
 		return false, err
@@ -337,6 +366,10 @@ func (r *run) runTest(t workspace.Test) Result {
 
 	timedOut := killed || (r.spec.TimeLimitMS > 0 && elapsed > limit)
 	r.judge(t, &res, timedOut, stdout.overflow, waitErr, outCap)
+	if r.spec.OnFailure != nil && res.Verdict != AC && res.Verdict != Unk && r.ctx.Err() == nil {
+		r.spec.OnFailure(res, io.NewSectionReader(in, 0, 1<<63-1))
+		r.spec.OnFailure = nil
+	}
 	return res
 }
 
@@ -447,10 +480,17 @@ func clipLine(s string) string {
 // sanitizerMarks are what a sanitizer or libstdc++ debug-mode abort prints.
 var sanitizerMarks = []string{"Sanitizer", "runtime error:", "Error: attempt to"}
 
-// debugArgv turns a gcc/clang compile line into one that finds memory errors: -g, address and
-// undefined-behavior sanitizers, bounds-checked std containers, -O1. nil if the compiler is not gcc-like.
-func debugArgv(compile []string) []string {
-	if len(compile) == 0 || !strings.Contains(filepath.Base(compile[0]), "g++") && !strings.Contains(filepath.Base(compile[0]), "gcc") {
+// debugArgv uses the profile's complete diagnostic build command if set.
+// Otherwise keep the automatic sanitizer build for recognized drivers.
+func debugArgv(lang config.Lang) []string {
+	compile := lang.Compile
+	if len(compile) == 0 {
+		return nil
+	}
+	if len(lang.DebugCompile) > 0 {
+		return lang.DebugCompile
+	}
+	if !strings.Contains(filepath.Base(compile[0]), "g++") && !strings.Contains(filepath.Base(compile[0]), "gcc") {
 		return nil
 	}
 	out := []string{compile[0], "-g", "-fsanitize=address,undefined", "-fno-sanitize-recover=undefined"}
@@ -472,7 +512,8 @@ func (r *run) sanitize(t workspace.Test, res Result) Result {
 	}
 	if r.dbg == nil {
 		spec := r.spec
-		spec.Lang.Compile = debugArgv(r.spec.Lang.Compile)
+		spec.OnFailure = nil
+		spec.Lang.Compile = debugArgv(r.spec.Lang)
 		r.dbg = &run{spec: spec, ctx: r.ctx}
 		if spec.Lang.Compile == nil {
 			r.dbgBad = true
@@ -484,6 +525,17 @@ func (r *run) sanitize(t workspace.Test, res Result) Result {
 		return res
 	}
 	d := r.dbg.runTest(t)
+	if len(r.spec.Lang.DebugCompile) > 0 {
+		// Other toolchains can report useful diagnostics without GCC markers.
+		// Keep the original failure, but avoid repeating identical stderr.
+		if d.Stderr != "" && d.Stderr != res.Stderr {
+			if res.Stderr != "" && !strings.HasSuffix(res.Stderr, "\n") {
+				res.Stderr += "\n"
+			}
+			res.Stderr += "[verd: debug rerun]\n" + d.Stderr
+		}
+		return res
+	}
 	for _, m := range sanitizerMarks {
 		if strings.Contains(d.Stderr, m) {
 			res.Stderr = "[verd: rerun with sanitizers]\n" + d.Stderr

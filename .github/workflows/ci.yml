@@ -7,7 +7,7 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -16,6 +16,12 @@ jobs:
           go-version-file: go.mod
       - name: Install tmux and nvim (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y tmux neovim
+        run: |
+          # Only Ubuntu packages are needed, not the runner's third-party feeds.
+          sources=/etc/apt/sources.list.d/ubuntu.sources
+          test -s "$sources"
+          apt_opts=(-o "Dir::Etc::sourcelist=$sources" -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${apt_opts[@]}" update
+          sudo apt-get "${apt_opts[@]}" install -y tmux neovim
       - run: go vet ./...
       - run: go test ./...

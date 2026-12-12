@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -97,6 +98,11 @@ func run(args []string, out io.Writer) error {
 		fmt.Fprintf(out, "verd %s (%s)\n", version, commit)
 		return nil
 	}
+	// Machine arguments are literal. In particular, a query of "--help" or
+	// "--here" must not change output format or redirect the workspace.
+	if len(args) > 0 && args[0] == "api" && !(len(args) == 2 && (args[1] == "--help" || args[1] == "-h")) {
+		return runAPI(out, filepath.Join(config.Dir(), "config.toml"), args[1:])
+	}
 	if topic, ok := wantsHelp(args); ok {
 		return showHelp(out, topic)
 	}
@@ -129,13 +135,19 @@ func commands(out io.Writer, path string) map[string]func(args []string) error {
 		"uninstall":   func(args []string) error { return runUninstall(out, path, args) },
 		"setup":       func(args []string) error { return setupCmd(out, os.Stdin, path, credStore()) },
 		"test":        func(args []string) error { return runTest(out, path, args) },
+		"stats":       func(args []string) error { return statsCommand(out, path, args[1:]) },
+		"learn":       func(args []string) error { return runPractice(out, path, args) },
+		"redo":        func(args []string) error { return runPractice(out, path, args) },
+		"replay":      func(args []string) error { return runPractice(out, path, args) },
 		"submit":      func(args []string) error { return runSubmit(out, path, args) },
 		"stress":      func(args []string) error { return runStress(out, path, args) },
 		"login":       func(args []string) error { return loginCmd(out, os.Stdin, credStore()) },
 		"logout":      func(args []string) error { return runLogout(out, args) },
 		"sync":        func(args []string) error { return runSync(out, args) },
+		"open":        runOpen,
 		"daily":       func(args []string) error { return runDaily(out, path) },
 		"keys":        func(args []string) error { return keysCmd(out, path, args[1:]) },
+		"lang":        func(args []string) error { return langCmd(out, path, args[1:]) },
 		"themes":      func(args []string) error { return themesCmd(out, args[1:]) },
 		"config":      func(args []string) error { return runConfig(out, path, args) },
 		"doctor":      func(args []string) error { return doctorCmd(out, path, DefaultChecks()) },
@@ -408,11 +420,12 @@ func loadConfig(path string) (config.Config, error) {
 // buildSettings constructs the Settings map for a config, reused by startup and hot reload.
 func buildSettings(cfg config.Config) map[string]string {
 	return map[string]string{
+		"submit_window": cfg.SubmitWindow, "remember_submit_login": fmt.Sprint(cfg.RememberSubmitLogin),
 		"theme": cfg.Theme, "background": cfg.Background, "handle": cfg.Handle, "workspace": cfg.Workspace,
 		"default_lang": cfg.DefaultLang, "autotest": fmt.Sprint(cfg.Autotest), "resume": fmt.Sprint(cfg.Resume),
 		"time_multiplier": fmt.Sprint(cfg.TimeMultiplier), "float_eps": fmt.Sprint(cfg.FloatEps),
 		"editor": cfg.Editor, "source_cf": fmt.Sprint(cfg.SourceCF), "source_cses": fmt.Sprint(cfg.SourceCSES), "split": cfg.Split, "embed_ratio": fmt.Sprint(cfg.EmbedRatio), "embed_focus_key": cfg.EmbedFocusKey,
-		"embed_side": cfg.EmbedSide, "embed_zoom": fmt.Sprint(cfg.EmbedZoom), "border": cfg.Border, "submit_mode": cfg.SubmitMode, "browser": cfg.Browser,
+		"embed_side": cfg.EmbedSide, "embed_zoom": fmt.Sprint(cfg.EmbedZoom), "border": cfg.Border, "submit_mode": cfg.SubmitMode, "browser": cfg.Browser, "extension_port": fmt.Sprint(cfg.ExtensionPort),
 		"images": cfg.Images, "reading_width": fmt.Sprint(cfg.ReadingWidth), "reading_margin": fmt.Sprint(cfg.ReadingMargin),
 		"reading_spacing": cfg.ReadingSpacing, "reading_headings": cfg.ReadingHeadings,
 		"reading_math": cfg.ReadingMath, "reading_emphasis": fmt.Sprint(cfg.ReadingEmphasis),
@@ -458,6 +471,7 @@ func runTUI(path string) error {
 	ctrl.Mux = pickMux(cfg.Split)
 	ctrl.SetEditor(cfg.Editor)
 	sub := newSubmitter(cfg, client, s)
+	sub.settingsPath = path
 	keys, err := checkKeys(cfg, path)
 	if err != nil {
 		return err
@@ -478,6 +492,15 @@ func runTUI(path string) error {
 		Settings:    buildSettings(cfg),
 		LangSummary: langSummary(cfg),
 	}
+	// Do not expose any listener until the user chooses a port. A failed
+	// bridge must not prevent the ordinary terminal workflow from starting.
+	ready := make(chan struct{})
+	companion, browserNotice := startCompanion(cfg, ready, func() *tea.Program { return prog })
+	if companion != nil {
+		defer companion.Close()
+		sub.companion = companion
+		deps.PairBrowser = companion.Pair
+	}
 	deps.NewerVersion = newerRelease
 	deps.Update = runUpdate
 	deps.WhatsNew = whatsNew
@@ -487,13 +510,39 @@ func runTUI(path string) error {
 	runDeps(&deps, cfg, ctrl)
 	sessionDeps(&deps, cfg, s)
 	dataDeps(&deps, cfg, path, s, client, ctx)
+	// Rebind language-dependent actions to immutable snapshots. An in-flight test
+	// or submission keeps its old profile, while the next one sees the edit.
+	var profiles atomic.Pointer[config.Config]
+	profiles.Store(&cfg)
+	deps.ProfilePath = path
+	deps.BindProfiles = func(d *tui.Deps, langs map[string]config.Lang) {
+		next := cfg
+		next.Lang = langs
+		d.Langs, d.LangSummary = langKeys(next), langSummary(next)
+		editDeps(d, next, path, ctrl, pickMux)
+		problemDeps(d, next, s, client, ctx)
+		runDeps(d, next, ctrl)
+		updated := *sub
+		updated.cfg = next
+		submitDeps(d, &updated)
+		profiles.Store(&next)
+	}
 
 	note := workspace.Warning(workspace.New(cfg.Workspace).Root, os.Getenv("WSL_DISTRO_NAME") != "")
+	if browserNotice != "" {
+		note = browserNotice
+	}
 	model := tui.New(data.Problems, note, deps).WithTheme(cfg.Theme).WithBackground(cfg.Background).WithData(data)
 	statePath := filepath.Join(config.DataDir(), "state.json")
 	model = restoreState(model, statePath, cfg.Resume)
 	prog = tea.NewProgram(model)
-	go srv.Serve(ipcHandler(cfg, s, client, sub, prog))
+	close(ready)
+	go srv.Serve(func(ctx context.Context, req ipc.Request, emit func(ipc.Message)) error {
+		current := *profiles.Load()
+		updated := *sub
+		updated.cfg = current
+		return ipcHandler(current, s, client, &updated, prog)(ctx, req, emit)
+	})
 	// Watch config file for changes (hot reload).
 	go watchConfig(context.Background(), filepath.Dir(path), filepath.Base(path), func() {
 		prog.Send(tui.ConfigChangedMsg{})
@@ -520,6 +569,7 @@ func checkKeys(cfg config.Config, path string) (map[string][]string, error) {
 // ipcHandler serves `verd test|submit|stress` from another shell through the running TUI.
 func ipcHandler(cfg config.Config, s *store.Store, client *cf.Client, sub *submitter, prog *tea.Program) ipc.Handler {
 	return dispatch(map[string]ipc.Handler{
+		"open":   openHandler(prog),
 		"test":   testHandler(cfg, config.CacheDir(), detailFor(s, client), modeFor(s), func(r tui.ExternalRun) { prog.Send(r) }),
 		"submit": submitHandler(sub, func(r tui.ExternalSubmit) { prog.Send(r) }),
 		"stress": stressHandler(cfg, config.CacheDir(), detailFor(s, client), modeFor(s), func(r tui.ExternalRun) { prog.Send(r) }),
@@ -632,6 +682,18 @@ func problemDeps(d *tui.Deps, cfg config.Config, s *store.Store, client *cf.Clie
 		cur.Lang, cur.Mode = st.Lang, st.Mode
 		return s.SaveProblemState(p.ContestID, p.Index, cur, time.Now())
 	}
+	d.QueueRedo = func(p cf.Problem, lang string) error {
+		ref, err := solutionRef(cfg, p, lang)
+		if err != nil {
+			return err
+		}
+		j, err := openJournal()
+		if err != nil {
+			return err
+		}
+		defer j.Close()
+		return enqueueReview(j, workspace.New(cfg.Workspace), ref, "", time.Now())
+	}
 	d.SetMark = func(p cf.Problem, on bool) error { return s.SetMark(p.ContestID, p.Index, on) }
 	d.Snippets = func(lang string) []tui.Snippet {
 		var out []tui.Snippet
@@ -671,7 +733,7 @@ func runDeps(d *tui.Deps, cfg config.Config, ctrl *editor.Controller) {
 			return nil, fmt.Errorf("%w (press {problem.edit} to create one)", err)
 		}
 		spec.Only, spec.Live = o.Only, true
-		return runner.Run(ctx, spec), nil
+		return runRecorded(ctx, cfg, spec), nil
 	}
 	d.Stress = func(ctx context.Context, p cf.Problem, det *scrape.Detail, o tui.RunOpts) (<-chan stress.Event, error) {
 		ref, err := solutionRef(cfg, p, o.Lang)
@@ -692,7 +754,7 @@ func runDeps(d *tui.Deps, cfg config.Config, ctrl *editor.Controller) {
 			}
 			return nil, errors.New("created gen and brute: fill them in, then press {problem.stress} again")
 		}
-		return stress.Run(ctx, spec), nil
+		return recordedStress(ctx, cfg, spec), nil
 	}
 }
 
@@ -718,6 +780,17 @@ func sessionDeps(d *tui.Deps, cfg config.Config, s *store.Store) {
 
 // dataDeps wires the cache, sync, settings and credentials.
 func dataDeps(d *tui.Deps, cfg config.Config, path string, s *store.Store, client *cf.Client, ctx context.Context) {
+	d.ExportStats = func(dest string, opts stats.CardOptions) (string, error) {
+		path, err := filepath.Abs(dest)
+		if err != nil {
+			return "", err
+		}
+		dashboard, err := stats.Snapshot(context.Background(), s, cfg.Handle)
+		if err != nil {
+			return "", err
+		}
+		return path, stats.Save(path, dashboard, opts)
+	}
 	d.SaveKeys = func(ctx, action string, ks []string) error { return config.SetKeys(path, ctx, action, ks) }
 	d.Reload = func() (tui.Data, error) { return loadData(s, cfg.Handle) }
 	d.Sync = func(source string) (string, error) {
@@ -862,11 +935,11 @@ func loadData(s *store.Store, handle string) (tui.Data, error) {
 	if d.SessionStats, err = s.SessionStats(); err != nil {
 		return d, err
 	}
-	var cfOnly []cf.Problem // stats are about Codeforces: other sources have no ratings or Submissions
-	for _, p := range d.Problems {
-		if p.Source() == cf.SourceCF {
-			cfOnly = append(cfOnly, p)
-		}
+	// Problems is ordered with Codeforces first. Stats need only that prefix;
+	// don't copy thousands of Problems just to drop a trailing CSES catalog.
+	cfOnly := d.Problems
+	if i := slices.IndexFunc(cfOnly, func(p cf.Problem) bool { return p.Source() != cf.SourceCF }); i >= 0 {
+		cfOnly = cfOnly[:i]
 	}
 	d.Stats = stats.Compute(stats.Input{Problems: cfOnly, Submissions: subs, Rating: rs, Now: time.Now()})
 	return d, nil

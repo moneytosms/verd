@@ -342,3 +342,39 @@ func TestCustomTestWithoutAnswerIsUngraded(t *testing.T) {
 		t.Fatalf("%+v", res[0])
 	}
 }
+
+func TestDebugOverrideDoesNotChangeVerdicts(t *testing.T) {
+	need(t, "cc")
+	f := newFixture(t)
+	src := f.write("main.c", `#include <stdio.h>
+int main(void) {
+#ifdef DIAG
+  fputs("custom diagnostics", stderr);
+  return 0;
+#else
+  int x;
+  if (scanf("%d", &x) != 1) return 1;
+  printf("%d\n", x);
+  return 0;
+#endif
+}`)
+	tests := []workspace.Test{f.test("pass", "1", "1"), f.test("wrong", "2", "3"), f.test("error", "", "1")}
+	normal := []string{"cc", "-o", "{bin}", "{src}"}
+	for _, flag := range []string{"-DDIAG", "-fverd-bad-compiler-flag"} {
+		res, events := f.run(src, "c", tests, func(s *Spec) {
+			s.Lang.Compile = normal
+			s.Lang.DebugCompile = []string{"cc", flag, "-o", "{bin}", "{src}"}
+		})
+		if len(res) != 3 || res[0].Verdict != AC || res[0].Stderr != "" || res[1].Verdict != WA || res[2].Verdict != RE || res[2].ExitCode != 1 {
+			t.Fatalf("normal results changed %+v", res)
+		}
+		if flag != "-DDIAG" && !events[1].Cached {
+			t.Fatal("changing debug flags invalidated regular build")
+		}
+		for _, result := range res[1:] {
+			if strings.Contains(result.Stderr, "custom diagnostics") != (flag == "-DDIAG") {
+				t.Fatalf("%s: %+v", flag, result)
+			}
+		}
+	}
+}

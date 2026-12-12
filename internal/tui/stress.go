@@ -96,7 +96,7 @@ func (m Model) onStressEvent(msg stressEventMsg) (Model, tea.Cmd) {
 // counterexample is the failing case as a test result, so the diff overlay can show it.
 func (s *stressRun) counterexample() runner.Result {
 	r := s.res
-	return runner.Result{Name: fmt.Sprintf("stress seed %d", r.Seed), Verdict: runner.WA, Expected: r.Want, Output: r.Got, Mismatch: r.Mismatch}
+	return runner.Result{Name: fmt.Sprintf("stress %s", r.SeedLabel()), Verdict: runner.WA, Expected: r.Want, Output: r.Got, Mismatch: r.Mismatch}
 }
 
 // saveStress stores the counterexample (brute output as the answer) as the next Custom Test.
@@ -185,14 +185,14 @@ func (m Model) stressPanel() []string {
 			lines = append(lines, "  "+st.Bad.Render(clean(l)))
 		}
 	case stress.Mismatch:
-		lines = append(lines, st.Bad.Render(fmt.Sprintf("  mismatch at seed %d", r.Seed)))
+		lines = append(lines, st.Bad.Render(fmt.Sprintf("  mismatch at %s", r.SeedLabel())))
 		if s.saved != "" {
 			lines = append(lines, "  saved as "+s.saved)
 		} else {
 			lines = append(lines, st.Dim.Render("  w save as Custom Test"))
 		}
 	default:
-		lines = append(lines, st.Bad.Render(fmt.Sprintf("  %s at seed %d", r.Kind, r.Seed)))
+		lines = append(lines, st.Bad.Render(fmt.Sprintf("  %s at %s", r.Kind, r.SeedLabel())))
 	}
 	return lines
 }

@@ -1,5 +1,7 @@
 # Testing and stress
 
+New here? [Try an offline first solve, replay a failure, or schedule a review](practice.md).
+
 ## Test Runs
 
 A Test Run compiles the Solution (cached by content), then runs it against every complete test in `tests/`: the Sample Tests from the statement (`sample-N`) and your Custom Tests (`custom-N`). Each test gets a **Local Verdict**, a time, and peak memory.
@@ -17,6 +19,16 @@ A Test Run compiles the Solution (cached by content), then runs it against every
 Output beyond 64 MB is cut and the test is `RE` with an "output limit exceeded" note, so a runaway print loop cannot fill your disk. Interactive Problems are not supported locally.
 
 Run tests with `t` in the TUI, by saving the Solution (`autotest`), or with `verd test <file>`. The command exits `0` only if every test is `AC`, which makes it usable in scripts and editor jobs.
+
+## Inspecting a failure
+
+Press `!` after a run to show just failed tests. Counts still cover the whole suite; unjudged and unrun tests are not failures. Press `Esc` or `!` to restore all tests, keeping the selected case. Starting a new run or opening the test manager also clears the filter. Use `F` to rerun failures.
+
+When the editor or contest rail leaves too little room for two columns, verd shows a tab strip. Press `Tab` or `Shift+Tab` to switch between **Statement**, **Tests** and **Output**, or click a tab. The tests and output tabs share the same selection. In a roomy terminal the same keys move focus between the visible panes.
+
+- `j` / `k` select a test in **Tests** and scroll in **Output**. `G` goes to the bottom, `g` to the top.
+- `]` / `[` jump forward or backward through failures only. They wrap and skip unrun, unjudged and passing tests. The jump opens the selected case in **Output**; use `f` to inspect input, expected, actual and stderr in a single full-screen view. The same jump keys work in the full-screen view and in the test diff (`d`), including runtime errors. Each jump resets the scroll position for the new failure.
+- `d` shows the difference for the selected failing case. When the test has multiple input or output lines, verd highlights mismatched output, not a guessed correspondence between arbitrary input and output lines.
 
 ## Comparison Modes
 
@@ -59,10 +71,10 @@ Seeds are deterministic, so the same buggy Solution reports the same counterexam
 
 ### Going faster
 
-Iterations run in parallel (`--jobs N`, default CPU count, max 16). Two opt-in flags cut process spawns further; the reported seed and verdicts are unchanged.
+Iterations run in parallel (`--jobs N`, default CPU count, max 16). Two opt-in flags cut process spawns further.
 
 - `--batch N`: `gen` runs once per N seeds as `gen <first seed> <N>` and prints N cases, each followed by a line `---`.
-- `--multi N`: for multi-test problems. Solution and brute read `t` then `t` cases, `gen` prints one case without `t`, and N cases go through one process pair. If a batch disagrees or fails, verd reruns its seeds one by one (input `1` then the case) to report the exact seed.
+- `--multi N`: for multi-test problems. Solution and brute read `t` then `t` cases, `gen` prints one case without `t`, and N cases go through one process pair. If a batch disagrees or fails, verd reruns its seeds one by one (input `1` then the case) to report the exact seed. If each case passes in isolation, verd keeps the original failing input and reports the seed range. This catches state carried over between cases.
 
 Trivial C++ programs, 16 threads: ~3.8k iterations/s default, ~5.4k with `--batch 100`, ~290k with `--batch 100 --multi 100` (`go test ./internal/stress -bench .`).
 
@@ -77,10 +89,20 @@ Trivial C++ programs, 16 threads: ~3.8k iterations/s default, ~5.4k with `--batc
 
 ### Partial runs and failures
 
+A partial rerun keeps earlier verdicts only when the build, tests and comparison settings match. After editing a Solution, a passing subset can show `1/2 AC partial`; press `t` to check the full suite. Custom checkers always require a full run for an all-clear.
+
+The compile cache tracks source, compile arguments, the resolved compiler and workspace. Regular GCC and Clang builds also track local headers, including nested includes. Custom compiler wrappers and builds that set their own dependency flags do not provide automatic header tracking.
+
 - `space` marks a test, `R` runs only the marked tests (or the selected one if none is marked), `F` reruns only the tests that did not pass. `verd test <file> -t sample-1,custom-2` does the same from the shell.
 - When a test ends `WA` or `RE` and the compiler is `g++`/`gcc`, verd rebuilds the Solution once with `-fsanitize=address,undefined` and `-D_GLIBCXX_DEBUG` and reruns that test. If this finds a memory error, undefined behavior or an out-of-range container access, its message replaces stderr (marked `[verd: rerun with sanitizers]`) and the `why:` / `at:` lines point at your line. Verdicts are never changed by it. If the sanitizer build fails, verd carries on without it.
 - A Custom Test whose `.ans` is empty is not judged: it shows `??` and the output, so it doubles as a scratch run.
 - A failing line in the full view shows `want: ...` under it, and the header counts how many lines differ.
+
+### Diagnostic reruns
+
+For a different compiler or sanitizer, set **Settings → Language profiles → debug_compile** or use [`verd lang edit`](./config.md#languages). Provide the **entire** trusted build command including `{src}` and `{bin}`, not just extra flags. Verd runs the argument list directly, without a shell. The profile's normal `run` command must also work with the diagnostic binary.
+
+Only WA and RE trigger this build. A custom diagnostic run appends distinct stderr under `[verd: debug rerun]` without changing the original output, verdict or timings. If the build fails, the original result stands. Leave the field blank for the normal automatic sanitizer detection. Interpreted profiles do not use a diagnostic build.
 
 ### Checker and validator (optional)
 

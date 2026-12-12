@@ -20,10 +20,24 @@ var imgToken = regexp.MustCompile(`VERDIMG(\d+)Z`)
 
 // imagesMsg is one statement image, fetched (or not: m == nil).
 type imagesMsg struct {
-	p   cf.Problem
-	url string
-	m   image.Image
-	err error // why it could not be loaded
+	p        cf.Problem
+	url      string
+	m        image.Image
+	err      error  // why it could not be loaded
+	transmit string // Kitty PNG encoded off the update loop
+}
+
+type blockFrame struct {
+	size  image.Point
+	lines []string
+}
+
+// Keep large decoded images and block strings only for this statement. Fetch
+// still uses the disk cache; a previously failed image can retry on reload.
+func (m *Model) resetDiagrams() {
+	m.diagram = nil
+	m.imgs, m.imgErr, m.imgBlocks = nil, nil, nil
+	m.imgSent = map[string]image.Point{}
 }
 
 // imgMode is how images are drawn, from the images setting and the terminal.
@@ -41,16 +55,23 @@ func (m Model) fetchImages() []tea.Cmd {
 	}
 	var cmds []tea.Cmd
 	p := *m.open
+	mode := m.imgMode()
+	seen := map[string]bool{}
 	for _, u := range scrape.ImageURLs(m.detail.Statement) {
-		if _, tried := m.imgs[u]; tried {
+		if _, tried := m.imgs[u]; tried || u == "" || seen[u] {
 			continue
 		}
+		seen[u] = true
 		cmds = append(cmds, func() tea.Msg {
 			pic, err := fetch(u)
 			if err != nil {
 				pic = nil
 			}
-			return imagesMsg{p: p, url: u, m: pic, err: err}
+			msg := imagesMsg{p: p, url: u, m: pic, err: err}
+			if pic != nil && mode == img.Kitty {
+				msg.transmit = img.Transmit(img.ID(u), pic)
+			}
+			return msg
 		})
 	}
 	return cmds
@@ -58,18 +79,27 @@ func (m Model) fetchImages() []tea.Cmd {
 
 // onImages stores a fetched image and redraws the statement with it.
 func (m Model) onImages(msg imagesMsg) Model {
+	if m.open == nil || m.open.ContestID != msg.p.ContestID || m.open.Index != msg.p.Index {
+		return m
+	}
 	if m.imgs == nil {
 		m.imgs = map[string]image.Image{}
 	}
 	m.imgs[msg.url] = msg.m
+	delete(m.imgErr, msg.url)
 	if msg.err != nil {
 		if m.imgErr == nil {
 			m.imgErr = map[string]string{}
 		}
 		m.imgErr[msg.url] = clean(msg.err.Error())
 	}
-	if m.open == nil || m.open.ContestID != msg.p.ContestID || m.open.Index != msg.p.Index {
-		return m
+	delete(m.imgBlocks, msg.url)
+	if msg.transmit != "" && m.imgMode() == img.Kitty {
+		if m.imgSent == nil {
+			m.imgSent = map[string]image.Point{}
+		}
+		m.rawOut += msg.transmit
+		m.imgSent[msg.url] = image.Point{}
 	}
 	return m.rerender()
 }
@@ -87,6 +117,13 @@ func (m Model) rerender() Model {
 
 // setBody makes body (rendered at width w) the shown statement, with its images drawn in.
 func (m Model) setBody(body string, w int) Model {
+	m.imgPaneH = 0
+	if strings.Contains(body, "VERDIMG") {
+		m.imgPaneH = m.paneHeight()
+		if m.imgBlocks == nil {
+			m.imgBlocks = map[string]blockFrame{}
+		}
+	}
 	lines, raw := m.withImages(strings.Split(body, "\n"), w)
 	m.body, m.bodyW, m.bodyPal = lines, w, m.resolvedPalette()
 	m.rawOut += raw
@@ -102,7 +139,7 @@ func (m Model) withImages(lines []string, w int) ([]string, string) {
 	urls := scrape.ImageURLs(m.detail.Statement)
 	mode := m.imgMode()
 	if m.imgSent == nil {
-		m.imgSent = map[string]bool{}
+		m.imgSent = map[string]image.Point{}
 	}
 	var out []string
 	var raw strings.Builder
@@ -123,43 +160,55 @@ func (m Model) withImages(lines []string, w int) ([]string, string) {
 // imageLines draws one image token line: the picture in its place, or a note while it is not
 // loaded. It also returns the terminal commands the picture needs.
 func (m Model) imageLines(plain string, tm, urls []string, mode img.Mode, w int) ([]string, string) {
-	i, _ := strconv.Atoi(tm[1])
+	i, err := strconv.Atoi(tm[1])
+	if err != nil || i >= len(urls) {
+		return []string{plain}, ""
+	}
 	var pic image.Image
-	if i < len(urls) && mode != img.Off {
+	if mode != img.Off {
 		pic = m.imgs[urls[i]]
 	}
 	if pic == nil {
 		note := "[image]"
-		if i < len(urls) && m.imgErr[urls[i]] != "" {
+		if m.imgErr[urls[i]] != "" {
 			note += " (could not load: " + m.imgErr[urls[i]] + ")"
 		}
 		return []string{strings.Replace(plain, tm[0], note, 1)}, ""
 	}
 	margin := len(plain) - len(strings.TrimLeft(plain, " "))
 	b := pic.Bounds()
-	cols, rows := img.Fit(b.Dx(), b.Dy(), max(8, w-margin-2), max(6, min(20, m.paneHeight()-6)))
+	cols, rows := img.DiagramSize(mode, b.Dx(), b.Dy(), max(1, w-margin-2), max(6, m.paneHeight()-4))
+	size := image.Pt(cols, rows)
 	var raw strings.Builder
 	var rowsText []string
 	if mode == img.Kitty {
 		id := img.ID(urls[i])
-		if !m.imgSent[urls[i]] {
+		prev, sent := m.imgSent[urls[i]]
+		if !sent { // switching from blocks to Kitty after the fetch
 			raw.WriteString(img.Transmit(id, pic))
-			m.imgSent[urls[i]] = true
 		}
-		if key := urls[i] + "@" + strconv.Itoa(cols) + "x" + strconv.Itoa(rows); !m.imgSent[key] {
+		if prev != size {
 			raw.WriteString(img.Place(id, cols, rows))
-			m.imgSent[key] = true
+			m.imgSent[urls[i]] = size
 		}
 		rowsText = img.Placeholders(id, cols, rows)
 	} else {
-		rowsText = img.BlockLines(pic, cols, rows)
+		frame := m.imgBlocks[urls[i]]
+		if frame.size != size {
+			frame = blockFrame{size, img.BlockLines(pic, cols, rows)}
+			if m.imgBlocks != nil {
+				m.imgBlocks[urls[i]] = frame
+			}
+		}
+		rowsText = frame.lines
 	}
 	pad := strings.Repeat(" ", margin)
 	out := []string{""}
 	for _, r := range rowsText {
 		out = append(out, pad+r)
 	}
-	return append(out, ""), raw.String()
+	hint := m.kx("{problem.diagram} inspect diagram")
+	return append(out, m.styles().Dim.Render(pad+xansi.Truncate(hint, max(1, w-margin), ""))), raw.String()
 }
 
 // scrimText is a line with colours removed for the dimmed background of a modal; picture cells

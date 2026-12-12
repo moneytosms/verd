@@ -23,6 +23,16 @@ func (m Model) modalRect() (x, y, w, h int, ok bool) {
 
 // closeModal dismisses whichever modal is open.
 func (m Model) closeModal() Model {
+	if m.card != nil {
+		m.card = nil
+		return m
+	}
+	if m.profiles != nil {
+		if m.profiles.op == "" {
+			m.profiles = nil
+		}
+		return m
+	}
 	m.pal, m.tm, m.fm, m.sp, m.edv, m.ke, m.help, m.subModal, m.full, m.sessSum, m.news = nil, nil, nil, nil, nil, nil, false, false, false, false, nil
 	if m.run != nil {
 		m.run.diff = false
@@ -46,7 +56,10 @@ func (m Model) onClick(x, y int) (tea.Model, tea.Cmd) {
 		}
 		return m.clickInModal(x-mx, y-my)
 	}
-	if y == 0 {
+	if m.awaitingLive() {
+		return m, nil
+	}
+	if y == 0 && m.hdrOn() {
 		for i, r := range m.tabRanges() {
 			if x >= r[0] && x < r[1] {
 				m.tab = m.tabIDFromPos(i)
@@ -114,9 +127,7 @@ func (m Model) clickContests(y int) (tea.Model, tea.Cmd) {
 	}
 	m.conFind = false // a click leaves the search prompt
 	if lines[r] == m.contestCursor {
-		c := m.contests[m.contestCursor]
-		m.contestOpen, m.cpCursor = &c, 0
-		return m, nil
+		return m.openContest()
 	}
 	m.contestCursor = lines[r]
 	return m, nil
@@ -163,7 +174,7 @@ func (m Model) clickProblem(x, y int) (tea.Model, tea.Cmd) {
 	}
 	g, ok := m.splitGeom()
 	if !ok {
-		return m, nil
+		return m.clickCompact(x, y), nil
 	}
 	if x == g.lw-1 || x == g.lw { // the gap before the right column: drag to resize
 		m.dragging = true
@@ -370,7 +381,10 @@ func (m Model) wheelModal(d int) (Model, bool) {
 // wheelViewing scrolls the problem view: the tests table or detail pane on the right, else the statement.
 func (m Model) wheelViewing(x, y, d int) Model {
 	g, ok := m.splitGeom()
-	if !ok || x < g.lw {
+	if !ok {
+		return m.moveInPane(d)
+	}
+	if x < g.lw {
 		m.scroll = max(0, min(m.scroll+d, m.maxScroll()))
 		return m
 	}

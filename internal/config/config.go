@@ -18,6 +18,7 @@ import (
 )
 
 type Config struct {
+	ExtensionPort    int      `toml:"extension_port"`
 	Handle           string   `toml:"handle"`
 	Workspace        string   `toml:"workspace"`
 	SnippetsDir      string   `toml:"snippets_dir"`
@@ -56,6 +57,10 @@ type Config struct {
 	Footer           bool     `toml:"footer"`
 	Tabs             []string `toml:"tabs"`
 
+	// Preferences for the optional bundled manual judge window.
+	SubmitWindow        string `toml:"submit_window"`
+	RememberSubmitLogin bool   `toml:"remember_submit_login"`
+
 	// Keys rebinds shortcuts: [keys.<context>] action = "key" or ["key", ...]. See KeyBindings.
 	Keys map[string]map[string]any `toml:"keys"`
 
@@ -70,6 +75,7 @@ type Config struct {
 type Lang struct {
 	Ext              string   `toml:"ext"`
 	Compile          []string `toml:"compile"`
+	DebugCompile     []string `toml:"debug_compile,omitempty"` // optional full build command for failed tests
 	Run              []string `toml:"run"`
 	CFCompilerID     int      `toml:"cf_compiler_id"`
 	TimeMultiplier   float64  `toml:"time_multiplier"`
@@ -104,7 +110,7 @@ func (c Config) Effective() ([]byte, error) { return toml.Marshal(c) }
 // Defaults mirror the Codeforces compilers.
 func Default() Config {
 	return Config{
-		Workspace: "~/verd", DefaultLang: "cpp", TimeMultiplier: 1.0, FloatEps: 1e-6, Autotest: true, Resume: true, Theme: "terminal", Background: "auto", SourceCF: true, Editor: "nvim", Split: "auto", EmbedRatio: 0.4, EmbedFocusKey: "ctrl+\\", EmbedSide: "right", SubmitMode: "browser", Browser: "default",
+		Workspace: "~/verd", DefaultLang: "cpp", TimeMultiplier: 1.0, FloatEps: 1e-6, Autotest: true, Resume: true, Theme: "terminal", Background: "auto", SourceCF: true, Editor: "nvim", Split: "auto", EmbedRatio: 0.4, EmbedFocusKey: "ctrl+\\", EmbedSide: "right", SubmitMode: "browser", SubmitWindow: "browser", Browser: "default",
 		Images: "auto", ReadingMargin: 1, ReadingSpacing: "normal", ReadingHeadings: "bar", ReadingMath: "unicode", ReadingEmphasis: true, ReadingSplit: "full", ReadingPalette: "app", ReadingNightFrom: 20, Border: "rounded",
 		Mouse: true, WheelLines: 3, MouseSelect: true,
 		Header: true, Footer: true, Tabs: []string{"problems", "contests", "stats", "picker", "settings"},
@@ -224,6 +230,9 @@ func userLangTables(b []byte) map[string]bool {
 
 // validate checks the decoded config and returns the first problem, in a fixed order.
 func (c *Config) validate() error {
+	if c.ExtensionPort != 0 && (c.ExtensionPort < 1024 || c.ExtensionPort > 65535) {
+		return errors.New("extension_port: set 0 to disable or use 1024-65535")
+	}
 	if c.Background != "auto" && c.Background != "dark" && c.Background != "light" {
 		return fmt.Errorf("background %q: want auto, dark or light", c.Background)
 	}
@@ -264,7 +273,7 @@ func (c *Config) checkTabs() error {
 	return nil
 }
 
-// checkEmbed checks embed_side and submit_mode.
+// checkEmbed checks the embedded editor and Submission settings.
 func (c *Config) checkEmbed() error {
 	if c.EmbedSide != "left" && c.EmbedSide != "right" {
 		return fmt.Errorf("embed_side %q: want left or right", c.EmbedSide)
@@ -272,8 +281,8 @@ func (c *Config) checkEmbed() error {
 	if c.SubmitMode != "browser" && c.SubmitMode != "direct" {
 		return fmt.Errorf("submit_mode %q: want browser or direct", c.SubmitMode)
 	}
-	if c.EmbedSide != "" && c.EmbedSide != "left" && c.EmbedSide != "right" {
-		return fmt.Errorf("embed_side %q: want left or right", c.EmbedSide)
+	if c.SubmitWindow != "browser" && c.SubmitWindow != "compact" {
+		return fmt.Errorf("submit_window %q: want browser or compact", c.SubmitWindow)
 	}
 	return nil
 }
@@ -357,7 +366,7 @@ func (c Config) Get(key string) (string, bool) {
 	vals := map[string]any{
 		"handle": c.Handle, "workspace": c.Workspace, "snippets_dir": c.SnippetsDir, "default_lang": c.DefaultLang, "theme": c.Theme,
 		"background": c.Background, "editor": c.Editor, "split": c.Split, "embed_focus_key": c.EmbedFocusKey,
-		"embed_side": c.EmbedSide, "embed_zoom": c.EmbedZoom, "submit_mode": c.SubmitMode, "browser": c.Browser, "time_multiplier": c.TimeMultiplier,
+		"embed_side": c.EmbedSide, "embed_zoom": c.EmbedZoom, "submit_mode": c.SubmitMode, "submit_window": c.SubmitWindow, "remember_submit_login": c.RememberSubmitLogin, "extension_port": c.ExtensionPort, "browser": c.Browser, "time_multiplier": c.TimeMultiplier,
 		"float_eps": c.FloatEps, "embed_ratio": c.EmbedRatio, "autotest": c.Autotest, "resume": c.Resume,
 		"source_cf": c.SourceCF, "source_cses": c.SourceCSES,
 		"images": c.Images, "reading_width": c.ReadingWidth, "reading_margin": c.ReadingMargin, "reading_spacing": c.ReadingSpacing,

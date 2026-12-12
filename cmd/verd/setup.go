@@ -54,7 +54,7 @@ func setupCmd(out io.Writer, in *os.File, path string, store creds.Store) error 
 	if m, _ := config.Load(path); m.SubmitMode == "direct" {
 		checkDirectSession(out, in, store)
 	}
-	fmt.Fprintf(out, "saved to %s. Run `verd` to start.\n", path)
+	fmt.Fprintf(out, "saved to %s. Run `verd` to start. For a walkthrough, choose Settings > Restart tour.\n", path)
 	return nil
 }
 

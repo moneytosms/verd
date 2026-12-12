@@ -1,0 +1,51 @@
+name: Companion preview
+on:
+  pull_request:
+    paths:
+      - "extension/**"
+      - "internal/bridge/**"
+      - ".github/workflows/companion.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    name: Verify unpacked Chromium extension
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Offline protocol and routing tests
+        run: node --test extension/test.cjs
+      - name: Install a matching Chromium build outside the repository
+        run: |
+          npm install --prefix "$RUNNER_TEMP/verd-pw" --no-package-lock --no-audit --ignore-scripts playwright-core@1.56.1
+          cd "$RUNNER_TEMP/verd-pw"
+          # Playwright invokes apt itself. Restrict just this process to Ubuntu's signed feed.
+          test -s /etc/apt/sources.list.d/ubuntu.sources
+          cat > ubuntu.conf <<'APT'
+          Dir::Etc::sourcelist "/etc/apt/sources.list.d/ubuntu.sources";
+          Dir::Etc::sourceparts "-";
+          Acquire::Retries "3";
+          APT
+          sudo env APT_CONFIG="$PWD/ubuntu.conf" "$(command -v node)" "$PWD/node_modules/playwright-core/cli.js" install-deps chromium
+          node node_modules/playwright-core/cli.js install chromium
+      - name: Check popup and statement on a local fixture
+        run: NODE_PATH="$RUNNER_TEMP/verd-pw/node_modules" node extension/smoke.cjs
+      - name: Package unsigned developer previews
+        run: python3 extension/pack.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verd-unpacked-previews
+          path: |
+            dist/verd-chrome.zip
+            dist/verd-firefox.zip
+          if-no-files-found: error
+          retention-days: 7

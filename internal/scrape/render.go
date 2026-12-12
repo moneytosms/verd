@@ -9,7 +9,10 @@ import (
 	"charm.land/glamour/v2"
 	"charm.land/glamour/v2/ansi"
 	"charm.land/glamour/v2/styles"
-	md "github.com/JohannesKaufmann/html-to-markdown/v2"
+	"github.com/JohannesKaufmann/html-to-markdown/v2/converter"
+	"github.com/JohannesKaufmann/html-to-markdown/v2/plugin/base"
+	"github.com/JohannesKaufmann/html-to-markdown/v2/plugin/commonmark"
+	"github.com/JohannesKaufmann/html-to-markdown/v2/plugin/strikethrough"
 	"github.com/PuerkitoBio/goquery"
 )
 
@@ -55,51 +58,17 @@ func getStyleConfig(name string, o Options) *ansi.StyleConfig {
 // applyHeadingStyle sets the heading display based on preference.
 func applyHeadingStyle(cfg *ansi.StyleConfig, style string) {
 	headings := []*ansi.StyleBlock{&cfg.H1, &cfg.H2, &cfg.H3, &cfg.H4, &cfg.H5, &cfg.H6}
-	switch style {
-	case "plain":
-		// plain text, remove all decoration
-		for _, h := range headings {
-			h.Prefix = ""
-			h.Suffix = ""
-			if h.Bold != nil {
-				*h.Bold = false
-			}
-		}
-	case "bold":
-		// bold with accent colour, no prefix
-		for _, h := range headings {
-			h.Prefix = ""
-			h.Suffix = ""
-			if h.Bold == nil {
-				t := true
-				h.Bold = &t
-			} else {
-				*h.Bold = true
-			}
-		}
-	case "bar":
-		// "▌ " prefix and a rule beneath, in the heading colour and bold
-		for _, h := range headings {
+	// Glamour stores these defaults as pointers. Never write through one:
+	// switching styles in another pane must not change an ongoing render.
+	for _, h := range headings {
+		bold := style != "plain"
+		h.Bold = &bold
+		h.Prefix, h.Suffix = "", ""
+		if style == "bar" {
 			h.Prefix = "▌ "
-			h.Suffix = "\n" + strings.Repeat("─", 40) // approximate width; real width set post-render
-			if h.Bold == nil {
-				t := true
-				h.Bold = &t
-			} else {
-				*h.Bold = true
-			}
 		}
-	case "underline":
-		// bold with a thin rule beneath (handled in post-processing)
-		for _, h := range headings {
-			h.Prefix = ""
-			h.Suffix = "\n" + strings.Repeat("─", 40) // approximate width; real width set post-render
-			if h.Bold == nil {
-				t := true
-				h.Bold = &t
-			} else {
-				*h.Bold = true
-			}
+		if style == "bar" || style == "underline" {
+			h.Suffix = "\n" + strings.Repeat("─", 40)
 		}
 	}
 }
@@ -112,15 +81,17 @@ func Render(statementHTML string, width int, style string, o Options) (string, e
 		return "", err
 	}
 	st := doc.Find(".problem-statement")
-	st.Find(".header, .sample-tests").Remove() // shown separately
+	st.Find(".header, .sample-tests, .sample-test").Remove() // shown separately
 	prepStatement(st)
+	renderMath(st, o.Math)
 	body, err := st.Html()
 	if err != nil {
 		return "", err
 	}
-	// Maths becomes inline code, so the terminal draws it in its own colour and background.
-	texBody := convertTeX(body, mathCode(o.Math))
-	markdown, err := md.ConvertString(texBody)
+	md := converter.NewConverter(converter.WithPlugins(
+		base.NewBasePlugin(), commonmark.NewCommonmarkPlugin(), strikethrough.NewStrikethroughPlugin(),
+	))
+	markdown, err := md.ConvertString(body)
 	if err != nil {
 		return "", err
 	}
@@ -158,8 +129,20 @@ var scriptTags = []struct{ tag, from, to, mark string }{
 
 // prepStatement rewrites statement HTML that markdown cannot carry as is.
 func prepStatement(st *goquery.Selection) {
+	st.Find("script,style,noscript").Remove()
+	// Polygon emits presentation spans rather than semantic HTML. Preserve
+	// their children (including nested styles) for the Markdown renderer.
+	for _, style := range []struct{ selector, tag string }{
+		{".tex-font-style-bf, .tex-font-style-bold", "strong"},
+		{".tex-font-style-it, .tex-font-style-italic", "em"},
+		{".tex-font-style-tt, .tex-font-style-t, .tex-font-style-verb", "code"},
+		{".tex-font-style-sout, .tex-font-style-strike", "del"},
+		{".tex-font-style-underline, .tex-font-style-emph, u", "em"},
+	} {
+		st.Find(style.selector).WrapInnerHtml("<" + style.tag + "></" + style.tag + ">")
+	}
 	st.Find(".section-title").Each(func(_ int, s *goquery.Selection) {
-		s.ReplaceWithHtml("<h3>" + s.Text() + "</h3>")
+		s.ReplaceWithHtml("<h3>" + html.EscapeString(s.Text()) + "</h3>")
 	})
 	// HTML <sup>/<sub> (10<sup>9</sup>) would flatten to "109": use Unicode scripts like the TeX path.
 	for _, sc := range scriptTags {
@@ -176,37 +159,66 @@ func prepStatement(st *goquery.Selection) {
 // image (ImageURLs) there, or turn the token into "[image]" when it cannot.
 func replaceImages(st *goquery.Selection) {
 	st.Find("img").Each(func(i int, s *goquery.Selection) {
-		src, _ := s.Attr("src")
-		s.ReplaceWithHtml("<p><a href=\"" + html.EscapeString(absImage(src)) + "\">" + ImageToken(i) + "</a></p>")
+		s.ReplaceWithHtml("<p><a href=\"" + html.EscapeString(statementImageURL(s)) + "\">" + ImageToken(i) + "</a></p>")
 	})
 }
 
 // flattenTables turns each table into one paragraph per row (Codeforces tex-tabular):
-// cell boundaries are lost as text.
+// preserve a visible cell boundary even in a narrow terminal.
 func flattenTables(st *goquery.Selection) {
-	st.Find("table").Each(func(_ int, t *goquery.Selection) {
+	// Work inside out so nesting cannot duplicate the inner rows. Keep
+	// markup within each cell: Text() loses links, code and image captions.
+	tables := st.Find("table")
+	for i := tables.Length() - 1; i >= 0; i-- {
+		t := tables.Eq(i)
 		var rows strings.Builder
-		t.Find("tr").Each(func(_ int, tr *goquery.Selection) {
-			rows.WriteString("<p>" + rowText(tr) + "</p>")
+		t.ChildrenFiltered("caption").Each(func(_ int, caption *goquery.Selection) {
+			inner, _ := caption.Html()
+			rows.WriteString("<div>" + inner + "</div>")
 		})
-		t.ReplaceWithHtml(rows.String())
+		t.Find("tr").Each(func(_ int, tr *goquery.Selection) {
+			var cells []string
+			tr.ChildrenFiltered("td, th").Each(func(_ int, td *goquery.Selection) {
+				inner, _ := td.Html()
+				cells = append(cells, strings.TrimSpace(inner))
+			})
+			rows.WriteString("<div>" + strings.Join(cells, " │ ") + "</div>")
+		})
+		if rows.Len() > 0 {
+			t.ReplaceWithHtml(rows.String())
+		}
+	}
+}
+
+// Convert only ordinary text nodes: a stray delimiter must not swallow
+// tags, modify a link target or turn literal code into a formula. Plain
+// clients read the same tree, replacing the display breaks with newlines.
+func renderMath(st *goquery.Selection, mode string) {
+	conv := mathCode(mode)
+	st.Find("*").AddSelection(st).Not("pre, code, pre *, code *, script, style").Contents().Each(func(_ int, n *goquery.Selection) {
+		if goquery.NodeName(n) != "#text" || !strings.Contains(n.Get(0).Data, "$$$") {
+			return
+		}
+		escaped := html.EscapeString(n.Get(0).Data)
+		rendered := mathSpans(escaped, conv, "<div>", "</div>")
+		n.ReplaceWithHtml(rendered)
 	})
 }
 
-// rowText joins the trimmed cell texts of a table row.
-func rowText(tr *goquery.Selection) string {
-	var cells []string
-	tr.Find("td, th").Each(func(_ int, td *goquery.Selection) {
-		cells = append(cells, strings.TrimSpace(td.Text()))
-	})
-	return strings.Join(cells, " ")
-}
-
-// mathCode renders one maths span as inline code. unicode shows the symbols; latex and raw show the TeX source.
+// mathCode renders one formula as code. Unicode can expand a matrix into rows; latex and raw show the source.
 func mathCode(math string) func(latex string) string {
 	return func(latex string) string {
+		// The HTML parser escaped the formula when serializing the statement.
+		latex = html.UnescapeString(latex)
 		text := latex
 		if math != "latex" && math != "raw" {
+			if rows := mathRows(latex); len(rows) > 0 {
+				var lines strings.Builder
+				for _, row := range rows {
+					lines.WriteString("<div><code>" + html.EscapeString(row) + "</code></div>")
+				}
+				return lines.String()
+			}
 			text = unicodeMath(latex)
 		}
 		return "<code>" + html.EscapeString(text) + "</code>"
@@ -317,10 +329,21 @@ func ImageURLs(statementHTML string) []string {
 		return nil
 	}
 	var out []string
-	doc.Find(".problem-statement").Find(".header, .sample-tests").Remove()
+	doc.Find(".problem-statement").Find(".header, .sample-tests, .sample-test, script, style, noscript").Remove()
 	doc.Find(".problem-statement img").Each(func(_ int, s *goquery.Selection) {
-		src, _ := s.Attr("src")
-		out = append(out, absImage(src))
+		out = append(out, statementImageURL(s))
 	})
 	return out
+}
+
+// statementImageURL keeps image token numbering and fetch addresses in sync,
+// including lazy-loaded diagrams whose src is an inline placeholder.
+func statementImageURL(s *goquery.Selection) string {
+	for _, key := range []string{"src", "data-src", "data-original"} {
+		src := strings.TrimSpace(s.AttrOr(key, ""))
+		if src != "" && !strings.HasPrefix(strings.ToLower(src), "data:") {
+			return absImage(src)
+		}
+	}
+	return ""
 }

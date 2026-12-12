@@ -40,6 +40,11 @@ type checkResult struct {
 
 // doctorCmd runs diagnostics on the verd installation.
 func doctorCmd(out io.Writer, path string, c Checks) error {
+	_, checks := doctorChecks(path, c)
+	return printChecks(out, checks)
+}
+
+func doctorChecks(path string, c Checks) (config.Config, []checkResult) {
 	var results []checkResult
 	cfg, err := loadConfig(path)
 	if err != nil {
@@ -50,7 +55,7 @@ func doctorCmd(out io.Writer, path string, c Checks) error {
 	results = append(results, multiplexerChecks(c)...)
 	results = append(results, colorCheck(c))
 	results = append(results, termChecks(c)...)
-	return printChecks(out, results)
+	return cfg, results
 }
 
 // configChecks runs the checks that need a loadable config.
@@ -108,28 +113,30 @@ func workspaceResult(ws string, c Checks) checkResult {
 // langChecks: each language's compiler or run command is on PATH.
 func langChecks(cfg config.Config, c Checks) []checkResult {
 	var res []checkResult
-	for langName, lang := range cfg.Lang {
-		execName := ""
-		if len(lang.Compile) > 0 {
-			execName = lang.Compile[0]
-		} else if len(lang.Run) > 0 {
-			execName = lang.Run[0]
-		}
-		if execName == "" {
+	for _, name := range langKeys(cfg) {
+		lang := cfg.Lang[name]
+		if err := config.CheckLang(lang, c.LookPath); err != nil {
+			res = append(res, checkResult{"fail", name, err.Error()})
 			continue
 		}
-		if _, err := c.LookPath(execName); err != nil {
-			res = append(res, checkResult{"fail", langName, execName + " not on PATH"})
-		} else {
-			res = append(res, checkResult{"ok", langName, execName})
+		if lang.Template != "" {
+			if st, err := c.Stat(lang.Template); err != nil || !st.Mode().IsRegular() {
+				res = append(res, checkResult{"fail", name, "template is not a regular file: " + lang.Template})
+				continue
+			}
 		}
+		cmd := lang.Run[0]
+		if len(lang.Compile) > 0 {
+			cmd = lang.Compile[0]
+		}
+		res = append(res, checkResult{"ok", name, cmd})
 	}
 	return res
 }
 
 // editorChecks: the editor command is on PATH, and nvim is new enough.
 func editorChecks(cfg config.Config, c Checks) []checkResult {
-	if cfg.Editor == "" {
+	if strings.TrimSpace(cfg.Editor) == "" {
 		return nil
 	}
 	editorCmd := strings.Fields(cfg.Editor)[0]

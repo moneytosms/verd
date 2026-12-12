@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"time"
 
+	"github.com/moneytosms/verd/internal/bridge"
 	"github.com/moneytosms/verd/internal/cf"
 	"github.com/moneytosms/verd/internal/config"
 	"github.com/moneytosms/verd/internal/creds"
@@ -23,13 +24,16 @@ import (
 
 // submitter holds what a submit flow needs; fields are injectable for tests.
 type submitter struct {
-	cfg      config.Config
-	client   *cf.Client
-	store    *store.Store
-	env      submit.Env
-	run      func(argv []string, stdin []byte) error // copy tool / opener
-	interval time.Duration
-	timeout  time.Duration
+	companion    *bridge.Server
+	settingsPath string // re-read compact and remember settings for a live TUI
+	judge        func(context.Context, string, bool) (<-chan int, error)
+	cfg          config.Config
+	client       *cf.Client
+	store        *store.Store
+	env          submit.Env
+	run          func(argv []string, stdin []byte) error // copy tool / opener
+	interval     time.Duration
+	timeout      time.Duration
 	// direct posts the Solution with the saved session; any error means "use the browser instead".
 	direct func(ctx context.Context, contest int, index string, compilerID int, src []byte) error
 }
@@ -54,7 +58,8 @@ func directSubmit(ctx context.Context, contest int, index string, compilerID int
 func newSubmitter(cfg config.Config, client *cf.Client, s *store.Store) *submitter {
 	return &submitter{
 		cfg: cfg, client: client, store: s, direct: directSubmit,
-		env: submit.Env{GOOS: runtime.GOOS, Getenv: os.Getenv, LookPath: exec.LookPath, Browser: cfg.Browser},
+		judge: startJudge,
+		env:   submit.Env{GOOS: runtime.GOOS, Getenv: os.Getenv, LookPath: exec.LookPath, Browser: cfg.Browser},
 		run: func(argv []string, stdin []byte) error {
 			cmd := exec.Command(argv[0], argv[1:]...)
 			if stdin != nil {
@@ -81,6 +86,9 @@ type Started struct {
 // Offline is detected first (before anything is copied or opened). Every update's Submission is
 // upserted into the store.
 func (s *submitter) begin(ctx context.Context, p cf.Problem, lang string) (*Started, error) {
+	if p.ContestID <= 0 {
+		return nil, errors.New("local practice has no remote judge; run verd test instead")
+	}
 	ref, err := solutionRef(s.cfg, p, lang)
 	if err != nil {
 		return nil, err
@@ -89,12 +97,22 @@ func (s *submitter) begin(ctx context.Context, p cf.Problem, lang string) (*Star
 	if err != nil {
 		return nil, fmt.Errorf("no Solution at %s", ref.Path)
 	}
+	prefs, err := s.windowPreferences()
+	if err != nil {
+		return nil, fmt.Errorf("judge settings: %w", err)
+	}
+	if prefs.compact() && !judgeURL.MatchString(submitURL(p)) {
+		return nil, errors.New("unsupported compact judge URL")
+	}
 	if p.Source() != cf.SourceCF {
 		// No Verdict feed without a login: hand the Solution over, and the user marks it solved (m).
 		st := &Started{Problem: p, Text: string(src)}
-		s.handoff(st, src, submit.URL(p.ContestID, p.Index))
+		exit := s.manualHandoff(ctx, st, src, prefs)
 		st.Status = "copied: submit it on " + cf.SourceName(p.Source()) + ", then press m on the Problem to mark it solved"
 		st.Notes = append(st.Notes, "verd cannot see the verdict here")
+		if exit != nil {
+			return s.judgeUpdates(ctx, st, nil, exit), nil
+		}
 		done := make(chan submit.Update)
 		close(done)
 		st.Updates = done
@@ -111,8 +129,17 @@ func (s *submitter) begin(ctx context.Context, p cf.Problem, lang string) (*Star
 		return nil, err
 	}
 	st := &Started{Problem: p, Text: string(src)}
+	// The manual route owns its fallback. Never retry it through a
+	// different submission mode, including when the helper is unavailable.
+	if prefs.compact() || (s.cfg.SubmitMode == "direct" && prefs.Mode != "direct") {
+		exit := s.manualHandoff(ctx, st, src, prefs)
+		s.track(ctx, st, tr, base)
+		return s.judgeUpdates(ctx, st, st.Updates, exit), nil
+	}
 	sent := false
-	if s.cfg.SubmitMode == "direct" {
+	if s.cfg.SubmitMode == "direct" && s.cfg.Lang[lang].CFCompilerID <= 0 {
+		st.Notes = append(st.Notes, "no Codeforces compiler ID for "+lang+", using the browser")
+	} else if s.cfg.SubmitMode == "direct" {
 		if err := s.direct(ctx, p.ContestID, p.Index, s.cfg.Lang[lang].CFCompilerID, src); err != nil {
 			st.Notes = append(st.Notes, "direct submit failed, using the browser: "+err.Error())
 		} else {
@@ -123,25 +150,11 @@ func (s *submitter) begin(ctx context.Context, p cf.Problem, lang string) (*Star
 	if sent {
 		return s.track(ctx, st, tr, base), nil
 	}
-	s.handoff(st, src, submit.URL(p.ContestID, p.Index))
+	if s.companion != nil {
+		s.companion.Offer(p, s.cfg.Lang[lang].CFCompilerID, src)
+	}
+	s.manualHandoff(ctx, st, src, prefs)
 	return s.track(ctx, st, tr, base), nil
-}
-
-// handoff copies the Solution and opens the submit page, noting what went wrong.
-func (s *submitter) handoff(st *Started, src []byte, url string) {
-	if clip := s.env.ClipboardCommand(); clip != nil {
-		if err := s.run(clip, src); err != nil {
-			st.Notes = append(st.Notes, "clipboard tool failed: "+err.Error())
-		}
-	}
-	if open := s.env.OpenCommand(url); open != nil {
-		if err := s.run(open, nil); err != nil {
-			st.Notes = append(st.Notes, "could not open the browser: "+err.Error())
-		}
-	} else {
-		st.Notes = append(st.Notes, "no browser opener found")
-	}
-	st.Notes = append(st.Notes, "paste and submit at "+url)
 }
 
 // track follows the new Submission, upserting each update into the store.
@@ -201,5 +214,16 @@ func absSolutionProblem(cfg config.Config, path string) (cf.Problem, string, err
 	if err != nil {
 		return cf.Problem{}, "", err
 	}
-	return cf.Problem{ContestID: ref.Contest, Index: ref.Index}, ref.Lang, nil
+	if ref.Contest <= 0 {
+		return cf.Problem{}, "", errors.New("local practice has no remote judge; run verd test instead")
+	}
+	p := cf.Problem{ContestID: ref.Contest, Index: ref.Index}
+	main, err := solutionRef(cfg, p, ref.Lang)
+	if err != nil {
+		return cf.Problem{}, "", err
+	}
+	if main.Path != ref.Path {
+		return cf.Problem{}, "", fmt.Errorf("submit the main solution explicitly: %s", main.Path)
+	}
+	return p, ref.Lang, nil
 }

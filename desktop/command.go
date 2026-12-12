@@ -1,0 +1,214 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/moneytosms/verd/internal/bridge"
+	"github.com/moneytosms/verd/internal/bundle"
+)
+
+// Packages fail closed if the matching CLI is missing or changed. Unbundled
+// development builds resolve VERD_CLI or PATH, never a relative sibling.
+var cliSHA256 string
+
+func locateCLI(exe, digest string) (string, error) {
+	if digest == "" {
+		if p := os.Getenv("VERD_CLI"); p != "" {
+			if !filepath.IsAbs(p) {
+				return "", errors.New("VERD_CLI must be an absolute executable path")
+			}
+			return exec.LookPath(p)
+		}
+		return exec.LookPath("verd")
+	}
+	return bundle.VerifiedSibling(exe, "verd", digest)
+}
+
+var (
+	problemID = regexp.MustCompile(`(?i)^([1-9][0-9]{0,8}[A-Z][A-Z0-9]{0,7}|cses:?[1-9][0-9]{0,8}|0First)$`)
+	langName  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_+.-]{0,47}$`)
+)
+
+func target(s string) bool {
+	if problemID.MatchString(s) {
+		return true
+	}
+	_, err := bridge.ParseURL(s)
+	return err == nil
+}
+
+func language(args []string) bool {
+	return len(args) == 0 || len(args) == 2 && args[0] == "--lang" && langName.MatchString(args[1])
+}
+
+func listFlags(args []string) bool {
+	seen := map[string]bool{}
+	for len(args) > 0 {
+		flag := args[0]
+		if seen[flag] {
+			return false
+		}
+		seen[flag] = true
+		args = args[1:]
+		if flag == "--refresh" {
+			continue
+		}
+		if len(args) == 0 {
+			return false
+		}
+		value := args[0]
+		args = args[1:]
+		switch flag {
+		case "--query":
+			if len(value) > 256 || strings.HasPrefix(value, "-") {
+				return false
+			}
+		case "--limit", "--offset", "--max-rating":
+			n, err := strconv.ParseUint(value, 10, 31)
+			if err != nil || flag == "--limit" && (n == 0 || n > 500) {
+				return false
+			}
+		case "--source":
+			if value != "cf" && value != "cses" {
+				return false
+			}
+		case "--status":
+			if value != "solved" && value != "unsolved" && value != "attempted" {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+	return true
+}
+
+// Only fixed command families, never shell text, executables or env from WebKit.
+func command(action string, args []string) ([]string, bool) {
+	if len(args) > 13 {
+		return nil, false
+	}
+	for _, s := range args {
+		if len(s) > 4096 || strings.ContainsAny(s, "\r\n\x00") || s == "--here" || s == "--help" || s == "-h" {
+			return nil, false
+		}
+	}
+	n := len(args)
+	valid := false
+	switch action {
+	case "list":
+		valid = listFlags(args)
+	case "problem":
+		valid = n == 1 && target(args[0])
+	case "doctor", "stats":
+		valid = n == 0
+	case "edit":
+		valid = n > 0 && target(args[0]) && language(args[1:])
+	case "test":
+		valid = n == 1 && filepath.IsAbs(args[0])
+	case "learn":
+		valid = language(args)
+	case "redo":
+		valid = n == 1 && args[0] == "list" || n >= 2 && filepath.IsAbs(args[1]) &&
+			(n == 2 && (args[0] == "later" || args[0] == "done" || args[0] == "add") ||
+				n == 3 && args[0] == "add" && len(args[2]) <= 512 && !strings.HasPrefix(args[2], "-"))
+	case "replay":
+		valid = n == 1 && args[0] == "list" || n == 2 && filepath.IsAbs(args[1]) &&
+			(args[0] == "show" || args[0] == "run" || args[0] == "forget")
+	}
+	if !valid {
+		return nil, false
+	}
+	if action == "learn" || action == "redo" || action == "replay" {
+		return append(append([]string{action}, args...), "--json"), true
+	}
+	return append([]string{"api", action}, args...), true
+}
+
+type payload = map[string]any
+
+func success(result payload) payload {
+	return payload{"schema_version": 1, "ok": true, "result": result}
+}
+
+func failure(code, message string) payload {
+	return payload{"schema_version": 1, "ok": false, "error": payload{"code": code, "message": message}}
+}
+
+// Consume truncated stdout so a child cannot block on a full pipe.
+type boundedOutput struct {
+	buf      bytes.Buffer
+	overflow bool
+}
+
+const maxOutput = 8 << 20
+
+func (b *boundedOutput) Write(p []byte) (int, error) {
+	n := min(len(p), maxOutput-b.buf.Len())
+	if n < len(p) {
+		b.overflow = true
+	}
+	b.buf.Write(p[:n])
+	return len(p), nil
+}
+
+func execute(ctx context.Context, path string, argv []string) payload {
+	return executeWithInput(ctx, path, argv, nil)
+}
+
+func executeWithInput(ctx context.Context, path string, argv []string, input io.Reader) payload {
+	var stdout boundedOutput
+	cmd := exec.CommandContext(ctx, path, argv...)
+	cmd.Stdout = &stdout
+	cmd.Stdin = input
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	// Give the CLI time to reap separately grouped compiler/test descendants.
+	cmd.Cancel = func() error {
+		err := syscall.Kill(-cmd.Process.Pid, syscall.SIGINT)
+		if errors.Is(err, syscall.ESRCH) {
+			return os.ErrProcessDone
+		}
+		return err
+	}
+	cmd.WaitDelay = 2 * time.Second
+	err := cmd.Run()
+	if ctx.Err() != nil {
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			return failure("timeout", "Verd timed out. Try again or run verd doctor.")
+		}
+		return failure("cancelled", "Run cancelled.")
+	}
+	if err != nil {
+		var exit *exec.ExitError
+		if !errors.As(err, &exit) || exit.ExitCode() < 1 || exit.ExitCode() > 2 {
+			return failure("process", "Could not run Verd. Check your installation.")
+		}
+	}
+	if stdout.overflow {
+		return failure("oversize", "Verd returned more than 8 MiB. Reduce the result size.")
+	}
+	var response payload
+	if json.Unmarshal(stdout.buf.Bytes(), &response) == nil && response["schema_version"] == float64(1) {
+		ok, typed := response["ok"].(bool)
+		_, result := response["result"].(payload)
+		e, hasError := response["error"].(payload)
+		_, hasMessage := e["message"].(string)
+		_, hasCode := e["code"].(string)
+		if typed && (ok && result && cmd.ProcessState.ExitCode() < 2 || !ok && hasError && hasCode && hasMessage) {
+			return response
+		}
+	}
+	return failure("protocol", "Expected Verd JSON v1. Rebuild the desktop and CLI together.")
+}

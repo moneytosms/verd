@@ -26,7 +26,7 @@ func delegateTest(ctx context.Context, out io.Writer, sock, file string) (handle
 	if err != nil {
 		return true, err
 	}
-	rep := &reporter{out: out}
+	rep := &reporter{out: out, path: abs}
 	var srvErr string
 	dialed, err := ipc.Call(ctx, sock, ipc.Request{Cmd: "test", File: abs}, func(m ipc.Message) {
 		switch m.Kind {
@@ -66,7 +66,7 @@ func testHandler(cfg config.Config, cacheDir string, detail detailFunc, savedMod
 		shown := make(chan runner.Event, 256)
 		attach(tui.ExternalRun{Problem: cf.Problem{ContestID: prep.ref.Contest, Index: prep.ref.Index}, Events: shown})
 		defer close(shown)
-		for ev := range runner.Run(ctx, prep.spec) {
+		for ev := range runRecorded(ctx, cfg, prep.spec) {
 			if m := ipc.FromEvent(ev); m.Kind != "" {
 				emit(m)
 			}
@@ -95,7 +95,7 @@ func submitHandler(sub *submitter, attach func(tui.ExternalSubmit)) ipc.Handler 
 			emit(ipc.Message{Kind: "submit", Text: n})
 		}
 		shown := make(chan submit.Update, 8)
-		attach(tui.ExternalSubmit{Problem: p, Start: tui.SubmitStart{Text: st.Text, Notes: st.Notes, Direct: st.Direct, Updates: shown}})
+		attach(tui.ExternalSubmit{Problem: p, Start: tui.SubmitStart{Text: st.Text, Notes: st.Notes, Direct: st.Direct, Status: st.Status, Updates: shown}})
 		defer close(shown)
 		for u := range st.Updates {
 			emit(ipc.Message{Kind: "submit", Text: u.Text, Final: u.Final, Verdict: u.Submission.Verdict, Err: errText(u.Err)})
@@ -171,7 +171,7 @@ func stressHandler(cfg config.Config, cacheDir string, detail detailFunc, savedM
 		shown := make(chan stress.Event, 64)
 		attach(tui.ExternalRun{Problem: cf.Problem{ContestID: ref.Contest, Index: ref.Index}, Stress: shown})
 		defer close(shown)
-		for e := range stress.Run(ctx, spec) {
+		for e := range recordedStress(ctx, cfg, spec) {
 			if e.Done {
 				emit(ipc.Message{Kind: "stress", Final: true, Stress: &e.Result})
 				select {

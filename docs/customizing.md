@@ -216,13 +216,17 @@ Your terminal sets the font. What verd controls is how a statement is laid out a
 
 | Key | Values | Effect |
 | --- | --- | --- |
-| `images` | `auto`, `kitty`, `blocks`, `off` | Statement images, drawn in the terminal. `auto` uses the Kitty graphics protocol in kitty and Ghostty (real pixels, scrolls like text) and colour half-blocks everywhere else, Alacritty and tmux included. `off` leaves a link. Images are fetched over https from any public host (authors use imgur and similar), never from loopback or private addresses, up to 10 MB and 16 megapixels, and cached under the cache directory. When one cannot be loaded, the statement says why next to `[image]`. |
+| `images` | `auto`, `kitty`, `blocks`, `off` | Statement images, drawn in the terminal. `auto` uses the Kitty graphics protocol in kitty and Ghostty (real pixels, scrolls like text) and adaptive colour blocks everywhere else, Alacritty and tmux included. `off` leaves a link. Images are fetched over https from any public host (authors use imgur and similar), never from loopback or private addresses, up to 10 MB and 16 megapixels, and cached under the cache directory. When one cannot be loaded, the statement says why next to `[image]`. |
 | `reading_width` | `0` or `40`-`200` | Cap the statement's line length (0 = the whole pane). Narrow columns read faster. |
 | `reading_margin` | `0`-`8` | Left margin in columns. |
 | `reading_spacing` | `compact`, `normal`, `relaxed` | Blank lines between paragraphs. |
 | `reading_headings` | `plain`, `bold`, `bar`, `underline` | Input / Output / Note headings: text, bold, `▌ Input`, or bold with a rule under them. `bar` (default) has both the marker and the rule. |
 | `reading_math` | `unicode`, `latex`, `raw` | Maths is drawn as code, so it stands out from the text. `unicode` shows symbols (`1 ≤ w ≤ 10⁹`); `latex` shows the TeX source (`1 \le w \le 10^9`). `raw` is the same as `latex`. The terminal cannot typeset real LaTeX. |
 | `reading_emphasis` | `true`, `false` | `false` turns italics and bold into plain text, for fonts that render them badly. |
+
+Verd recognizes Codeforces inline (`$$$…$$$`) and display (`$$$$$$…$$$$$$`) formulas. The Unicode reader handles common comparisons, arrows, sets, Greek letters, subscripts, powers, fractions, square roots and binomials. Simple rectangular matrices, aligned equations and two-column cases display one row at a time. Vectors and accents use explicit notation such as `vec(AB)`. Unsupported commands, irregular arrays, malformed expressions and deeply nested formulas stay as TeX rather than losing their grouping. Use **Reading → Math rendering → raw** for the source or open the original page for full typesetting. Literal code blocks are not interpreted as math.
+
+The reader recognizes [Polygon statement markup](https://polygon.codeforces.com/docs/statements-tex-manual), including legacy superscripts/subscripts, bold, italic, monospace, lists, code, links, captions and tables. In a terminal, underlining maps to emphasis and table rows use a `│` separator. Merged-cell geometry, exact font sizes and page alignment are not reproduced. CSES block formulas retain their display breaks on newly fetched pages. If a cached statement still looks wrong, press `r` to fetch it again.
 
 Colors of headings and text come from the theme (see [Themes](#themes-and-styling)); `glamour_dark` / `glamour_light` in a theme pick the statement style.
 

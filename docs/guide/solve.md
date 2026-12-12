@@ -16,7 +16,15 @@
 
 Switching tabs does not close a problem; it waits for you on its own tab.
 
-**Images** in statements are fetched in the background and drawn in place: as real pixels in kitty and Ghostty (the Kitty graphics protocol), and as colour half-blocks in every other terminal, Alacritty included. Until an image arrives, or when it cannot be fetched, you see `[image]` with its link. In tmux or zellij verd uses half-blocks. Change it with `verd config set images auto|kitty|blocks|off`.
+## Inspect a diagram
+
+Use `verd config set images auto` for native pixels in kitty or Ghostty, outside a multiplexer. Verd keeps the original resolution up to 2,560 pixels on either side and 3,145,728 pixels total. Resizing the pane refits the picture without uploading another PNG. A small source image still has only its original detail.
+
+On other terminals and inside tmux, screen or zellij, Verd fits the diagram to the pane with adaptive half- and quadrant-block characters. Each cell approximates four samples with two colours. Widen the pane for finer detail. Use `images blocks` to force text graphics or `images off` for links only. Supported raster formats are PNG, JPEG, GIF (first frame) and WebP.
+
+**Read small labels.** Press `D` in a Problem with loaded diagrams. Zoom with `+` / `-` or the wheel, pan with arrows or `hjkl`, reset with `0`, and switch between diagrams with `[` / `]`. Press `Esc` to resume reading where you left off.
+
+In the inspector, `O` sends a full-resolution PNG to the system viewer on a graphical desktop. Verd re-encodes the decoded image in its local cache without fetching it again. In a headless terminal, use zoom and pan instead. Text graphics approximate the source; zooming reveals finer regions but cannot recover details missing from the original. Outside the inspector, `o` still opens the Problem in your browser.
 
 ## Edit
 
@@ -49,6 +57,8 @@ With `autotest` on (default) saving the file runs the tests. From the shell: `ve
 
 ### Looking at a failure
 
+In Tests, press `!` to isolate failures. Esc restores the list. Use `F` to rerun failures, then `t` for the full suite. In Diff, `[` and `]` switch between failures.
+
 - `d` opens a side-by-side diff of expected and actual output, scrolled to the first mismatch.
 - `f` opens the selected test full-screen: input, expected, stdout and stderr, with panning for long lines.
 - `I`, `E`, `O` copy only the input, the expected output or the output of the selected test.
@@ -73,5 +83,9 @@ T      manage tests: view, edit, copy a sample into an editable test, delete
 ```
 
 Samples are read-only; copy one with `c` in the manager to change it.
+
+## Working in a narrow split
+
+Use `Tab` to move between Statement, Tests and Output in compact mode.
 
 Next: [Stress testing](./stress.md), or [submit](./submit.md).

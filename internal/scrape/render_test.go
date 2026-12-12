@@ -200,12 +200,74 @@ func TestRenderUnderlineAndTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{"[4,7]", "Operation a before"} {
+	for _, want := range []string{"[4,7]", "Operation │ a before"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in:\n%s", want, out)
 		}
 	}
 	if strings.Contains(out, "underline") {
 		t.Errorf("underline command leaked:\n%s", out)
+	}
+}
+
+func TestStatementEntitiesAndUnsupportedMath(t *testing.T) {
+	content := `<div class="problem-statement"><p>$$$a &lt; b \leqslant n$$$</p><p>$$$\unknown{a+b}$$$</p><table><tr><td>&lt;x&gt;</td><td>$$$\tfrac{n}{2}$$$</td></tr></table></div>`
+	for _, mode := range []string{"unicode", "raw"} {
+		opts := DefaultOptions()
+		opts.Math = mode
+		out, err := Render(content, 100, "notty", opts)
+		if err != nil {
+			t.Fatal(err)
+		}
+		known, frac := "a < b ≤ n", "n/2"
+		if mode == "raw" {
+			known, frac = `a < b \leqslant n`, `\tfrac{n}{2}`
+		}
+		for _, want := range []string{known, `\unknown{a+b}`, "<x>", frac} {
+			if !strings.Contains(out, want) {
+				t.Errorf("%s missing %q in %q", mode, want, out)
+			}
+		}
+	}
+}
+
+func TestStatementDisplayMathAndLiteralCode(t *testing.T) {
+	// These are the inlineMath and displayMath delimiters in testdata/1A.html.
+	const raw = `<div class="problem-statement"><p>Take $$$a_1$$$ then $$$$$$\frac{a+b}{2} \leq n$$$$$$ next. <a href="https://example.org/guide">Reference</a></p><pre>$$$x_2$$$</pre><p>Literal <code>$$$y_3$$$</code>.</p></div>`
+	for _, mode := range []string{"unicode", "raw", "plain"} {
+		o := DefaultOptions()
+		o.Math = mode
+		var out string
+		var err error
+		if mode == "plain" {
+			out, err = PlainStatement(raw)
+		} else {
+			out, err = Render(raw, 120, "notty", o)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		inline, display := "a₁", "(a+b)/2 ≤ n"
+		if mode == "raw" {
+			inline, display = "a_1", `\frac{a+b}{2} \leq n`
+		}
+		if !strings.Contains(out, inline) || !strings.Contains(out, "$$$x_2$$$") || !strings.Contains(out, "$$$y_3$$$") {
+			t.Errorf("%s: math or literal code lost: %q", mode, out)
+		}
+		if !strings.Contains(out, "Reference") || strings.Contains(out, "<a ") || strings.Contains(out, "</") {
+			t.Errorf("%s: link lost or markup leaked: %q", mode, out)
+		}
+		if mode != "plain" && !strings.Contains(out, "https://example.org/guide") {
+			t.Errorf("%s: link target lost: %q", mode, out)
+		}
+		found := false
+		for _, l := range strings.Split(out, "\n") {
+			if strings.TrimSpace(l) == display {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%s: missing standalone formula: %q", mode, out)
+		}
 	}
 }

@@ -1,10 +1,12 @@
 package tui
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -27,7 +29,8 @@ func (m Model) WithContests(cs []cf.Contest) Model {
 	sort.SliceStable(up, func(i, j int) bool { return up[i].Start < up[j].Start })
 	sort.SliceStable(past, func(i, j int) bool { return past[i].Start > past[j].Start })
 	m.contests, m.upcoming = append(up, past...), len(up)
-	return m
+	m.contestGroups = indexContests(m.Problems)
+	return m.keepContestVisible()
 }
 
 func (m Model) clock() time.Time {
@@ -37,34 +40,43 @@ func (m Model) clock() time.Time {
 	return time.Now()
 }
 
-// contestProblems returns the cached Problems of a contest, in index order.
-func (m Model) contestProblems(c cf.Contest) []cf.Problem {
-	var out []cf.Problem
-	for _, p := range m.Problems {
-		if p.ContestID == c.ID {
-			out = append(out, p)
+// Build once on the first contest lookup, never on a problem-list-only startup.
+// A new snapshot gets a new immutable index, so copies of a Model cannot invalidate
+// each other. Non-Codeforces tasks can share the numeric contest ID.
+func indexContests(ps []cf.Problem) func() map[int][]cf.Problem {
+	return sync.OnceValue(func() map[int][]cf.Problem {
+		groups := make(map[int][]cf.Problem)
+		for _, p := range ps {
+			if p.Source() == cf.SourceCF {
+				groups[p.ContestID] = append(groups[p.ContestID], p)
+			}
 		}
-	}
-	sort.Slice(out, func(i, j int) bool { return out[i].Index < out[j].Index })
-	return out
+		for _, group := range groups {
+			slices.SortFunc(group, func(a, b cf.Problem) int { return cmp.Compare(a.Index, b.Index) })
+		}
+		return groups
+	})
 }
 
-type contestFetchedMsg struct{ err error }
+// contestProblems returns a read-only slice, in index order.
+func (m Model) contestProblems(c cf.Contest) []cf.Problem {
+	if m.contestGroups == nil {
+		return nil
+	}
+	return m.contestGroups()[c.ID]
+}
 
-// fetchContest downloads the open contest's Problems. Not offered before the contest starts: CF
-// publishes nothing until then.
+// fetchContest checks the clock as well as the cached phase.
 func (m Model) fetchContest() (tea.Model, tea.Cmd) {
 	c := m.contestOpen
-	if c == nil || m.deps.FetchContest == nil || m.contestBusy {
+	if c == nil {
 		return m, nil
 	}
-	if c.Phase == "BEFORE" {
+	if m.contestUpcoming(*c) {
 		m.contestNote = "not started: Codeforces publishes Problems when the contest begins"
 		return m, nil
 	}
-	m.contestBusy, m.contestNote = true, ""
-	fetch, id := m.deps.FetchContest, c.ID
-	return m, func() tea.Msg { return contestFetchedMsg{fetch(id)} }
+	return m.requestContest(c.ID)
 }
 
 func (m Model) updateContests(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
@@ -91,6 +103,8 @@ func (m Model) updateContestOpen(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.contestOpen, m.cpCursor, m.contestNote, m.sessConfirm = nil, 0, "", ""
 	case "r", "ctrl+r":
 		return m.fetchContest()
+	case "o":
+		return m.openContestURL(m.contestOpen.ID)
 	case "s":
 		return m.startSession(*m.contestOpen, session.Virtual)
 	case "p":
@@ -102,7 +116,7 @@ func (m Model) updateContestOpen(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case "up", "k":
 		m.cpCursor = max(0, m.cpCursor-1)
 	case "down", "j":
-		m.cpCursor = min(len(ps)-1, m.cpCursor+1)
+		m.cpCursor = max(0, min(len(ps)-1, m.cpCursor+1))
 	}
 	return m, nil
 }
@@ -115,12 +129,15 @@ func (m Model) contestSummary() Model {
 	return m
 }
 
-// openContestProblem opens the cursor's Problem, or its editorial when editorial. None when the
-// contest has no cached Problems.
+// openContestProblem opens the selected Problem or editorial. Enter retries an empty list.
 func (m Model) openContestProblem(ps []cf.Problem, editorial bool) (tea.Model, tea.Cmd) {
 	if len(ps) == 0 {
+		if !editorial {
+			return m.fetchContest()
+		}
 		return m, nil
 	}
+	m.cpCursor = max(0, min(m.cpCursor, len(ps)-1))
 	if editorial {
 		return m.openEditorial(ps[m.cpCursor])
 	}
@@ -169,7 +186,7 @@ func (m Model) openContest() (tea.Model, tea.Cmd) {
 	}
 	c := m.contests[m.contestCursor]
 	m.contestOpen, m.cpCursor, m.contestNote = &c, 0, ""
-	if len(m.contestProblems(c)) == 0 && c.Phase != "BEFORE" {
+	if len(m.contestProblems(c)) == 0 && !m.contestUpcoming(c) {
 		return m.fetchContest()
 	}
 	return m, nil
@@ -187,23 +204,14 @@ func (m Model) setChip(key string) Model {
 	return m.keepContestVisible()
 }
 
-// problemsByContest groups the cached Problems by contest ID, each group in index order.
-func (m Model) problemsByContest() map[int][]cf.Problem {
-	out := map[int][]cf.Problem{}
-	for _, p := range m.Problems {
-		out[p.ContestID] = append(out[p.ContestID], p)
-	}
-	for _, ps := range out {
-		sort.Slice(ps, func(i, j int) bool { return ps[i].Index < ps[j].Index })
-	}
-	return out
-}
-
 // contestMatch reports whether every search word hits the contest's name or id, or one of its
 // Problems (ps). hit is the first Problem that matched a word the name and id missed.
 func (m Model) contestMatch(c cf.Contest, ps []cf.Problem) (hit *cf.Problem, ok bool) {
+	if m.conQ == "" {
+		return nil, true
+	}
 	hay := clean(c.Name) + " " + fmt.Sprint(c.ID)
-	for _, w := range strings.Fields(m.conQ) {
+	for w := range strings.FieldsSeq(m.conQ) {
 		if _, in := fuzzyScore(w, hay); in {
 			continue
 		}
@@ -224,21 +232,30 @@ func (m Model) contestMatch(c cf.Contest, ps []cf.Problem) (hit *cf.Problem, ok 
 // contestIdxs are the shown contests: chip and search applied, in list order. Sorted least solved
 // first inside each section when conSort is "least".
 func (m Model) contestIdxs() []int {
-	byID := m.problemsByContest()
-	solved := func(i int) int {
-		n := 0
-		for _, p := range byID[m.contests[i].ID] {
-			if m.statusOf(p) == store.StatusSolved {
-				n++
+	// These two filters depend on the clock at kickoff, not just cached data.
+	if m.conChip == "upcoming" || m.conChip == "running" {
+		return m.filterContests()
+	}
+	return m.conVisible
+}
+
+func (m Model) filterContests() []int {
+	var counts []int
+	if m.conSort == "least" || m.conChip == "started" {
+		counts = make([]int, len(m.contests))
+		for i, c := range m.contests {
+			for _, p := range m.contestProblems(c) {
+				if m.statusOf(p) == store.StatusSolved {
+					counts[i]++
+				}
 			}
 		}
-		return n
 	}
-	var out []int
+	out := make([]int, 0, len(m.contests))
 	for i, c := range m.contests {
 		switch m.conChip {
 		case "upcoming":
-			if c.Phase != "BEFORE" {
+			if !m.contestUpcoming(c) {
 				continue
 			}
 		case "past":
@@ -246,17 +263,20 @@ func (m Model) contestIdxs() []int {
 				continue
 			}
 		case "running":
-			if c.Phase == "BEFORE" || c.Finished() {
+			if m.contestUpcoming(c) || c.Finished() {
 				continue
 			}
 		case "started":
-			if solved(i) == 0 {
+			if counts[i] == 0 {
 				continue
 			}
 		}
-		if _, ok := m.contestMatch(c, byID[c.ID]); ok {
-			out = append(out, i)
+		if m.conQ != "" {
+			if _, ok := m.contestMatch(c, m.contestProblems(c)); !ok {
+				continue
+			}
 		}
+		out = append(out, i)
 	}
 	if m.conSort == "least" {
 		sort.SliceStable(out, func(a, b int) bool {
@@ -264,7 +284,7 @@ func (m Model) contestIdxs() []int {
 			if (x < m.upcoming) != (y < m.upcoming) {
 				return x < m.upcoming
 			}
-			return solved(x) < solved(y)
+			return counts[x] < counts[y]
 		})
 	}
 	return out
@@ -289,28 +309,31 @@ func (m Model) progressText(c cf.Contest, ps []cf.Problem) string {
 
 // keepContestVisible moves the cursor onto a contest the search still shows.
 func (m Model) keepContestVisible() Model {
-	if vis := m.contestIdxs(); len(vis) > 0 && !slices.Contains(vis, m.contestCursor) {
-		m.contestCursor = vis[0]
+	m.conVisible = m.filterContests()
+	if len(m.conVisible) > 0 && !slices.Contains(m.conVisible, m.contestCursor) {
+		m.contestCursor = m.conVisible[0]
 	}
 	return m
 }
 
 // contestMove moves the cursor n shown contests down (negative: up), clamped to the ends.
 func (m Model) contestMove(n int) Model {
-	m = m.keepContestVisible()
 	if vis := m.contestIdxs(); len(vis) > 0 {
-		pos := slices.Index(vis, m.contestCursor)
+		pos := max(0, slices.Index(vis, m.contestCursor))
 		m.contestCursor = vis[max(0, min(len(vis)-1, pos+n))]
 	}
 	return m
 }
 
-// contestFilterKey edits the contests search: type to filter, enter keeps it, esc clears it.
+// contestFilterKey edits the contests search: Enter opens a match, Down keeps the filter, Esc clears it.
 func (m Model) contestFilterKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch msg.String() {
 	case "esc":
 		m.conFind, m.conQ = false, ""
-	case "enter", "down":
+	case "enter":
+		m.conFind = false
+		return m.keepContestVisible().openContest()
+	case "down":
 		m.conFind = false
 	case "backspace":
 		if r := []rune(m.conQ); len(r) > 0 {
@@ -355,9 +378,9 @@ func (m Model) contestBox() []string {
 	var body []string
 	if len(ps) == 0 {
 		switch {
-		case m.contestBusy:
+		case m.fetching[c.ID]:
 			body = append(body, st.Dim.Render("fetching Problems..."))
-		case c.Phase == "BEFORE":
+		case m.contestUpcoming(*c):
 			body = append(body, st.Dim.Render("not started: Problems appear when the contest begins"))
 		default:
 			body = append(body, st.Dim.Render("no Problems cached for this contest"))
@@ -380,6 +403,12 @@ func (m Model) contestBox() []string {
 		body = append(body, fmt.Sprintf("%s %s %-3s %s %s", cur, m.markOf(m.statusOf(p)), clean(p.Index), fit(clean(p.Name), w-24), last))
 	}
 	hint := "{contest.open} open  {contest.down}/{contest.up} move  r refetch  {contest.start} session  {contest.practice} practice  {contest.close} close"
+	if len(ps) == 0 {
+		hint = "{contest.open} retry  o browser  {contest.start} session  {contest.close} close"
+		if m.contestUpcoming(*c) {
+			hint = "o browser  {contest.start} wait for start  {contest.close} close"
+		}
+	}
 	if m.sess != nil && m.sess.ContestID == c.ID {
 		body = append([]string{st.Warn.Render(m.sessLine()), ""}, body...)
 		hint = "{contest.open} open  {contest.down}/{contest.up} move  {contest.end_session} summary and end  {contest.close} close"
@@ -422,7 +451,7 @@ func (m Model) contestLine(i int, now time.Time) string {
 	switch {
 	case c.Finished():
 		when, whenStyle = time.Unix(c.Start, 0).Format("2006-01-02"), st.Dim
-	case c.Phase == "BEFORE":
+	case m.contestUpcoming(c):
 		d := time.Unix(c.Start, 0).Sub(now)
 		when, whenStyle = countdown(d), st.Good
 		if d < 24*time.Hour {
@@ -451,7 +480,7 @@ func (m Model) contestLine(i int, now time.Time) string {
 // contestFooter is the line under the contest list: the search, chip and sort in force, or the keys.
 func (m Model) contestFooter() string {
 	if m.conFind {
-		return "/ " + m.conQ + "▏  type to filter  enter keep  esc clear"
+		return "/ " + m.conQ + "▏  enter open  down keep filter  esc clear"
 	}
 	chip := m.conChip != "" && m.conChip != "all"
 	parts := m.contestParts(chip)

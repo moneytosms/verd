@@ -1,6 +1,8 @@
 # Usage
 
-verd is a keyboard-driven TUI for the contest loop: **pick a problem, read it, write the solution, test it, stress it, submit it**. Press `?` on any screen for its key list, or `ctrl+k` to fuzzy-run any action or setting (the command palette). The mouse works too.
+Using [Desktop](guide/desktop.html), the [browser companion](guide/companion.html) or [Neovim](docs/neovim.html)? Each shares the problem workflow, with different controls.
+
+In the terminal, **pick a problem, read it, write the solution, test it, stress it, submit it**. Press `?` on any screen for its key list, or `ctrl+k` to fuzzy-run any action or setting (the command palette). The mouse works too.
 
 ## The loop
 
@@ -10,7 +12,9 @@ verd is a keyboard-driven TUI for the contest loop: **pick a problem, read it, w
 4. **Test.** `t` runs every Sample and Custom Test locally and shows a verdict per test with time and memory. With autotest on (default) just save the file. `d` shows a side-by-side diff of a failing test, `c` cycles how output is compared.
 5. **Add cases.** `a` adds a Custom Test, `T` manages them all.
 6. **Stress.** `S` creates a generator and a brute force from your Templates; fill them in, press `S` again, and verd searches for an input where your solution and the brute force disagree. `w` saves the counterexample as your next Custom Test.
-7. **Submit.** `s` copies the solution, opens the submit page and streams the verdict into the pane.
+7. **Submit.** `s` opens the judge form and copies your solution by default. Check the language and problem, paste, then submit yourself. Codeforces can report a verdict; CSES cannot.
+
+Use `D` in a problem to inspect a diagram. In Tests, press `!` to filter failures and `F` to rerun them. Always rerun the full suite with `t` after a fix.
 
 ## From inside Neovim
 
@@ -51,7 +55,7 @@ Start a contest session from the Contests tab and verd switches to contest mode:
 
 ## Make it yours
 
-Everything is configurable, live, from Settings (`5`) or from `config.toml` (edits apply within a second). Rebind any shortcut, define your own colour theme, tune how statements are laid out, put Neovim on the left, hide the footer, reorder tabs. The [Customizing guide](docs/customizing.html) covers each of these with the exact commands, and is written so an agent can configure verd for you.
+Most terminal settings can be changed live from Settings (`5`) or from `config.toml` (edits apply within a second). Rebind any shortcut, define your own colour theme, tune how statements are laid out, put Neovim on the left, hide the footer, reorder tabs. The [Customizing guide](docs/customizing.html) covers each of these with examples.
 
 ## Where to go next
 

@@ -28,7 +28,10 @@ verd reads `~/.config/verd/config.toml` (`$XDG_CONFIG_HOME/verd/config.toml` if 
 | `mouse` | `true` | Enable mouse reporting. `false` disables it for terminal-native selection everywhere. |
 | `wheel_lines` | `3` | Lines scrolled per mouse wheel notch (1–20). |
 | `mouse_select` | `true` | Enable drag-to-select-lines and copy in the Problem view. |
+| `submit_window` | `"browser"` | `browser` uses your Submission mode below. `compact` always uses a manual handoff, preferably in the pinned desktop helper. |
+| `remember_submit_login` | `false` | Allow the compact window to reuse its separate WebKit login with Verd Desktop. Turning this off does not erase the stored profile. |
 | `submit_mode` | `"browser"` | `browser` or `direct`. See [Submitting](./submit.md). |
+| `extension_port` | `0` | Optional [browser companion](../extension/README.md). Set a port from 1024 to 65535 and restart Verd. Zero disables the bridge. |
 | `browser` | `"default"` | Browser for submit pages and Problem links: `default` (the system opener: xdg-open, open, wslview) or a command with optional arguments (`"firefox"`, `"chromium --new-window"`). |
 | `border` | `"rounded"` | Box border glyphs: `rounded`, `square`, `heavy`, `double`, `ascii`, or `none` (no frame, title line only). |
 | `header` | `true` | Show the tab bar and the rule under it. The tab keys (`1`-`5`, `tab`) still work when it is hidden. |
@@ -36,11 +39,32 @@ verd reads `~/.config/verd/config.toml` (`$XDG_CONFIG_HOME/verd/config.toml` if 
 | `tabs` | `["problems", "contests", "stats", "picker", "settings"]` | Visible tabs, in order. Names are `problems`, `contests`, `stats`, `picker`, `settings`; `settings` cannot be hidden. `verd config set tabs problems,stats,settings`. |
 | `embed_zoom` | `false` | Start the embedded Neovim zoomed (fullscreen, verd hidden) when it opens. `alt+z` toggles it. |
 
-An unknown `submit_mode`, `embed_side`, `border`, `background` or tab name is a config error.
+An unknown `submit_window`, `submit_mode`, `embed_side`, `border`, `background` or tab name is a config error.
 
 Tables: `[lang.*]` (below), `[keys.<context>]` for shortcuts and `[themes.<name>]` for color themes. Both are covered in [Customizing](./customizing.md), along with the CLI that edits them (`verd config set`, `verd keys`, `verd themes`). `theme` accepts any theme you define there.
 
 ## Languages
+
+Open **Settings → Language profiles** (or search for `profiles` in the command palette). Press `a` and enter a name. Names `go`, `rust`, `java` and `javascript` prefill editable local commands. Java uses source-file mode, so install a JDK that supports it. For another language, choose a name and supply the fields below. Use a unique extension so the CLI can identify your language from its filename.
+
+Use `j`/`k` to select a field, Enter to edit it and Enter to accept the draft. `Ctrl+U` clears a field. Press `s` outside the field to validate and save, or Esc to discard the draft. The next test uses the new profile. To remove a profile, press `d`, then `y`. Removing a built-in profile resets its overrides; removing a custom profile does not delete any file from your workspace. Switch your default language first if needed.
+
+The same operations work from a terminal:
+
+```sh
+verd lang list
+verd lang show cpp
+verd lang add rust
+verd lang add ruby --ext rb --run 'ruby {src}'
+verd lang edit cpp --compile 'g++ -std=c++23 -O2 -I{include} -o {bin} {src}'
+verd lang edit python --run '["python3", "-O", "{src}"]' --time-multiplier 2
+verd lang edit cpp --debug-compile 'g++ -std=c++20 -g -fsanitize=undefined -I{include} -o {bin} {src}'
+verd lang edit cpp --debug-compile ''  # restore automatic detection
+verd lang rm ruby
+verd doctor
+```
+
+Commands are argument lists, **not shell scripts**. Separate arguments with spaces, or use a JSON string array if an argument contains spaces. A compiled profile needs `{src}` and `{bin}` in its build command and `{bin}` in its run command. Interpreted profiles use `{src}` in run and leave compile blank. Set a valid `--cf-compiler-id` for direct submission; custom profiles without one fall back to browser submission. Only configure commands you trust. The editor validates the executable on PATH, not the compiler version or actual output. Run a local test before a contest. Existing `[lang.NAME]` tables can still be edited by hand. Inline/dotted definitions remain readable but need conversion to a table before using this editor.
 
 Three languages ship by default, mirroring the Codeforces compilers:
 
@@ -68,6 +92,7 @@ cf_compiler_id = 75
 | --- | --- |
 | `ext` | File extension of Solutions. |
 | `compile` | Build command. Omit for interpreted languages. |
+| `debug_compile` | Optional full build command for [diagnostic reruns](./testing.md#diagnostic-reruns) on WA or RE. Compiled languages only. Include `{src}` and `{bin}`; blank restores automatic detection. |
 | `run` | Run command. With no `compile`, it runs `{src}` directly. |
 | `cf_compiler_id` | The Codeforces `programTypeId`, used by [direct submit](./submit.md#direct-mode). |
 | `time_multiplier` | Scales this language's time limit (overrides global `time_multiplier`; `0` = inherit). Use for slow languages like Python or JVM. |

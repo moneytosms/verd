@@ -1,0 +1,113 @@
+package main
+
+import (
+	"context"
+	"embed"
+	"encoding/json"
+	"io/fs"
+	"log"
+	"os"
+	"os/exec"
+	"sync/atomic"
+
+	"github.com/wailsapp/wails/v2"
+	"github.com/wailsapp/wails/v2/pkg/options"
+	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
+)
+
+//go:embed frontend/index.html frontend/*.css frontend/*.js
+var assets embed.FS
+
+func main() {
+	exe, err := os.Executable()
+	if err != nil {
+		log.Fatal(err)
+	}
+	cli, err := locateCLI(exe, cliSHA256)
+	app := newApp(cli, err)
+	defer app.close()
+	if len(os.Args) == 2 && os.Args[1] == "--check" {
+		// Exercise the actual bundled process, including the JSON protocol, without a display.
+		if judgeSHA256 != "" {
+			judge, err := judgeBinary()
+			if err != nil {
+				log.Fatal(err)
+			}
+			if err = exec.Command(judge, "--check").Run(); err != nil {
+				log.Fatal("judge preflight: ", err)
+			}
+		}
+		res := app.Request("list", []string{"--limit", "1"})
+		if res["ok"] != true {
+			_ = json.NewEncoder(os.Stderr).Encode(res)
+			os.Exit(1)
+		}
+		_ = json.NewEncoder(os.Stdout).Encode(success(payload{"bundled": cliSHA256 != "", "judge": judgeSHA256 != ""}))
+		return
+	}
+	files, err := fs.Sub(assets, "frontend")
+	if err != nil {
+		log.Fatal(err)
+	}
+	var dirty atomic.Bool
+	err = wails.Run(&options.App{
+		Title: "Verd", Width: 1260, Height: 804, MinWidth: 840, MinHeight: 570,
+		BackgroundColour: options.NewRGB(23, 34, 44),
+		AssetServer:      &assetserver.Options{Assets: files},
+		Bind:             []any{app},
+		OnStartup: func(ctx context.Context) {
+			runtime.EventsOn(ctx, "verd:dirty", func(data ...any) {
+				if len(data) == 1 {
+					if changed, ok := data[0].(bool); ok {
+						dirty.Store(changed)
+					}
+				}
+			})
+			app.dialog.Lock()
+			app.save = func(format string) (string, error) {
+				return runtime.SaveFileDialog(ctx, runtime.SaveDialogOptions{
+					Title: "Save a new Verd stats card", DefaultFilename: "verd-stats." + format, CanCreateDirectories: true,
+					Filters: []runtime.FileFilter{{DisplayName: "Stats card (*." + format + ")", Pattern: "*." + format}},
+				})
+			}
+			app.pickServer = func() (string, error) {
+				return runtime.OpenFileDialog(ctx, runtime.OpenDialogOptions{Title: "Choose a trusted language server executable"})
+			}
+			app.trustTool = func(prompt string) bool {
+				answer, err := runtime.MessageDialog(ctx, runtime.MessageDialogOptions{
+					Type: runtime.QuestionDialog, Title: "Language server", Message: prompt,
+					Buttons: []string{"Cancel", "Continue"}, DefaultButton: "Cancel", CancelButton: "Cancel",
+				})
+				return err == nil && (answer == "Continue" || answer == "Yes")
+			}
+			app.choose = func() (string, error) {
+				return runtime.OpenDirectoryDialog(ctx, runtime.OpenDialogOptions{Title: "Choose the shared Verd workspace"})
+			}
+			app.dialog.Unlock()
+			app.bridgeMu.Lock()
+			app.notify = func() { runtime.EventsEmit(ctx, "verd:solve") }
+			app.listen(false)
+			app.bridgeMu.Unlock()
+		},
+		OnBeforeClose: func(ctx context.Context) bool {
+			if !dirty.Load() {
+				return false
+			}
+			if !app.dialog.TryLock() {
+				return true
+			}
+			defer app.dialog.Unlock()
+			answer, err := runtime.MessageDialog(ctx, runtime.MessageDialogOptions{
+				Type: runtime.QuestionDialog, Title: "Unsaved solution", Message: "Discard your unsaved changes and quit Verd?",
+				Buttons: []string{"Keep editing", "Discard"}, DefaultButton: "Keep editing", CancelButton: "Keep editing",
+			})
+			// GTK uses Yes/No regardless of custom labels.
+			return err != nil || (answer != "Discard" && answer != "Yes")
+		},
+		OnShutdown: func(context.Context) { app.stop() },
+	})
+	if err != nil {
+		log.Print(err)
+	}
+}

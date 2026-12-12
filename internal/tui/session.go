@@ -36,6 +36,9 @@ func (m Model) solvedText(p cf.Problem) string {
 // session contest's ratings, tags and solved counts and replaces its marks with the session's own.
 func (m Model) applySession(d Data) Model {
 	m.sess, m.sessResult = d.Session, session.Result{}
+	if m.sess != nil {
+		m.tour = 0
+	}
 	if m.sess == nil {
 		m.cm = cmState{rail: m.cm.rail}
 		return m
@@ -154,6 +157,11 @@ func (m Model) startSession(c cf.Contest, mode string) (Model, tea.Cmd) {
 	m.standing, m.standAt, m.standErr = nil, time.Time{}, ""
 	m = m.WithData(m.raw)
 	m.contestNote, m.cpCursor = "", 0
+	m.fetchFails, m.sessFetchAt, m.standBusy = 0, time.Time{}, false
+	if live && len(m.cmProblems()) == 0 {
+		m = m.closeProblem()
+		m.tab, m.contestOpen = 0, nil
+	}
 	m.cm = cmState{rail: m.cm.rail, stats: session.Stats{}}
 	m, cmd := m.cmEnsure()
 	return m, tea.Batch(sessTick(), cmd)
@@ -230,6 +238,7 @@ func (m Model) endSession() Model {
 }
 
 type standingMsg struct {
+	id  int
 	st  *cf.Standing
 	err error
 	at  time.Time
@@ -248,17 +257,23 @@ func (m Model) pollStanding() (Model, tea.Cmd) {
 	fetch, id, at := m.deps.Standings, m.sess.ContestID, m.clock()
 	return m, func() tea.Msg {
 		st, err := fetch(id)
-		return standingMsg{st, err, at}
+		return standingMsg{id, st, err, at}
 	}
 }
 
 func (m Model) onStanding(msg standingMsg) Model {
+	if m.sess == nil || m.sess.ContestID != msg.id || m.sess.Mode != session.Live {
+		return m
+	}
 	m.standBusy, m.standAt = false, msg.at
 	if msg.err != nil {
 		m.standErr = clean(msg.err.Error())
 		return m
 	}
 	m.standing, m.standErr = msg.st, ""
+	if m.conChip == "started" || m.conSort == "least" {
+		return m.keepContestVisible()
+	}
 	return m
 }
 
@@ -270,10 +285,10 @@ func (m Model) liveTick() (Model, tea.Cmd) {
 	}
 	var cmds []tea.Cmd
 	c := cf.Contest{ID: m.sess.ContestID}
-	if len(m.contestProblems(c)) == 0 && !m.contestBusy && m.deps.FetchContest != nil && now.Sub(m.sessFetchAt) >= 5*time.Second {
-		m.contestBusy, m.sessFetchAt = true, now
-		fetch, id := m.deps.FetchContest, c.ID
-		cmds = append(cmds, func() tea.Msg { return contestFetchedMsg{fetch(id)} })
+	if len(m.contestProblems(c)) == 0 && !m.fetching[c.ID] && m.deps.FetchContest != nil && now.Sub(m.sessFetchAt) >= m.liveRetryDelay() {
+		var cmd tea.Cmd
+		m, cmd = m.requestContest(c.ID)
+		cmds = append(cmds, cmd)
 	}
 	if m.deps.Standings != nil && !m.standBusy && (m.standAt.IsZero() || now.Sub(m.standAt) >= m.standEvery()) {
 		var cmd tea.Cmd

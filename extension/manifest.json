@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Verd companion",
+  "description": "Open problems in your local Verd session and choose optional practice tools.",
+  "version": "0.2.0",
+  "permissions": ["storage"],
+  "optional_permissions": ["alarms", "notifications"],
+  "host_permissions": ["https://codeforces.com/*", "https://cses.fi/*"],
+  "optional_host_permissions": ["http://127.0.0.1/*"],
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["shared.js", "background.js"]
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Verd companion"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://codeforces.com/*", "https://cses.fi/*"],
+      "js": ["shared.js", "content.js"],
+      "css": ["reader.css"]
+    }
+  ],
+  "browser_specific_settings": {
+    "gecko": { "id": "companion@verd.local", "strict_min_version": "128.0" }
+  }
+}

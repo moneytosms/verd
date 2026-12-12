@@ -127,6 +127,7 @@ func (e *caseEditor) key(msg tea.KeyPressMsg) string {
 
 // openTM opens the test manager, optionally straight into adding a new test.
 func (m Model) openTM(add bool) Model {
+	m = m.clearFailureFilter()
 	m.tm = &testMgr{sel: m.tsel}
 	if add {
 		m.tm.ed = newEditor("", "", "")

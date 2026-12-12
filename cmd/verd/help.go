@@ -31,6 +31,48 @@ var helpGroups = []string{"Get started", "The contest loop", "Customize", "Accou
 
 var helpDocs = []cmdDoc{
 	{
+		Name: "stats", Group: "The contest loop", Summary: "export a shareable local progress card",
+		Usage:    []string{"verd stats export --output PATH [--format svg|png|pdf] [--theme current|light|dark] [--include-profile] [--include-problems] [--json]"},
+		About:    "Count unique cached Codeforces accepts and CSES solved marks, including those without a cached statement. This is local history, not verified per account. Switching handles can mix results. No network, publishing or file replacement. Choose a matching filename extension. Defaults to SVG and the configured background (dark for auto), without handle or links.",
+		Flags:    []opt{{"--include-profile", "link the configured Codeforces handle (text in PNG)"}, {"--include-problems", "show up to six solved Problem links (text in PNG)"}, {"--json", "print the save result as JSON"}},
+		Examples: []opt{{"verd stats export --output solved.svg", "anonymous SVG"}, {"verd stats export --format pdf --theme light --output profile.pdf --include-profile --include-problems", "PDF with links"}},
+		See:      []string{"api", "sync"},
+	},
+	{
+		Name: "api", Group: "The contest loop", Summary: "query Verd from an editor or desktop client",
+		Usage:    []string{"verd api list [--query TEXT] [--limit N] [--offset N] [--source cf|cses] [--status solved|attempted|unsolved] [--max-rating N] [--refresh]", "verd api problem ID|URL [--rich]", "verd api edit ID|URL [--lang LANG]", "verd api read ID --lang LANG", "verd api save ID --lang LANG --revision SHA256", "verd api test FILE", "verd api doctor", "verd api stats"},
+		About:    "Prints one versioned JSON response. List is offline unless you request a refresh. Problem uses the statement cache, fetching missing details. Edit prepares a Solution without launching an editor. Test runs the local toolchain and your code, never submits. See docs/cli-api.md.",
+		Exit:     "0 success, 1 completed with failing checks or a non-AC verdict, 2 request failed.",
+		Examples: []opt{{"verd api problem 0First", "offline lesson"}, {"verd api list --query graphs --limit 20", "first page of cached matches"}, {"verd api edit 1900A --lang cpp", "get a Solution path"}},
+		See:      []string{"learn", "test", "doctor"},
+	},
+	{
+		Name: "learn", Group: "Get started", Summary: "try a first problem offline",
+		Usage: []string{"verd learn [--lang cpp|c|python] [--json]"},
+		About: "Create a local starter and three examples in your workspace, with no account or network. Fix the starter, then run verd test against the printed path. Existing edits are kept.",
+		See:   []string{"test", "replay", "redo"},
+	},
+	{
+		Name: "redo", Group: "The contest loop", Summary: "schedule another attempt",
+		Usage: []string{"verd redo [list|add FILE [NOTE]|later FILE|done FILE|export FILE] [--json]"},
+		About: "Keep a review queue for the current workspace. Add a short note explaining what to revisit, snooze a problem with later or finish it with done.",
+		See:   []string{"learn", "replay"},
+	},
+	{
+		Name: "replay", Group: "The contest loop", Summary: "inspect or rerun a saved failure",
+		Usage: []string{"verd replay [list|show FILE|run FILE|forget FILE] [--json]"},
+		About: "Inspect a saved counterexample, test the current Solution against it, or remove the local record. Set VERD_NO_REPLAY=1 to opt out of saving new failures.",
+		See:   []string{"test", "stress", "redo"},
+	},
+	{
+		Name: "lang", Group: "Customize", Summary: "manage language profiles and compiler flags",
+		Usage:    []string{"verd lang list | show NAME", "verd lang add|edit NAME [--field value ...]", "verd lang rm NAME"},
+		About:    "Add a language or change its commands without hand-editing TOML. Presets: rust, go, java, javascript. A command is whitespace-delimited, or a JSON string array for arguments with spaces. No shell is invoked. Compiled profiles require {src} and {bin} in compile, and {bin} in run. An interpreter uses {src} in run. Removing a built-in restores its defaults. Existing solutions stay on disk.",
+		Flags:    []opt{{"--ext EXT", "file extension without the dot"}, {"--compile CMD", "compile arguments; empty for interpreted languages"}, {"--run CMD", "run arguments"}, {"--template FILE", "an existing template file; empty to clear"}, {"--cf-compiler-id ID", "Codeforces compiler ID for direct submit"}, {"--time-multiplier N", "time limit scale; 0 inherits"}, {"--memory-multiplier N", "memory limit scale; 0 inherits"}, {"--float-eps N", "float comparison tolerance; 0 inherits"}},
+		Examples: []opt{{"verd lang add rust", "use the rustc preset"}, {"verd lang edit python --run 'python3 -O {src}'", "change interpreter arguments"}, {"verd lang add ruby --ext rb --run 'ruby {src}'", "create a custom profile"}},
+		See:      []string{"config", "doctor", "test"},
+	},
+	{
 		Name: "init", Group: "Get started", Summary: "write the config, Templates and snippet library",
 		Usage: []string{"verd init [--force] [--no-setup]"},
 		About: "Writes the commented default config to ~/.config/verd/config.toml, the starter Templates to <snippets_dir>/templates/ and the snippet library to <snippets_dir>/library/. In a terminal it then offers the guided setup.\n\nIt refuses to run when the config already exists, so it never clobbers your settings by accident.",
@@ -70,7 +112,8 @@ var helpDocs = []cmdDoc{
 	},
 	{
 		Name: "test", Group: "The contest loop", Summary: "run Sample and Custom Tests",
-		Usage:    []string{"verd test <file>"},
+		Usage:    []string{"verd test <file> [-v] [-t NAME,...]"},
+		Flags:    []opt{{"-v", "show input, expected, stdout and stderr"}, {"-t NAME,...", "run only the named tests"}},
 		About:    "Builds the Solution and runs it against the Problem's Sample Tests and your Custom Tests, then prints a Verdict per test. <file> is a Solution inside the Workspace (<workspace>/<contest>/<index>/main.<ext>); the Problem and language come from its path.\n\nWhen the TUI is running, the run shows up in its pane and the result is also printed here. Otherwise it runs headless. Bind it to a key in your editor, for example in Neovim: vim.keymap.set(\"n\", \"<leader>vt\", ...).",
 		Exit:     "0 only if every test is AC.",
 		Examples: []opt{{"verd test ~/verd/1900/A/main.cpp", ""}},
@@ -94,7 +137,7 @@ var helpDocs = []cmdDoc{
 	{
 		Name: "submit", Group: "The contest loop", Summary: "submit the Solution and track the Verdict",
 		Usage:    []string{"verd submit <file>"},
-		About:    "In browser mode (default) copies the Solution to the clipboard, opens the Problem's submit page and tracks the new Submission. In direct mode (submit_mode = \"direct\", after verd login) it posts the Solution itself. Either way it follows the Submission until a final Verdict arrives and prints each status.",
+		About:    "With submit_window=compact, uses a manual handoff to the bundled judge window or the regular browser, never direct submission. Otherwise in browser mode (default) copies the Solution to the clipboard, opens the Problem's submit page and tracks the new Submission. In direct mode (submit_mode = \"direct\", after verd login) it posts the Solution itself. Either way it follows the Submission until a final Verdict arrives and prints each status.",
 		Exit:     "0 only if the Submission was Accepted.",
 		Examples: []opt{{"verd submit ~/verd/1900/A/main.cpp", ""}},
 		See:      []string{"login", "config"},
@@ -183,6 +226,12 @@ var helpDocs = []cmdDoc{
 		About:    "Prints snippets_dir: the folder holding templates/ and library/. Handy in scripts and for cd.",
 		Examples: []opt{{"cd \"$(verd snippet path)\"", ""}},
 		See:      []string{"snippet", "config"},
+	},
+	{
+		Name: "open", Group: "The contest loop", Summary: "open a problem URL in the running TUI",
+		Usage:    []string{"verd open <url>"},
+		About:    "Pass a Codeforces or CSES problem URL to an existing Verd session. No browser extension or HTTP listener is needed.",
+		Examples: []opt{{"verd open https://codeforces.com/contest/1900/problem/A", ""}},
 	},
 	{
 		Name: "daily", Group: "The contest loop", Summary: "today's unsolved pick",

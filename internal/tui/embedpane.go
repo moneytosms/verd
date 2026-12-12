@@ -261,8 +261,19 @@ func (m Model) View() tea.View {
 	if !m.deps.Mouse {
 		mouseMode = tea.MouseModeNone
 	}
-	if m.embed.term == nil || right == 0 {
-		v := tea.NewView(m.screen())
+	if m.diagram != nil {
+		v := tea.NewView(m.diagramScreen())
+		v.AltScreen = true
+		v.MouseMode = mouseMode
+		return v
+	}
+	if m.tour != 0 || m.embed.term == nil || right == 0 {
+		var v tea.View
+		if m.tour != 0 {
+			v = tea.NewView(m.tourScreen())
+		} else {
+			v = tea.NewView(m.screen())
+		}
 		v.AltScreen = true
 		v.MouseMode = mouseMode
 		return v

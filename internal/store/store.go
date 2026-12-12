@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -62,7 +61,7 @@ func (s *Store) migrate() error {
 	if err != nil {
 		return err
 	}
-	sort.Slice(files, func(i, j int) bool { return files[i].Name() < files[j].Name() })
+	// embed.FS.ReadDir already returns files sorted by name.
 	var cur int
 	if err := s.db.QueryRow("PRAGMA user_version").Scan(&cur); err != nil {
 		return err
@@ -107,17 +106,21 @@ func (s *Store) setMeta(tx *sql.Tx, key, value string) error {
 	return err
 }
 
-// SaveProblemset replaces all problems and stamps the sync time, atomically.
+// SaveProblemset replaces the public archive, not the separate live lists:
+// problemset.problems omits active rounds. The next refresh after the round
+// finishes replaces its provisional entries with official archive data.
 func (s *Store) SaveProblemset(ps []cf.Problem, at time.Time) error {
 	tx, err := s.db.Begin()
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback()
-	if _, err := tx.Exec("DELETE FROM problems WHERE idx NOT IN ('" + strings.Join(cf.Sources[1:], "','") + "')"); err != nil { // other sources sync separately
+	if _, err := tx.Exec("DELETE FROM problems WHERE idx NOT IN ('" + strings.Join(cf.Sources[1:], "','") + "')" +
+		` AND contest_id NOT IN (SELECT id FROM contests WHERE phase != 'FINISHED'
+          UNION SELECT contest_id FROM session WHERE mode = 'live')`); err != nil {
 		return err
 	}
-	st, err := tx.Prepare("INSERT INTO problems(contest_id, idx, name, rating, tags, solved_count) VALUES(?,?,?,?,?,?)")
+	st, err := tx.Prepare("INSERT OR REPLACE INTO problems(contest_id, idx, name, rating, tags, solved_count) VALUES(?,?,?,?,?,?)")
 	if err != nil {
 		return err
 	}
@@ -288,24 +291,37 @@ func (s *Store) Contests() ([]cf.Contest, error) {
 
 // Problems returns the cached problemset, newest contest first.
 func (s *Store) Problems() ([]cf.Problem, error) {
-	rows, err := s.db.Query("SELECT contest_id, idx, name, rating, tags, solved_count FROM problems ORDER BY idx IN ('" + strings.Join(cf.Sources[1:], "','") + "'), CASE WHEN idx IN ('" + strings.Join(cf.Sources[1:], "','") + "') THEN contest_id ELSE -contest_id END, idx")
+	var n int
+	if err := s.db.QueryRow("SELECT count(*) FROM problems").Scan(&n); err != nil {
+		return nil, err
+	}
+	rows, err := s.db.Query("SELECT " + problemColumns + " FROM problems ORDER BY " + catalogOrder)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	var out []cf.Problem
+	out := make([]cf.Problem, 0, n)
 	for rows.Next() {
-		var p cf.Problem
-		var tags string
-		if err := rows.Scan(&p.ContestID, &p.Index, &p.Name, &p.Rating, &tags, &p.SolvedCount); err != nil {
-			return nil, err
-		}
-		if err := json.Unmarshal([]byte(tags), &p.Tags); err != nil {
+		p := cf.Problem{}
+		if err := scanProblem(rows, &p); err != nil {
 			return nil, err
 		}
 		out = append(out, p)
 	}
 	return out, rows.Err()
+}
+
+// catalogOrder keeps all Codeforces entries before other sources. See migration 011.
+const catalogOrder = "idx = 'cses', CASE WHEN idx = 'cses' THEN contest_id ELSE -contest_id END, idx"
+const problemColumns = "contest_id, idx, name, rating, tags, solved_count"
+
+func scanProblem(row *sql.Rows, p *cf.Problem, extra ...any) error {
+	var tags string
+	dest := []any{&p.ContestID, &p.Index, &p.Name, &p.Rating, &tags, &p.SolvedCount}
+	if err := row.Scan(append(dest, extra...)...); err != nil {
+		return err
+	}
+	return json.Unmarshal([]byte(tags), &p.Tags)
 }
 
 // SaveDetail replaces a Problem's scraped detail and Sample Tests, atomically.

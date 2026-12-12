@@ -16,11 +16,11 @@ const statsTopics = 12 // topic rows shown before "+N more"
 // statsLines renders the Stats tab as lines, sized for the current width.
 func (m Model) statsLines() []string {
 	st, ds := m.stats, m.styles()
+	out := []string{ds.Accent.Render(fmt.Sprintf("Total %d   Codeforces %d   CSES %d", st.Solved+m.csesSolved, st.Solved, m.csesSolved)), "", "Codeforces history"}
 	if st.Submissions == 0 && len(st.RatingHistory) == 0 {
-		return []string{"", "  No Submissions cached yet.", ds.Dim.Render(m.kx("  Press {app.refresh} to sync your history from Codeforces."))}
+		return append(out, "  No Submissions cached yet.", ds.Dim.Render(m.kx("  Press {app.refresh} to sync your history from Codeforces.")))
 	}
 	w := max(20, min(m.width-6, 64))
-	var out []string
 	out = append(out, summaryLines(st)...)
 	out = append(out, ratingChartLines(st, w, ds)...)
 	out = append(out, solvedBarLines(st, ds)...)
@@ -195,10 +195,17 @@ func (m Model) viewStats(b *strings.Builder) string {
 	for _, l := range lines[min(m.statsScroll, end):end] {
 		b.WriteString(" " + l + "\n")
 	}
-	return "{stats.down}/{stats.up} scroll  {stats.next_problem}/{stats.prev_problem} select  {stats.open} open  {stats.picker} weak-topics Picker  {common.help} help  {stats.quit} quit"
+	return "{stats.export} export  {stats.down}/{stats.up} scroll  {stats.next_problem}/{stats.prev_problem} select  {stats.open} open  {stats.picker} weak-topics Picker  {common.help} help  {stats.quit} quit"
 }
 
 func (m Model) updateStats(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if msg.String() == "e" {
+		m.card = &cardDialog{
+			options: stats.CardOptions{Format: "svg", Theme: "current", CurrentDark: m.dark},
+			stem:    "verd-stats-" + m.clock().Format("20060102-150405"),
+		}
+		return m, nil
+	}
 	n := len(m.statsLines())
 	switch msg.String() {
 	case "q", "ctrl+c":
@@ -212,7 +219,7 @@ func (m Model) updateStats(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	case "pgup":
 		m.statsScroll = max(0, m.statsScroll-m.page())
 	case "n":
-		m.statsSel = min(len(m.stats.Unsolved)-1, m.statsSel+1)
+		m.statsSel = max(0, min(len(m.stats.Unsolved)-1, m.statsSel+1))
 	case "N":
 		m.statsSel = max(0, m.statsSel-1)
 	case "p": // jump to the Picker with the weak-topics preset

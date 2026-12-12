@@ -68,7 +68,16 @@
 # direct posts it from verd using the browser session saved by `verd login`. EXPERIMENTAL:
 # it replays your Codeforces cookies, which Codeforces may treat as automation (account risk),
 # and it falls back to browser on any failure.
+# Optional companion: 0 disables it; set 27184, restart, then Settings > Pair browser.
+# extension_port = 0
 # submit_mode = "browser"
+
+# "compact" takes precedence over submit_mode, using the bundled judge when installed.
+# This is a manual handoff. It never submits for you. Default window is the browser.
+# submit_window = "browser"
+# Opt into a persistent, separate WebKit profile shared with Verd Desktop.
+# Turning this off starts a private window; it does not erase an existing profile.
+# remember_submit_login = false
 
 # Browser for submit pages and Problem links: default (the system's) or a command, with
 # optional arguments: "firefox", "chromium --new-window".
@@ -91,7 +100,7 @@
 # Reading preferences: how statements are laid out and styled.
 # images = "auto"
 #   Statement images in the terminal: auto | kitty | blocks | off.
-#   auto: the Kitty protocol in kitty and Ghostty, colour half-blocks everywhere else.
+#   auto: the Kitty protocol in kitty and Ghostty, adaptive colour blocks everywhere else.
 #   One switch for how roomy statements feel: compact | normal | large.
 #   large: a narrower column and wider margin (verd cannot change your terminal's
 #   font size; ctrl+plus / ctrl+minus in your terminal does). reading_width and the others below override it.
@@ -142,6 +151,8 @@
 # ext = "cpp"
 # compile = ["g++", "-std=c++20", "-O2", "-Wall", "-o", "{bin}", "{src}"]
 # run = ["{bin}"]
+# Optional full replacement for the automatic WA/RE diagnostic build:
+# debug_compile = ["g++", "-std=c++20", "-g", "-fsanitize=undefined", "-o", "{bin}", "{src}"]
 # cf_compiler_id = 89
 # Per-language testing overrides: time_multiplier, float_eps, memory_multiplier, template.
 # These override the global config when set (use 0 to inherit).

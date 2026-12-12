@@ -49,8 +49,8 @@ func (m Model) loadCases() Model {
 	return m
 }
 
-// rows pairs every Case with its result from the latest Test Run.
-func (m Model) rows() []caseRow {
+// allRows pairs every Case with its result from the latest Test Run.
+func (m Model) allRows() []caseRow {
 	rows := make([]caseRow, len(m.cases))
 	seen := map[string]bool{}
 	for i, c := range m.cases {
@@ -86,7 +86,7 @@ func (m Model) selected() (caseRow, bool) {
 // split reports whether the Problem view has room for the two-column layout, and its column widths.
 func (m Model) split() (left, right int, ok bool) {
 	w := m.contentWidth()
-	if w < 100 || m.height < 16 {
+	if w < 100 || m.height < 16 || m.paneHeight() < 14 {
 		return 0, 0, false
 	}
 	right = min(58, max(42, w*2/5))
@@ -177,7 +177,7 @@ func (m Model) viewSplit(b *strings.Builder, lw, rw int) string {
 		right = append(right, box("Problem", m.infoLines(rw-4), "", rw, g.infoH, false, st, m.borderStyle())...)
 	}
 	tl, tnote, _ := m.testsLines(rw-4, g.testsH-2)
-	right = append(right, box("Tests ["+m.tag()+"]", tl, tnote, rw, g.testsH, m.pane == paneTests, st, m.borderStyle())...)
+	right = append(right, box(m.testsTitle(), tl, tnote, rw, g.testsH, m.pane == paneTests, st, m.borderStyle())...)
 	if g.detH > 0 {
 		dl, dtitle := m.detailLines(rw - 4)
 		if m.strs != nil {
@@ -194,7 +194,7 @@ func (m Model) viewSplit(b *strings.Builder, lw, rw int) string {
 	for _, l := range joinCols(left, lw, right, " ") {
 		b.WriteString(l + "\n")
 	}
-	return "{problem.pane_next} pane  {problem.down}/{problem.up} move  {problem.edit} edit  {problem.notes} note  {problem.copy} copy " + m.copyHint() + "  {problem.manage_tests} tests  {problem.run_tests} run  {problem.submit} submit  {problem.stress} stress  {problem.snippets} snippets  {problem.cycle_mode} mode  {problem.language} lang  {problem.open_browser} browser  {problem.back} back  {common.help} help  {problem.quit} quit"
+	return "{problem.pane_next} pane  {problem.down}/{problem.up} move  {problem.failed_only} failed only  {problem.prev_failure}/{problem.next_failure} failed  {problem.edit} edit  {problem.notes} note  {problem.copy} copy " + m.copyHint() + "  {problem.manage_tests} tests  {problem.run_tests} run  {problem.submit} submit  {problem.stress} stress  {problem.snippets} snippets  {problem.cycle_mode} mode  {problem.language} lang  {problem.open_browser} browser  {problem.back} back  {common.help} help  {problem.quit} quit"
 }
 
 // infoLines is the Problem box: rating, limits, tags, language and Submission status.
@@ -279,7 +279,9 @@ func (m Model) testsLines(w, h int) ([]string, string, []int) {
 	note := m.testsStatus()
 	lines := m.compileTestLines()
 	rows := m.rows()
-	if len(rows) == 0 {
+	if len(rows) == 0 && r != nil && r.failedOnly {
+		lines = append(lines, st.Dim.Render("No failed tests"))
+	} else if len(rows) == 0 {
 		lines = append(lines, st.Dim.Render("no tests yet: T to add one"))
 	}
 	list, passed := m.testRowLines(rows)
@@ -288,7 +290,14 @@ func (m Model) testsLines(w, h int) ([]string, string, []int) {
 	end := min(len(list), start+room)
 	lines = append(lines, list[start:end]...)
 	if r != nil && !r.running && len(r.results) > 0 {
-		note = fmt.Sprintf("%d/%d AC", passed, len(r.results))
+		if r.failedOnly {
+			for _, res := range r.results {
+				if res.Verdict == runner.AC {
+					passed++
+				}
+			}
+		}
+		note = fmt.Sprintf("%d/%d AC", passed, max(r.total, len(r.results)))
 		if r.overall != "" && r.overall != runner.AC {
 			note += " " + strings.TrimSpace(r.overall)
 		}

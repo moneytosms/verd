@@ -36,7 +36,7 @@ func TestContestChipFilters(t *testing.T) {
 		{ID: 12, Name: "Old Round", Phase: "FINISHED", Start: 1_000},
 	}
 	ps := []cf.Problem{{ContestID: 12, Index: "A", Name: "Old"}}
-	m := New(ps, "", Deps{}).WithStatuses(map[string]store.Status{"12A": store.StatusSolved}).WithContests(cs)
+	m := New(ps, "", Deps{Now: func() time.Time { return time.Unix(1_600_000, 0) }}).WithStatuses(map[string]store.Status{"12A": store.StatusSolved}).WithContests(cs)
 	m, _ = send(m, "2")
 	for _, c := range []struct {
 		key  string
@@ -117,8 +117,8 @@ func TestContestSearchFiltersAndKeepsCursorVisible(t *testing.T) {
 	if out := plain(m); strings.Contains(out, "Good Bye") {
 		t.Fatalf("filtered contest still shown:\n%s", out)
 	}
-	m, _ = send(m, "enter") // keep the filter
-	m, _ = send(m, "esc")   // first esc clears it
+	m, _ = send(m, "down") // keep the filter
+	m, _ = send(m, "esc")  // first esc clears it
 	if len(m.contestIdxs()) != 3 || m.conQ != "" {
 		t.Fatalf("esc should clear the filter, have %q", m.conQ)
 	}

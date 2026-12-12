@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/moneytosms/verd/internal/config"
+	"github.com/moneytosms/verd/internal/practice"
 	"github.com/moneytosms/verd/internal/runner"
 	"github.com/moneytosms/verd/internal/scrape"
 	"github.com/moneytosms/verd/internal/workspace"
@@ -44,7 +45,12 @@ func prepareTest(ctx context.Context, cfg config.Config, cacheDir string, detail
 	if err != nil {
 		return nil, &exitError{2, err.Error()}
 	}
-	d, err := detail(ctx, ref.Contest, ref.Index)
+	var d *scrape.Detail
+	if practice.IsLesson(ref.Contest, ref.Index) {
+		d = practice.LessonDetail()
+	} else {
+		d, err = detail(ctx, ref.Contest, ref.Index)
+	}
 	if err != nil {
 		return nil, &exitError{2, fmt.Sprintf("loading %s: %v", ref.Code(), err)}
 	}
@@ -104,9 +110,9 @@ func testCmd(ctx context.Context, out io.Writer, cfg config.Config, cacheDir str
 		}
 	}
 	prep.spec.Only = opts.only
-	rep := &reporter{out: out, verbose: opts.verbose}
+	rep := &reporter{out: out, verbose: opts.verbose, path: prep.ref.Path}
 	rep.header(prep.header)
-	for ev := range runner.Run(ctx, prep.spec) {
+	for ev := range runRecorded(ctx, cfg, prep.spec) {
 		rep.event(ev)
 	}
 	return rep.finish()
@@ -114,6 +120,7 @@ func testCmd(ctx context.Context, out io.Writer, cfg config.Config, cacheDir str
 
 // reporter prints a Test Run, whether it ran in-process or was streamed from a running TUI.
 type reporter struct {
+	path              string
 	out               io.Writer
 	verbose           bool
 	passed, total, ms int
@@ -192,6 +199,9 @@ func (r *reporter) finish() error {
 	}
 	fmt.Fprintf(r.out, "%d/%d AC  max %d ms  max %.1f MB  %s\n", r.passed, r.total, r.ms, r.mb, r.overall)
 	if r.overall != runner.AC {
+		if r.path != "" && r.overall != runner.Unk {
+			fmt.Fprintf(r.out, "Try again later: verd redo add %s\n", quotePracticePath(r.path))
+		}
 		return &exitError{1, ""}
 	}
 	return nil
@@ -220,8 +230,10 @@ func buildSpec(cfg config.Config, cacheDir string, ref workspace.Ref, d *scrape.
 	if err := workspace.EnsureInclude(); err != nil {
 		return runner.Spec{}, err
 	}
-	if err := ws.WriteSamples(ref.Contest, ref.Index, d.Samples); err != nil {
-		return runner.Spec{}, err
+	if !practice.IsLesson(ref.Contest, ref.Index) {
+		if err := ws.WriteSamples(ref.Contest, ref.Index, d.Samples); err != nil {
+			return runner.Spec{}, err
+		}
 	}
 	tests, err := ws.Tests(ref.Contest, ref.Index)
 	if err != nil {

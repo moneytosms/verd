@@ -30,12 +30,12 @@ func TestSiteBuildsWithoutBrokenLinks(t *testing.T) {
 }
 
 var (
-	attrRe = regexp.MustCompile(`(?:href|src)="([^"]*)"`)
+	attrRe = regexp.MustCompile(`(?:href|src|poster)="([^"]*)"`)
 	idRe   = regexp.MustCompile(`id="([^"]+)"`)
 )
 
 func checkPagesExist(t *testing.T, out string) {
-	for _, f := range []string{"index.html", "install.html", "usage.html", "guide/index.html", "guide/start.html", "guide/troubleshooting.html", "docs/index.html", "docs/contests.html", "docs/editorials.html"} {
+	for _, f := range []string{"index.html", "install.html", "usage.html", "guide/index.html", "guide/start.html", "guide/desktop.html", "guide/companion.html", "guide/troubleshooting.html", "docs/index.html", "docs/contests.html", "docs/editorials.html", "docs/practice.html", "docs/next-release.html", "docs/cli-api.html"} {
 		if _, err := os.Stat(filepath.Join(out, f)); err != nil {
 			t.Errorf("missing page %s", f)
 		}
@@ -90,6 +90,25 @@ func TestFixLinkMapsGuideAndDocs(t *testing.T) {
 	} {
 		if got := fixLink(c.in, c.section); got != c.want {
 			t.Errorf("fixLink(%q, %q) = %q, want %q", c.in, c.section, got, c.want)
+		}
+	}
+}
+
+// Inactive gallery views are resolved in JS, so the general link checker
+// cannot see their PNG paths.
+func TestGalleryCaptures(t *testing.T) {
+	html, err := os.ReadFile("../content/index.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	views := regexp.MustCompile(`data-view="([^"]+)"`).FindAllStringSubmatch(string(html), -1)
+	if len(views) == 0 {
+		t.Fatal("missing gallery views")
+	}
+	for _, view := range views {
+		file := filepath.Join("../assets", view[1]+".png")
+		if info, err := os.Stat(file); err != nil || info.Size() == 0 {
+			t.Errorf("missing capture: %s", file)
 		}
 	}
 }

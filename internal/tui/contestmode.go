@@ -73,8 +73,22 @@ func (m Model) cmEnsure() (Model, tea.Cmd) {
 	if !m.cm.fetch && m.deps.Load != nil {
 		m.cm.fetch = true
 		load := m.deps.Load
-		for _, p := range ps {
-			cmds = append(cmds, func() tea.Msg { load(p, false); return nil })
+		// Problem A is loaded by cmSwitch. Do not race it with a second
+		// request or enqueue every background request ahead of user input.
+		rest := make([]cf.Problem, 0, len(ps)-1)
+		skip := max(0, m.cmCurrent())
+		for i, p := range ps {
+			if i != skip {
+				rest = append(rest, m.routedProblem(p))
+			}
+		}
+		if len(rest) > 0 {
+			cmds = append(cmds, func() tea.Msg {
+				for _, p := range rest {
+					load(p, false)
+				}
+				return nil
+			})
 		}
 	}
 	m.tab, m.openTab = 0, 0
@@ -182,6 +196,9 @@ func (m Model) cmKey(msg tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 			return m, nil, false
 		}
 		k = canon
+	}
+	if m.awaitingLive() && k != "alt+x" && k != "alt+b" {
+		return m.liveWaitKey(k)
 	}
 	ps, cur := m.cmProblems(), m.cmCurrent()
 	switch {
@@ -328,7 +345,11 @@ func (m Model) railProblems(w int, compact bool) []string {
 		out = append(out, mark+idx+" "+cell)
 	}
 	if len(ps) == 0 {
-		out = append(out, st.Dim.Render(fit("waiting for problems", w)))
+		if m.contestNote != "" {
+			out = append(out, st.Bad.Render(fit("retry: r", w)))
+		} else {
+			out = append(out, st.Dim.Render(fit("waiting for problems", w)))
+		}
 	}
 	return out
 }

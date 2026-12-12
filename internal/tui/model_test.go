@@ -1525,7 +1525,7 @@ func TestContestFetchesMissingProblems(t *testing.T) {
 	m := New(nil, "", deps).WithContests(cs)
 	m, _ = send(m, "2")
 	m, cmd := send(m, "enter") // running contest, nothing cached: fetch
-	if cmd == nil || !m.contestBusy || !strings.Contains(plain(m), "fetching") {
+	if cmd == nil || !m.fetching[7] || !strings.Contains(plain(m), "fetching") {
 		t.Fatalf("want fetch in flight:\n%s", plain(m))
 	}
 	msg := cmd()
@@ -1534,7 +1534,7 @@ func TestContestFetchesMissingProblems(t *testing.T) {
 	}
 	m2, _ := m.Update(msg)
 	m = m2.(Model)
-	if m.contestBusy {
+	if m.fetching[7] {
 		t.Fatal("busy should clear")
 	}
 	m, _ = send(m, "esc")

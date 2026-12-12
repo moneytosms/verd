@@ -25,6 +25,7 @@ type Program struct {
 }
 
 type Spec struct {
+	OnFailure            func(Result) // one saved case after the search, never a speculative worker result
 	Gen, Solution, Brute Program
 	Validator            Program // optional: reads an input on stdin, exits non-zero if it breaks the Problem's constraints
 	CacheDir             string
@@ -52,10 +53,19 @@ type Result struct {
 	Kind       string
 	Iterations int
 	Seed       int
+	LastSeed   int // inclusive for failures that only reproduce as a batch; zero for a single case
 	Input      string
 	Want, Got  string // brute and Solution output
 	Mismatch   *runner.Mismatch
 	Err        string
+}
+
+// SeedLabel identifies all the seeds needed to reproduce this failure.
+func (r Result) SeedLabel() string {
+	if r.LastSeed > r.Seed {
+		return fmt.Sprintf("seeds %d-%d", r.Seed, r.LastSeed)
+	}
+	return fmt.Sprintf("seed %d", r.Seed)
 }
 
 // Event reports progress; the last one has Done set and carries the Result.
@@ -80,6 +90,9 @@ func Run(ctx context.Context, spec Spec) <-chan Event {
 			case <-ctx.Done():
 			}
 		})
+		if spec.OnFailure != nil && ctx.Err() == nil && (res.Kind == Mismatch || res.Kind == SolutionRE || res.Kind == SolutionTLE) {
+			spec.OnFailure(res)
+		}
 		ch <- Event{Iter: res.Iterations, Seed: res.Seed, Done: true, Result: res}
 	}()
 	return ch
@@ -246,60 +259,48 @@ func (h *hunt) report(ctx context.Context, results <-chan doneUnit, progress fun
 	return Result{Kind: Limit, Iterations: emit - 1}
 }
 
-// unit runs seeds lo..hi; nil means all passed.
-func (h *hunt) unit(wctx context.Context, lo, hi int) (r *Result, ok bool) {
-	if h.step > 1 && h.fast(wctx, lo, hi) {
-		return nil, wctx.Err() == nil
-	}
-	for i := lo; i <= hi; i++ {
-		if r, ok = h.iterate(wctx, i); r != nil || !ok {
-			return
-		}
-	}
-	return nil, true
-}
-
-// fast runs seeds lo..hi as one multi-test input; true means all passed. Anything else falls back to per-seed runs.
-func (h *hunt) fast(wctx context.Context, lo, hi int) bool {
+// unit prefers an exact failing seed. If all isolated cases pass, the
+// original batch is still a counterexample (e.g. state leaking between cases).
+func (h *hunt) unit(wctx context.Context, lo, hi int) (*Result, bool) {
+	var cases []string
 	var b strings.Builder
-	b.WriteString(strconv.Itoa(hi-lo+1) + "\n")
+	if h.step > 1 {
+		fmt.Fprintln(&b, hi-lo+1)
+	}
 	for i := lo; i <= hi; i++ {
-		in, _, ok := h.genCase(wctx, i)
+		in, ge, ok := h.genCase(wctx, i)
 		if !ok {
-			return false
+			return &Result{Kind: Error, Iterations: i, Seed: i, Err: "gen failed: " + ge}, wctx.Err() == nil
 		}
+		if h.step == 1 {
+			return h.check(wctx, i, in, h.limit)
+		}
+		if !strings.HasSuffix(in, "\n") {
+			in += "\n"
+		}
+		cases = append(cases, in)
 		b.WriteString(in)
 	}
-	n := time.Duration(hi - lo + 1)
-	got, _, sc, stle := exec1(wctx, h.argv[1], b.String(), h.limit*n)
-	if sc != 0 || stle {
-		return false
+	batch, ok := h.check(wctx, lo, b.String(), h.limit*time.Duration(hi-lo+1))
+	if !ok || batch == nil || hi == lo {
+		return batch, ok
 	}
-	want, _, bc, btle := exec1(wctx, h.argv[2], b.String(), 10*h.limit*n)
-	if bc != 0 || btle {
-		return false
+	// Replay the actual cases, not a second invocation of an external generator.
+	for j, in := range cases {
+		if r, ok := h.check(wctx, lo+j, "1\n"+in, h.limit); r != nil || !ok {
+			return r, ok
+		}
 	}
-	ok, _ := runner.Compare(h.mode, want, got, h.eps)
-	return ok
+	batch.LastSeed, batch.Iterations = hi, hi
+	return batch, true
 }
 
-// iterate runs one seed; nil means it passed. ok is false if ctx was cancelled mid-run.
-func (h *hunt) iterate(wctx context.Context, i int) (*Result, bool) {
-	in, ge, gok := h.genCase(wctx, i)
-	if wctx.Err() != nil {
-		return nil, false
-	}
-	if h.spec.Multi > 1 {
-		in = "1\n" + in
-	}
-	if !gok {
-		return &Result{Kind: Error, Iterations: i, Seed: i, Err: "gen failed: " + ge}, true
-	}
-	got, r, ok := h.solve(wctx, i, in)
+func (h *hunt) check(wctx context.Context, i int, in string, limit time.Duration) (*Result, bool) {
+	got, r, ok := h.solve(wctx, i, in, limit)
 	if r != nil || !ok {
 		return r, ok
 	}
-	want, r, ok := h.brute(wctx, i, in)
+	want, r, ok := h.brute(wctx, i, in, limit)
 	if r != nil || !ok {
 		return r, ok
 	}
@@ -351,22 +352,22 @@ func (h *hunt) runChunk(wctx context.Context, ck *batchChunk, n int) {
 }
 
 // solve runs the Solution on in. A failure comes back as the Result; ok is false if ctx was cancelled.
-func (h *hunt) solve(wctx context.Context, i int, in string) (got string, r *Result, ok bool) {
-	got, se, sc, stle := exec1(wctx, h.argv[1], in, h.limit)
+func (h *hunt) solve(wctx context.Context, i int, in string, limit time.Duration) (got string, r *Result, ok bool) {
+	got, se, sc, stle := exec1(wctx, h.argv[1], in, limit)
 	switch {
 	case wctx.Err() != nil:
 		return "", nil, false
 	case stle:
-		return "", &Result{Kind: SolutionTLE, Iterations: i, Seed: i, Input: in}, true
+		return "", &Result{Kind: SolutionTLE, Iterations: i, Seed: i, Input: in, Got: got, Err: se}, true
 	case sc != 0:
-		return "", &Result{Kind: SolutionRE, Iterations: i, Seed: i, Input: in, Err: se}, true
+		return "", &Result{Kind: SolutionRE, Iterations: i, Seed: i, Input: in, Got: got, Err: se}, true
 	}
 	return got, nil, true
 }
 
 // brute runs the brute force on in. A failure comes back as the Result; ok is false if ctx was cancelled.
-func (h *hunt) brute(wctx context.Context, i int, in string) (want string, r *Result, ok bool) {
-	want, be, bc, btle := exec1(wctx, h.argv[2], in, 10*h.limit)
+func (h *hunt) brute(wctx context.Context, i int, in string, limit time.Duration) (want string, r *Result, ok bool) {
+	want, be, bc, btle := exec1(wctx, h.argv[2], in, 10*limit)
 	switch {
 	case wctx.Err() != nil:
 		return "", nil, false

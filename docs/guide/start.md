@@ -1,6 +1,6 @@
 # Quick start
 
-From nothing to a submitted solution in about five minutes.
+Using [Desktop](./desktop.md) or starting [in a browser](./companion.md)? Follow those paths instead. For the terminal, start with the CLI below.
 
 ## 1. Install
 
@@ -10,6 +10,10 @@ verd --version
 ```
 
 Other ways (`go install`, tarballs) are on the [Install](https://moneytosms.github.io/verd/install.html) page. You also need a compiler or interpreter for the language you solve in (`g++`, `gcc` or `python3` by default) and, for editing, `nvim` (any editor works).
+
+## Try the offline lesson
+
+With Python 3 installed, run `verd learn --lang python`, then copy the test command it prints. Only one of three samples passes at first. Work out how many tables seven people need when each seats three. Fix the starter and rerun all three tests. [Practice and replay](../practice.md)
 
 ## 2. Set up
 
@@ -49,7 +53,7 @@ The first start downloads the problem list, then works offline from its cache. F
 2. Read the statement on the left. The right side lists the sample tests.
 3. Press `e`. verd creates `main.cpp` from your Template and opens Neovim next to verd.
 4. Write the solution and save. With `autotest` on (default) the tests run by themselves; or press `t`.
-5. All `AC`? Press `s`. verd copies the solution, opens the submit page and shows the verdict as it arrives.
+5. All `AC`? Press `s`. By default, Verd copies the solution and opens the official form. Verify the account, paste, select the language and submit. Verd tracks the Codeforces verdict.
 
 ```text
 ~/verd/1900/A/

@@ -28,7 +28,7 @@ var (
 	floatHint = regexp.MustCompile(`(?i)absolute or relative error|absolute error|relative error`)
 	// "any of them" style Problems have many valid outputs; a plain compare would mislead.
 	anyHint  = regexp.MustCompile(`(?i)print any|output any|any of (them|these)|(multiple|several) (valid )?(answers|solutions)|if there are multiple`)
-	limitNum = regexp.MustCompile(`[\d.]+`)
+	limitNum = regexp.MustCompile(`[0-9]+(?:\.[0-9]+)?|\.[0-9]+`)
 )
 
 // Parse extracts a Detail from a problem page.
@@ -47,12 +47,14 @@ func Parse(page []byte) (*Detail, error) {
 	}
 	d := &Detail{Statement: html}
 
-	d.TimeLimitMS = int(limit(st, ".time-limit") * 1000)
-	d.MemoryLimitMB = int(limit(st, ".memory-limit"))
+	d.TimeLimitMS = limit(st, ".time-limit")
+	d.MemoryLimitMB = limit(st, ".memory-limit")
 
-	text := st.Text()
-	d.Interactive = strings.Contains(text, "interactive problem") || st.Find(".section-title").FilterFunction(func(_ int, s *goquery.Selection) bool {
-		return strings.TrimSpace(s.Text()) == "Interaction"
+	prose := st.Clone()
+	prose.Find(".header,.sample-tests,.sample-test,script,style").Remove()
+	text := strings.Join(strings.Fields(prose.Text()), " ")
+	d.Interactive = strings.Contains(strings.ToLower(text), "interactive problem") || st.Find(".section-title").FilterFunction(func(_ int, s *goquery.Selection) bool {
+		return strings.EqualFold(strings.TrimSpace(s.Text()), "Interaction")
 	}).Length() > 0
 	switch {
 	case d.Interactive: // never run locally, so no Comparison Mode hint
@@ -74,23 +76,44 @@ func Parse(page []byte) (*Detail, error) {
 	return d, nil
 }
 
-// limit reads the first number from a header property, e.g. "2 seconds" or "256 megabytes".
-func limit(st *goquery.Selection, sel string) float64 {
+// limit normalizes nested header values to milliseconds or megabytes.
+func limit(st *goquery.Selection, sel string) int {
+	node := st.Find(sel).First().Clone()
+	node.Find(".property-title").Remove()
+	text := strings.ToLower(strings.ReplaceAll(node.Text(), ",", "."))
+	num := limitNum.FindString(text)
+	if num == "" {
+		return 0
+	}
 	var v float64
-	fmt.Sscanf(limitNum.FindString(st.Find(sel).First().Clone().Children().Remove().End().Text()), "%g", &v)
-	return v
+	fmt.Sscanf(num, "%g", &v)
+	_, unit, _ := strings.Cut(text, num)
+	unit = strings.TrimSpace(unit)
+	if sel == ".time-limit" {
+		if strings.HasPrefix(unit, "ms") || strings.HasPrefix(unit, "millisecond") {
+			return int(v)
+		}
+		return int(v * 1000)
+	}
+	switch {
+	case strings.HasPrefix(unit, "g"):
+		return int(v * 1024)
+	case strings.HasPrefix(unit, "k"):
+		return int(v / 1024)
+	}
+	return int(v)
 }
 
 // preText handles both sample formats: per-line <div>s (new) and <br>-separated text (old).
 func preText(pre *goquery.Selection) string {
 	var s string
-	if lines := pre.Find(".test-example-line"); lines.Length() > 0 {
+	c := pre.Clone()
+	c.Find("br").ReplaceWithHtml("\n")
+	if lines := c.Find(".test-example-line"); lines.Length() > 0 {
 		var parts []string
-		lines.Each(func(_ int, l *goquery.Selection) { parts = append(parts, l.Text()) })
+		lines.Each(func(_ int, l *goquery.Selection) { parts = append(parts, strings.TrimSuffix(l.Text(), "\n")) })
 		s = strings.Join(parts, "\n")
 	} else {
-		c := pre.Clone()
-		c.Find("br").ReplaceWithHtml("\n")
 		s = c.Text()
 	}
 	s = strings.ReplaceAll(s, "\r", "")

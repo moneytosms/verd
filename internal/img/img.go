@@ -1,6 +1,6 @@
 // Package img fetches statement images and draws them in the terminal: as Kitty graphics
 // (Unicode placeholders, so they scroll and clip like text) where the terminal supports that, and
-// as half-block characters everywhere else.
+// as adaptive colour blocks everywhere else.
 package img
 
 import (
@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"github.com/charmbracelet/x/ansi/kitty"
+	_ "golang.org/x/image/webp"
 )
 
 // Mode is how images are drawn.
@@ -35,7 +36,7 @@ type Mode int
 
 const (
 	Off    Mode = iota // links only
-	Blocks             // half-block characters: any terminal with colors
+	Blocks             // half and quadrant blocks: any terminal with colors
 	Kitty              // Kitty graphics protocol with Unicode placeholders
 )
 
@@ -73,10 +74,11 @@ func Fetch(addr, dir string) (image.Image, error) {
 	sum := sha256.Sum256([]byte(addr))
 	file := filepath.Join(dir, hex.EncodeToString(sum[:]))
 	data, err := os.ReadFile(file)
-	if err != nil {
+	cacheMiss := err != nil
+	if cacheMiss {
 		req, _ := http.NewRequest("GET", addr, nil)
 		req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36")
-		req.Header.Set("Accept", "image/png,image/jpeg,image/gif,image/*;q=0.8")
+		req.Header.Set("Accept", "image/png,image/jpeg,image/webp,image/gif,image/*;q=0.8")
 		if h := hostOf(addr); strings.HasSuffix(h, "codeforces.com") || strings.HasSuffix(h, "cses.fi") {
 			req.Header.Set("Referer", "https://"+h+"/") // the judges' CDNs can refuse hotlinking
 		}
@@ -88,21 +90,26 @@ func Fetch(addr, dir string) (image.Image, error) {
 		if resp.StatusCode != 200 {
 			return nil, fmt.Errorf("image: HTTP %d", resp.StatusCode)
 		}
-		if data, err = io.ReadAll(io.LimitReader(resp.Body, maxBytes)); err != nil {
+		if data, err = io.ReadAll(io.LimitReader(resp.Body, maxBytes+1)); err != nil {
 			return nil, err
 		}
-		if os.MkdirAll(dir, 0o755) == nil {
-			os.WriteFile(file, data, 0o644) // a cache miss next time is fine
-		}
+	}
+	if len(data) > maxBytes {
+		return nil, errors.New("image exceeds 10 MiB")
 	}
 	cfg, _, err := image.DecodeConfig(bytes.NewReader(data)) // size first: a small file can claim a huge picture
 	if err != nil {
 		return nil, err
 	}
-	if cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width*cfg.Height > maxPixels {
+	if cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > maxPixels/cfg.Height {
 		return nil, fmt.Errorf("image is %dx%d, too large", cfg.Width, cfg.Height)
 	}
 	m, _, err := image.Decode(bytes.NewReader(data))
+	// A CDN can return an HTML error page with HTTP 200. Never cache
+	// undecodable responses, otherwise even an explicit retry cannot work.
+	if err == nil && cacheMiss && os.MkdirAll(dir, 0o755) == nil {
+		os.WriteFile(file, data, 0o644) // a cache miss next time is fine
+	}
 	return m, err
 }
 
@@ -170,10 +177,14 @@ func newClient() *http.Client {
 // Fit is the cell size of an image of w x h pixels: at most maxCols x maxRows, keeping the shape
 // (a cell is about twice as tall as wide) and never upscaling past about 8 pixels per column.
 func Fit(w, h, maxCols, maxRows int) (cols, rows int) {
+	return fit(w, h, maxCols, maxRows, 8)
+}
+
+func fit(w, h, maxCols, maxRows, pixelsPerCol int) (cols, rows int) {
 	if w <= 0 || h <= 0 || maxCols < 1 || maxRows < 1 {
 		return 1, 1
 	}
-	cols = min(maxCols, max(1, (w+7)/8))
+	cols = min(maxCols, max(1, (w+pixelsPerCol-1)/pixelsPerCol))
 	rows = max(1, (cols*h+w)/(2*w)) // rounded
 	if rows > maxRows {
 		rows = maxRows
@@ -188,6 +199,9 @@ func Scale(src image.Image, w, h int) *image.RGBA {
 	b := src.Bounds()
 	out := image.NewRGBA(image.Rect(0, 0, w, h))
 	sw, sh := b.Dx(), b.Dy()
+	// Standard Go decoders implement RGBA64Image. Avoid boxing a color.Color
+	// for every source pixel, retaining At for third-party image types.
+	fast, _ := src.(image.RGBA64Image)
 	for y := 0; y < h; y++ {
 		y0, y1 := y*sh/h, max(y*sh/h+1, (y+1)*sh/h)
 		for x := 0; x < w; x++ {
@@ -195,7 +209,12 @@ func Scale(src image.Image, w, h int) *image.RGBA {
 			var r, g, bl, n uint64
 			for yy := y0; yy < y1; yy++ {
 				for xx := x0; xx < x1; xx++ {
-					cr, cg, cb, ca := src.At(b.Min.X+xx, b.Min.Y+yy).RGBA() // 16-bit, premultiplied
+					var cr, cg, cb, ca uint32
+					if fast != nil {
+						cr, cg, cb, ca = fast.RGBA64At(b.Min.X+xx, b.Min.Y+yy).RGBA()
+					} else {
+						cr, cg, cb, ca = src.At(b.Min.X+xx, b.Min.Y+yy).RGBA()
+					}
 					r, g, bl, n = r+uint64(cr)+uint64(0xffff-ca), g+uint64(cg)+uint64(0xffff-ca), bl+uint64(cb)+uint64(0xffff-ca), n+1
 				}
 			}
@@ -205,16 +224,23 @@ func Scale(src image.Image, w, h int) *image.RGBA {
 	return out
 }
 
-// BlockLines draws src in cols x rows cells, two pixel rows per cell: the upper half block with the
-// top pixel as foreground and the bottom pixel as background.
+// BlockLines approximates four samples per cell with two true colours and
+// a half- or quadrant-block glyph, preserving sharp vertical and diagonal edges.
 func BlockLines(src image.Image, cols, rows int) []string {
-	px := Scale(src, cols, rows*2)
+	px := resample(src, cols*2, rows*2)
 	lines := make([]string, rows)
 	for r := 0; r < rows; r++ {
 		var sb strings.Builder
+		sb.Grow(cols*4 + 48)
+		var lastTop, lastBottom color.RGBA
 		for c := 0; c < cols; c++ {
-			t, b := px.RGBAAt(c, r*2), px.RGBAAt(c, r*2+1)
-			fmt.Fprintf(&sb, "\x1b[38;2;%d;%d;%d;48;2;%d;%d;%dm▀", t.R, t.G, t.B, b.R, b.G, b.B)
+			x, y := c*2, r*2
+			glyph, t, b := cell([4]color.RGBA{px.RGBAAt(x, y), px.RGBAAt(x+1, y), px.RGBAAt(x, y+1), px.RGBAAt(x+1, y+1)})
+			if c == 0 || t != lastTop || b != lastBottom {
+				fmt.Fprintf(&sb, "\x1b[38;2;%d;%d;%d;48;2;%d;%d;%dm", t.R, t.G, t.B, b.R, b.G, b.B)
+				lastTop, lastBottom = t, b
+			}
+			sb.WriteRune(glyph)
 		}
 		sb.WriteString("\x1b[0m")
 		lines[r] = sb.String()
@@ -232,12 +258,17 @@ func ID(url string) uint32 {
 // q=2 silences the terminal's replies, which would otherwise arrive as typed input.
 func Transmit(id uint32, src image.Image) string {
 	b := src.Bounds()
-	w, h := b.Dx(), b.Dy()
-	if w > 1000 {
-		w, h = 1000, max(1, h*1000/w)
+	w, h := uploadSize(b.Dx(), b.Dy())
+	// No resampling or second full-size image for an opaque diagram.
+	o, ok := src.(interface{ Opaque() bool })
+	if w != b.Dx() || h != b.Dy() || !ok || !o.Opaque() {
+		src = resample(src, w, h)
 	}
 	var buf bytes.Buffer
-	png.Encode(&buf, Scale(src, w, h))
+	encoder := png.Encoder{CompressionLevel: png.BestSpeed}
+	if err := encoder.Encode(&buf, src); err != nil {
+		return ""
+	}
 	data := base64.StdEncoding.EncodeToString(buf.Bytes())
 	var sb strings.Builder
 	for first := true; len(data) > 0; first = false {
@@ -259,7 +290,7 @@ func Transmit(id uint32, src image.Image) string {
 // Place is the escape sequence that makes image id a virtual placement of cols x rows cells,
 // which the placeholder characters from Placeholders then show.
 func Place(id uint32, cols, rows int) string {
-	return fmt.Sprintf("\x1b_Ga=p,U=1,i=%d,c=%d,r=%d,q=2\x1b\\", id, cols, rows)
+	return fmt.Sprintf("\x1b_Ga=p,U=1,i=%d,p=1,c=%d,r=%d,q=2\x1b\\", id, cols, rows)
 }
 
 // Placeholders are the text lines that show image id: each cell is U+10EEEE plus the row and

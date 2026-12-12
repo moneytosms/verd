@@ -27,10 +27,12 @@ var settingDefs = []settingDef{
 	{"Layout", "header", "Show header", "Toggle the tab bar and rule beneath it. Tab keys (1-5, tab) still work.", "bool", true},
 	{"Layout", "footer", "Show footer", "Toggle the footer with key hints and status badges.", "bool", true},
 	{"Layout", "tabs", "Tab order", "Visible tabs in order (comma-separated): problems,contests,stats,picker,settings. Settings cannot be hidden.", "text", true},
+	{"General", "restart_tour", "Restart tour", "Explore navigation, testing, contests and progress. Your current work stays in place.", "tour", true},
 	{"General", "handle", "Handle", "Your Codeforces handle: where solved marks, stats and Submissions come from.", "text", false},
 	{"General", "workspace", "Workspace", "Where Solutions and tests live: <workspace>/<contest>/<index>/. A relative path is resolved against where verd starts; verd --here does that for one run.", "text", false},
 	{"General", "resume", "Resume", "Start where you left off: tab, filter, sort, open contest and Problem.", "bool", true},
 	{"General", "default_lang", "Default language", "Language for new Solutions. ask shows a picker the first time you open a Problem (per Problem). Switch per Problem with {problem.language}.", "enum", true},
+	{"General", "language_profiles", "Language profiles", "Add or edit compilers, flags, templates and test limits. The next run uses the saved profile.", "profiles", true},
 	{"Testing", "autotest", "Autotest", "Run the tests whenever you save the Solution.", "bool", true},
 	{"Testing", "time_multiplier", "Time multiplier", "Scales every time limit for local runs. Use 2.0 on a slow machine.", "text", false},
 	{"Testing", "float_eps", "Float tolerance", "Absolute and relative tolerance for the float Comparison Mode.", "text", false},
@@ -42,7 +44,7 @@ var settingDefs = []settingDef{
 	{"Editor", "embed_side", "Embedded side", "Which column the embedded editor takes: left or right. {editor.focus_left} / {editor.focus_right} move the keyboard to the left / right column.", "enum", true},
 	{"Editor", "embed_zoom", "Start zoomed", "Start the editor zoomed (fullscreen) when it opens.", "bool", true},
 	{"Editor", "embed_focus_key", "Focus key", "Hands the keyboard between verd and the embedded editor.", "text", false},
-	{"Reading", "images", "Images", "Statement images drawn in the terminal. auto uses the Kitty protocol in kitty and Ghostty and colour half-blocks everywhere else (Alacritty, tmux, ...); blocks forces half-blocks; off shows a link.", "enum", true},
+	{"Reading", "images", "Images", "Statement images drawn in the terminal. auto uses the Kitty protocol in kitty and Ghostty and colour blocks elsewhere (Alacritty, tmux, ...); blocks forces text graphics; off shows a link.", "enum", true},
 	{"Reading", "reading_width", "Statement width", "Max width for statement text (0 = use the whole pane; 40-200 to cap it). Text is left-aligned inside the pane.", "text", true},
 	{"Reading", "reading_margin", "Left margin", "Left margin in columns (0-8).", "text", true},
 	{"Reading", "reading_spacing", "Paragraph spacing", "Blank lines between paragraphs: compact, normal or relaxed.", "enum", true},
@@ -60,6 +62,8 @@ var settingDefs = []settingDef{
 	{"Snippets", "snippet_edit", "Edit snippet", "Pick a snippet from the library and edit it in the editor. A built-in snippet gets an editable copy in the library folder that replaces it. tab in the picker changes language.", "snippetedit", true},
 	{"Snippets", "snippet_add", "Add snippet", "Type a name in the picker and press enter: creates a new snippet for the language from a template and opens it. Names use letters, digits, _ and -.", "snippetadd", true},
 	{"Snippets", "snippet_dir", "Snippet folder", "Open the snippet library folder in the editor: one file per snippet, per language. Delete a copy of a built-in to restore the original.", "snippetdir", true},
+	{"Browser", "extension_port", "Extension port", "0 disables the browser companion. To enable it set 27184 (or any port from 1024 to 65535), restart verd, then select Pair browser.", "text", false},
+	{"Browser", "pair_browser", "Pair browser", "Press enter twice to rotate and copy a private pairing key via OSC 52. Paste only into Verd's extension popup. This revokes the previous pairing.", "pair", true},
 	{"General", "browser", "Browser", "Where submit pages and Problem links open: default (the system's) or an installed browser. Any command works from config.toml (\"chromium --new-window\").", "enum", false},
 	{"Data", "clear_cache", "Clear cache", "Deletes everything fetched from Codeforces and CSES (Problems, contests, statements, Submissions, editorials) and refetches it. Use it when cached data looks stale or wrong. Solved marks, per-Problem state and the contest session stay. Solutions and tests in the workspace are not touched.", "action", true},
 	{"Submit", "submit_mode", "Submit mode", "browser copies the Solution and opens Codeforces (safe). direct posts it from verd with your saved session: experimental, account risk. See docs/submit.md.", "enum", false},
@@ -208,6 +212,10 @@ func (m Model) applyLive(key, value string) Model {
 // step moves an enum or bool setting by dir (+1/-1).
 func (m Model) step(d settingDef, dir int) Model {
 	switch d.kind {
+	case "tour":
+		return m.startTour()
+	case "profiles":
+		return m.openProfiles()
 	case "keys":
 		return m.openKeyEditor()
 	case "snippets":
@@ -362,6 +370,23 @@ func moveSetting(key string, vis []int, pos, sel int) int {
 // settingEnter acts on the selected setting: run, edit, open or step.
 func (m Model) settingEnter(d settingDef) (tea.Model, tea.Cmd) {
 	switch {
+	case d.kind == "pair":
+		if m.deps.PairBrowser == nil {
+			m.setNote = "Set extension port and restart verd"
+			return m, nil
+		}
+		const confirm = "Enter again to rotate and copy key"
+		if m.setNote != confirm {
+			m.setNote = confirm
+			return m, nil
+		}
+		key, err := m.deps.PairBrowser()
+		if err != nil {
+			m.setNote = "Could not save browser pairing"
+			return m, nil
+		}
+		m.setNote = "saved: paste key into popup (OSC 52)"
+		return m, tea.SetClipboard(key)
 	case d.kind == "action":
 		return m.clearCache()
 	case d.kind == "snippets" && m.deps.EditTemplate != nil:
@@ -413,6 +438,14 @@ func (m Model) onConfigChanged() (tea.Model, tea.Cmd) {
 	if err != nil {
 		m.Notice = "config reload failed: " + err.Error()
 		return m, nil
+	}
+	if m.deps.BindProfiles != nil {
+		cfg, err := config.Load(m.deps.ProfilePath)
+		if err != nil {
+			m.Notice = "profile reload failed: " + err.Error()
+			return m, nil
+		}
+		m = m.bindProfiles(cfg.Lang)
 	}
 	// Apply the new settings
 	for key, value := range settings {
@@ -472,9 +505,19 @@ func (m Model) settingIdxs() []int {
 	return out
 }
 
-// keepSettingVisible moves the selection onto a setting the filter still shows.
+// Prefer a literal label match while typing over a fuzzy hit in a long
+// description. Otherwise preserve the current row while it's still visible.
 func (m Model) keepSettingVisible() Model {
-	if vis := m.settingIdxs(); len(vis) > 0 && !slices.Contains(vis, m.setSel) {
+	vis := m.settingIdxs()
+	if query := strings.ToLower(strings.TrimSpace(m.setQ)); query != "" {
+		for _, i := range vis {
+			if strings.Contains(strings.ToLower(settingDefs[i].label), query) {
+				m.setSel = i
+				return m
+			}
+		}
+	}
+	if len(vis) > 0 && !slices.Contains(vis, m.setSel) {
 		m.setSel = vis[0]
 	}
 	return m
@@ -519,11 +562,13 @@ func (m Model) settingLines(w int) []settingLine {
 // settingValue renders the value column of a setting row; val is its current value.
 func (m Model) settingValue(d settingDef, i int, val string, st theme.Styles) string {
 	switch d.kind {
+	case "profiles":
+		return st.Dim.Render("enter to manage")
 	case "keys":
 		return st.Dim.Render(fmt.Sprintf("enter to edit (%d changed)", len(m.km.user)))
 	case "snippets":
 		return st.Dim.Render("‹ ") + st.Accent.Render(m.snippetLang()) + st.Dim.Render(" ›  enter to edit")
-	case "action":
+	case "action", "pair", "tour":
 		return st.Dim.Render("enter to run")
 	case "snippetedit", "snippetadd":
 		return st.Dim.Render("enter to pick a snippet")
@@ -626,7 +671,7 @@ func (m Model) settingInfo(d settingDef, rw int, st theme.Styles) []string {
 		info = append(info, "", style.Render(clean(m.setNote)))
 	}
 	if len(m.deps.LangSummary) > 0 && d.group != "Appearance" {
-		info = append(info, "", st.Accent2.Render("LANGUAGES"), st.Dim.Render("edit [lang.*] in config.toml (e)"))
+		info = append(info, "", st.Accent2.Render("LANGUAGES"), st.Dim.Render("edit in Language profiles"))
 		for _, l := range m.deps.LangSummary {
 			info = append(info, "  "+clean(l))
 		}
@@ -637,7 +682,9 @@ func (m Model) settingInfo(d settingDef, rw int, st theme.Styles) []string {
 // settingKindHelp is the hint lines shown under the description, by setting kind.
 func settingKindHelp(kind string, st theme.Styles) []string {
 	switch kind {
-	case "keys":
+	case "tour":
+		return []string{st.Dim.Render("enter starts · esc skips")}
+	case "profiles", "keys":
 		return []string{st.Dim.Render("enter opens the editor")}
 	case "snippets":
 		out := []string{st.Dim.Render("←/→ language · enter edits its Template"), "", st.Accent2.Render("VARIABLES")}

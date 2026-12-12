@@ -108,3 +108,44 @@ func TestStandingsKeepsNeighbours(t *testing.T) {
 		t.Fatalf("top %v near %v total %d row %+v", ranks(st.Top), ranks(st.Near), st.Total, st.Row)
 	}
 }
+
+func TestContestProblemsInvalidResponse(t *testing.T) {
+	for _, body := range []string{
+		`{"status":"OK","result":{"problems":[],"rows":[]}}`,
+		`{"status":"OK","result":{"problems":[{"contestId":8,"index":"B"}]}}`,
+		`{"status":"OK","result":{"rows":[]}}`,
+		`{"status":"OK","result":{"problems":[{"contestId":7,"index":""}]}}`,
+	} {
+		if ps, err := standingsClient(t, body).ContestProblems(context.Background(), 7); err == nil {
+			t.Fatalf("accepted invalid list: %+v", ps)
+		}
+	}
+}
+
+func TestStandingsRowsFirst(t *testing.T) {
+	body := `{"result":{"rows":[{"rank":1,"party":{"members":[{"handle":"me"}]}}],"problems":[{"contestId":7,"index":"A"}],"contest":{"id":7}},"status":"OK"}`
+	st, err := standingsClient(t, body).Standings(context.Background(), 7, "me")
+	if err != nil || len(st.Problems) != 1 || st.Row == nil || st.Row.Rank != 1 || st.Contest.ID != 7 {
+		t.Fatalf("%+v %v", st, err)
+	}
+}
+
+func TestProblemPageUsesLiveRoute(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, r.URL.Path) }))
+	defer srv.Close()
+	c := New(srv.URL)
+	c.Interval = 0
+	for _, tc := range []struct {
+		p    Problem
+		path string
+	}{
+		{Problem{ContestID: 7, Index: "A", Live: true}, "/contest/7/problem/A"},
+		{Problem{ContestID: 7, Index: "A", Gym: true}, "/gym/7/problem/A"},
+		{Problem{ContestID: 7, Index: "A"}, "/problemset/problem/7/A"},
+	} {
+		body, err := c.ProblemPage(context.Background(), tc.p)
+		if err != nil || string(body) != tc.path || tc.p.URL() != BaseURL+tc.path {
+			t.Fatalf("route mismatch: %s, URL=%s err=%v", body, tc.p.URL(), err)
+		}
+	}
+}

@@ -116,12 +116,18 @@ func Compute(in Input) Stats {
 		loc = time.Local
 	}
 	st := Stats{SolvedByRating: map[int]int{}, Verdicts: map[string]int{}, RatingHistory: in.Rating}
-	byID := make(map[key]cf.Problem, len(in.Problems))
-	for _, p := range in.Problems {
-		byID[key{p.ContestID, p.Index}] = p
-	}
-
 	h, days := tallySubmissions(&st, in.Submissions, loc)
+	// Only attempted problems need a lookup for tallyProblems. For a new user
+	// this avoids building a map of the entire catalog at startup.
+	byID := make(map[key]cf.Problem, min(len(h), len(in.Problems)))
+	if len(h) > 0 {
+		for _, p := range in.Problems {
+			k := key{p.ContestID, p.Index}
+			if h[k] != nil {
+				byID[k] = p
+			}
+		}
+	}
 
 	// Rating.
 	if n := len(in.Rating); n > 0 {

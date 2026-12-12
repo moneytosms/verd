@@ -2,13 +2,16 @@
 package tui
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
 	"image"
 	"math/rand"
 	"os/exec"
+	"slices"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -16,6 +19,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	xansi "github.com/charmbracelet/x/ansi"
 	"github.com/moneytosms/verd/internal/cf"
+	"github.com/moneytosms/verd/internal/config"
 	"github.com/moneytosms/verd/internal/editorial"
 	"github.com/moneytosms/verd/internal/relnotes"
 	"github.com/moneytosms/verd/internal/runner"
@@ -31,6 +35,7 @@ var tabs = []string{"Problems", "Contests", "Stats", "Picker", "Settings"}
 
 // Deps are the side effects the model needs; nil funcs are no-ops.
 type Deps struct {
+	PairBrowser func() (string, error) // opt-in, only bound while the loopback bridge is running
 	// Load returns a Problem's detail, cache-first unless force.
 	Load    func(p cf.Problem, force bool) (*scrape.Detail, error)
 	OpenURL func(url string) error
@@ -76,6 +81,8 @@ type Deps struct {
 	// SaveCreds stores the browser session direct submit uses and says where it went; HasCreds reports whether one is saved.
 	// Sync pulls a provider's solved tasks into the marks using its saved session (no prompts).
 	Sync func(source string) (string, error)
+	// QueueRedo schedules the selected solution without changing its verdict.
+	QueueRedo func(p cf.Problem, lang string) error
 	// SetMark records a hand-made solved mark for a Problem of a source with no Submission feed.
 	SetMark func(p cf.Problem, on bool) error
 	// ClearCache drops the network cache (marks and per-Problem state stay).
@@ -83,8 +90,10 @@ type Deps struct {
 	SaveCreds  func(cookie, ua string) (string, error)
 	HasCreds   func() bool
 	// EditConfig opens config.toml in the editor; LangSummary describes each configured language.
-	EditConfig  func() (*exec.Cmd, error)
-	LangSummary []string
+	EditConfig   func() (*exec.Cmd, error)
+	LangSummary  []string
+	ProfilePath  string
+	BindProfiles func(*Deps, map[string]config.Lang)
 	// FetchContest downloads one contest's Problems into the cache (the problemset omits running contests).
 	FetchContest func(contest int) error
 	// EditTemplate opens the language's Solution Template in the editor, creating it if absent (like Edit).
@@ -100,6 +109,7 @@ type Deps struct {
 	// SaveSessionStats records the running session's stats; SaveReport writes the ended session's
 	// Markdown report and says where.
 	SaveSessionStats func(session.Stats) error
+	ExportStats      func(string, stats.CardOptions) (string, error)
 	SaveReport       func(s session.Session, markdown string) (string, error)
 	// Standings downloads the live standings of a contest with the user's row (see cf.Client.Standings).
 	Standings func(contest int) (*cf.Standing, error)
@@ -182,6 +192,8 @@ type Model struct {
 	stats       stats.Stats
 	statsScroll int
 	statsSel    int
+	csesSolved  int
+	card        *cardDialog
 	theme       theme.Theme
 	dark        bool // terminal background; dark until detected otherwise
 	help        bool
@@ -193,21 +205,26 @@ type Model struct {
 	offline     bool
 	syncedAt    time.Time
 
-	Problems []cf.Problem
-	Notice   string // transient note shown in the footer; fades after a few seconds
-	noticeID int
-	imgs     map[string]image.Image // statement images by address (nil = could not be loaded)
-	imgErr   map[string]string      // why an image could not be loaded
-	imgSent  map[string]bool        // Kitty uploads and placements already written
-	imgWant  bool                   // the statement just loaded: fetch its images
-	rawOut   string                 // terminal escape sequences to write after this update
-	zen      bool                   // session-only: hide the header, footer and Problem info; keep the statement and tests
-	deps     Deps
-	status   map[string]store.Status
+	Problems  []cf.Problem
+	Notice    string // transient note shown in the footer; fades after a few seconds
+	noticeID  int
+	imgs      map[string]image.Image // statement images by address (nil = could not be loaded)
+	imgErr    map[string]string      // why an image could not be loaded
+	imgSent   map[string]image.Point // current Kitty placement by address
+	imgPaneH  int                    // height used to fit this statement's diagrams (zero for text only)
+	diagram   *diagramView
+	imgBlocks map[string]blockFrame // one raster per diagram in the active statement
+	imgWant   bool                  // the statement just loaded: fetch its images
+	rawOut    string                // terminal escape sequences to write after this update
+	zen       bool                  // session-only: hide the header, footer and Problem info; keep the statement and tests
+	deps      Deps
+	status    map[string]store.Status
 
 	tab           int
 	contests      []cf.Contest
-	upcoming      int // contests[:upcoming] are not finished
+	contestGroups func() map[int][]cf.Problem // immutable, lazy per catalog snapshot
+	conVisible    []int                       // recomputed on filter, status and catalog changes
+	upcoming      int                         // contests[:upcoming] are not finished
 	contestCursor int
 	conQ          string // fuzzy filter over the contests list
 	conFind       bool   // keys go into conQ
@@ -216,9 +233,9 @@ type Model struct {
 	conChip       string // "" or "all", "upcoming", "past", "running", "started"
 	conSort       string // "" (date order) or "least" (least solved first)
 	contestOpen   *cf.Contest
-	contestBusy   bool   // a contest's Problems are being fetched
-	contestNote   string // result of the last fetch, shown in the contest box
-	snipLang      string // language the Snippets setting edits ("" = default language)
+	fetching      map[int]bool // in-flight problems by contest ID
+	contestNote   string       // result of the last fetch, shown in the contest box
+	snipLang      string       // language the Snippets setting edits ("" = default language)
 	cpCursor      int
 
 	// list filtering
@@ -237,6 +254,7 @@ type Model struct {
 	toast       *toast
 	news        []relnotes.Release // What's new: release notes shown on this launch (nil = closed)
 	newsOff     int
+	tour        int    // current guided step, zero outside the tour
 	updAsk      string // a newer release offered in the update question modal ("" = none)
 	updHint     string // a newer release left for later, shown at the bottom
 	toastSeq    int
@@ -279,6 +297,7 @@ type Model struct {
 	standBusy   bool
 	standErr    string
 	sessFetchAt time.Time
+	fetchFails  int
 	sortBy      string            // "", "rating", "-rating", "solved", "id"
 	cfgVals     map[string]string // current config values shown in Settings
 	setSel      int
@@ -292,6 +311,7 @@ type Model struct {
 	openTab     int         // the tab the open Problem lives on; other tabs hide it until you come back
 	resume      *cf.Problem // Problem to reopen at start (resume)
 	setEdit     *settingEdit
+	profiles    *profileEditor
 	setNote     string
 	bgMode      string // background setting: auto, dark or light
 	subModal    bool   // the Submission modal is open
@@ -312,7 +332,7 @@ func New(ps []cf.Problem, note string, deps Deps) Model {
 		km, _ = newKeymap(nil)
 		note = err.Error()
 	}
-	return Model{km: km, cfgVals: vals, Problems: ps, visible: ps, Notice: note, deps: deps, width: 80, height: 24, syncing: len(deps.Refresh) > 0, dark: true, theme: mustTheme("terminal")}
+	return Model{km: km, cfgVals: vals, Problems: ps, contestGroups: indexContests(ps), visible: ps, Notice: note, deps: deps, width: 80, height: 24, syncing: len(deps.Refresh) > 0, dark: true, theme: mustTheme("terminal")}
 }
 
 func mustTheme(name string) theme.Theme { t, _ := theme.Get(name); return t }
@@ -349,10 +369,20 @@ func (m Model) borderStyle() string {
 func (m Model) WithData(d Data) Model {
 	m.handle, m.rating, m.syncedAt = d.Handle, d.Rating, d.SyncedAt
 	m.Problems, m.status, m.stats = d.Problems, d.Statuses, d.Stats
+	m.csesSolved = countCSES(d.Statuses)
 	m.raw = d
 	m = m.applySession(d)
 	m.statsSel = min(m.statsSel, max(0, len(d.Stats.Unsolved)-1))
 	m = m.WithContests(d.Contests)
+	if m.contestOpen != nil {
+		for _, c := range m.contests {
+			if c.ID == m.contestOpen.ID {
+				m.contestOpen = &c
+				break
+			}
+		}
+		m.cpCursor = max(0, min(m.cpCursor, len(m.contestProblems(*m.contestOpen))-1))
+	}
 	return m.refilter()
 }
 
@@ -381,7 +411,8 @@ func (m Model) refresh(stage int) tea.Cmd {
 // WithStatuses sets the user's solved/attempted marks (keyed "<contest><index>").
 func (m Model) WithStatuses(st map[string]store.Status) Model {
 	m.status = st
-	return m.refilter()
+	m.csesSolved = countCSES(st)
+	return m.keepContestVisible().refilter()
 }
 
 // enabledProblems are the cached Problems of the sources switched on in Settings.
@@ -444,27 +475,52 @@ func (m Model) statusOf(p cf.Problem) store.Status {
 	if st, ok := m.liveStatus(p); ok {
 		return st
 	}
-	return m.status[fmt.Sprintf("%d%s", p.ContestID, p.Index)]
+	return m.status[strconv.Itoa(p.ContestID)+p.Index]
 }
 
 func (m Model) refilter() Model {
+	// Rank lightweight references, not full Problems. Scoring twice and formatting
+	// status keys inside the sort comparator used to dominate broad searches.
+	type match struct{ index, score int }
+	var matches []match
+	rank := m.sortBy == "" && strings.TrimSpace(m.filter.Search) != ""
+	if rank {
+		matches = make([]match, 0, len(m.Problems))
+	}
 	m.visible = make([]cf.Problem, 0, len(m.Problems))
-	scores := map[string]int{}
-	for _, p := range m.Problems {
-		if m.sourceOn(p.Source()) && m.filter.Match(p, m.statusOf(p)) {
+	wantsStatus := m.filter.Unsolved || m.filter.Status != ""
+	for i, p := range m.Problems {
+		if !m.sourceOn(p.Source()) {
+			continue
+		}
+		var status store.Status
+		if wantsStatus {
+			status = m.statusOf(p)
+		}
+		score, ok := m.filter.matchScore(p, status)
+		if !ok {
+			continue
+		}
+		if rank {
+			matches = append(matches, match{i, score})
+		} else {
 			m.visible = append(m.visible, p)
-			if m.filter.Search != "" {
-				scores[fmt.Sprintf("%d%s", p.ContestID, p.Index)], _ = m.filter.Score(p)
-			}
 		}
 	}
-	m.sortVisible(scores)
+	if rank {
+		slices.SortStableFunc(matches, func(a, b match) int { return cmp.Compare(b.score, a.score) })
+		for _, v := range matches {
+			m.visible = append(m.visible, m.Problems[v.index])
+		}
+	} else {
+		m.sortVisible()
+	}
 	m.cursor = min(m.cursor, max(0, len(m.visible)-1))
 	return m
 }
 
-// sortVisible orders the visible Problems by the sort setting, else by search score.
-func (m Model) sortVisible(scores map[string]int) {
+// sortVisible applies an explicit sort, keeping equal items in catalog order.
+func (m Model) sortVisible() {
 	switch m.sortBy {
 	case "rating", "-rating":
 		m.sortByRating()
@@ -477,12 +533,6 @@ func (m Model) sortVisible(scores map[string]int) {
 				return a.ContestID < b.ContestID
 			}
 			return a.Index < b.Index
-		})
-	}
-	if m.filter.Search != "" && m.sortBy == "" { // best match first; stable keeps the list order among equals
-		sort.SliceStable(m.visible, func(i, j int) bool {
-			a, b := m.visible[i], m.visible[j]
-			return scores[fmt.Sprintf("%d%s", a.ContestID, a.Index)] > scores[fmt.Sprintf("%d%s", b.ContestID, b.Index)]
 		})
 	}
 }
@@ -751,11 +801,15 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	old := m.Notice
 	if m.imgSent == nil {
-		m.imgSent = map[string]bool{}
+		m.imgSent = map[string]image.Point{}
 	}
 	nm, cmd := m.update(msg)
 	if mm, ok := nm.(Model); ok {
-		nm = mm.rewrap()
+		mm = mm.rewrap().clampTestViews(m, msg)
+		if mm.diagram != nil {
+			mm = mm.prepareDiagram()
+		}
+		nm = mm
 		if n := nm.(Model); n.imgWant || n.rawOut != "" {
 			cmds := []tea.Cmd{cmd}
 			if n.imgWant {
@@ -779,9 +833,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // noticeClearMsg removes the footer notice numbered id, unless a newer one has replaced it.
 type noticeClearMsg struct{ id int }
 
-// rewrap re-renders the statement when the pane it lives in changed width (resize, layout switch).
+// rewrap also refits diagrams when the pane height alone changes.
 func (m Model) rewrap() Model {
-	if m.detail == nil || m.open == nil || (m.bodyW != 0 && m.stmtWidth() == m.bodyW && m.bodyPal == m.resolvedPalette()) {
+	if m.detail == nil || m.open == nil {
+		return m
+	}
+	sameHeight := m.imgPaneH == 0 || m.imgPaneH == m.paneHeight()
+	if sameHeight && m.bodyW != 0 && m.stmtWidth() == m.bodyW && m.bodyPal == m.resolvedPalette() {
 		return m
 	}
 	w := m.stmtWidth()
@@ -794,6 +852,38 @@ func (m Model) rewrap() Model {
 }
 
 func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if m.diagram != nil {
+		switch event := msg.(type) {
+		case tea.KeyPressMsg:
+			return m.diagramKey(event.String())
+		case tea.MouseWheelMsg:
+			if event.Button == tea.MouseWheelUp {
+				return m.diagramKey("+")
+			}
+			if event.Button == tea.MouseWheelDown {
+				return m.diagramKey("-")
+			}
+			return m, nil
+		case tea.MouseMsg, tea.PasteMsg:
+			return m, nil // don't click or paste through to a hidden editor
+		case diagramOpened:
+			if event.view == m.diagram && event.index == m.diagram.index {
+				m.diagram.status = "Full-resolution PNG sent to viewer"
+				if event.err != nil {
+					m.diagram.status = "Cannot open PNG: " + clean(event.err.Error())
+				}
+			}
+			return m, nil
+		}
+	}
+	if m.tour != 0 {
+		if next, ok := m.tourInput(msg); ok {
+			return next, nil
+		}
+	}
+	if req, ok := msg.(BrowserOpen); ok {
+		return m.browserOpen(req)
+	}
 	nm, cmd, ok := m.updateEmbed(msg)
 	if ok {
 		return nm, cmd
@@ -809,6 +899,8 @@ func (m Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return nm, cmd
 	}
 	switch msg := msg.(type) {
+	case redoQueued:
+		m.Notice = clean(string(msg))
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 		m.resizeEmbed()
@@ -856,6 +948,13 @@ func (m Model) updateGroups(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 
 func (m Model) updateRun(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 	switch msg := msg.(type) {
+	case cardSaved:
+		if msg.err != nil {
+			m.Notice = "Export failed: " + clean(msg.err.Error())
+		} else {
+			m.Notice = "Saved " + clean(msg.path)
+		}
+		return m, nil, true
 	case submitStartedMsg, ExternalSubmit, subUpdateMsg, toastClearMsg, reloadMsg:
 		nm, cmd, _ := m.onSubmitMsg(msg)
 		return nm, cmd, true
@@ -945,13 +1044,17 @@ func (m Model) updateSync(msg tea.Msg) (tea.Model, tea.Cmd, bool) {
 		}
 		return m, m.reload(), true
 	case contestFetchedMsg:
-		m.contestBusy = false
-		if msg.err != nil {
-			m.contestNote = clean(msg.err.Error())
-			return m, nil, true
+		m = m.onContestFetched(msg)
+		if m.sess != nil && m.sess.ContestID == msg.id && !m.viewing() && len(m.cmProblems()) > 0 {
+			m, cmd := m.cmEnsure()
+			return m, cmd, true
 		}
-		m.contestNote = ""
-		return m, m.reload(), true
+		return m, nil, true
+	case contestBrowserErr:
+		if m.contestOpen != nil && m.contestOpen.ID == msg.id || m.sess != nil && m.sess.ContestID == msg.id {
+			m.contestNote = msg.url
+		}
+		return m, nil, true
 	}
 	return m, nil, false
 }
@@ -1019,6 +1122,7 @@ func (m Model) onDetail(msg detailMsg) (tea.Model, tea.Cmd) {
 	if m.defaultLang() == "ask" && m.pstate.Lang == "" && len(m.deps.Langs) > 0 {
 		m.langAsk, m.langSel = true, 0
 	}
+	m.resetDiagrams()
 	m = m.setBody(msg.body, msg.w).cmRestoreScroll()
 	m.imgWant = true
 	m = m.loadCases()
@@ -1084,6 +1188,10 @@ func (m Model) onDrag(msg tea.MouseMotionMsg) Model {
 
 // onPaste puts pasted text into the focused field.
 func (m Model) onPaste(msg tea.PasteMsg) Model {
+	if m.profiles != nil && m.profiles.typing {
+		m.profiles.insert(clean(msg.Content))
+		return m
+	}
 	if m.tab == 4 && m.setEdit != nil {
 		m.setEdit.text += clean(msg.Content)
 	} else if m.tm != nil && m.tm.ed != nil {
@@ -1098,6 +1206,12 @@ func (m Model) onPaste(msg tea.PasteMsg) Model {
 }
 
 func (m Model) updateKeyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if m.card != nil {
+		return m.updateCard(msg)
+	}
+	if m.profiles != nil {
+		return m.updateProfiles(msg)
+	}
 	if m.ke != nil {
 		return m.updateKeyEditor(msg)
 	}
@@ -1334,6 +1448,7 @@ func (m Model) updateList(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 
 func (m Model) openProblem(p cf.Problem) (tea.Model, tea.Cmd) {
 	m = m.closeProblem()
+	p = m.routedProblem(p)
 	m.open, m.openTab, m.detail, m.body, m.errMsg, m.scroll, m.loading = &p, m.tab, nil, nil, "", 0, true
 	cmds := []tea.Cmd{m.load(p, false)}
 	if m.deps.Watch != nil {
@@ -1354,6 +1469,7 @@ func (m Model) viewing() bool { return m.open != nil && m.tab == m.openTab }
 
 func (m Model) closeProblem() Model {
 	m = m.stopTests().stopStress()
+	m.diagram = nil
 	if m.watchCancel != nil {
 		m.watchCancel()
 		m.watchCancel = nil
@@ -1361,6 +1477,7 @@ func (m Model) closeProblem() Model {
 	m.pending = nil
 	m.open, m.detail, m.body, m.errMsg, m.loading = nil, nil, nil, "", false
 	m.marks = nil
+	m.pane, m.tsel, m.detScroll, m.fullOff, m.fullX = paneStatement, 0, 0, 0, 0
 	return m
 }
 
@@ -1415,6 +1532,11 @@ func (m Model) updateDiff(r *testRun, msg tea.KeyPressMsg) (tea.Model, tea.Cmd) 
 	switch msg.String() {
 	case "esc", "d", "q":
 		r.diff = false
+	case "[", "]":
+		if r.overall != runner.CE {
+			m = m.jumpFailure(msg.String() == "]")
+			r.diffOff, r.diffInit = 0, false
+		}
 	case "e":
 		if r.overall == runner.CE {
 			return m.editAtError()
@@ -1452,7 +1574,9 @@ func (m Model) problemTop(k string) (tea.Model, tea.Cmd, bool) {
 		}
 		return m, nil, true
 	case "f":
-		m.full, m.fullOff = true, 0
+		m.full, m.fullOff, m.fullX = true, 0, 0
+	case "[", "]":
+		m = m.jumpFailure(k == "]")
 	case "v":
 		m.showTags = !m.showTags
 	case "P":
@@ -1516,6 +1640,8 @@ func (m Model) problemEdit(k string) (tea.Model, tea.Cmd, bool) {
 		return m.openTM(true), nil, true
 	case "m":
 		return m.toggleMark(*m.open), nil, true
+	case "D":
+		return m.inspectDiagram(), nil, true
 	case "o":
 		return m.openBrowser()
 	}
@@ -1596,18 +1722,15 @@ func (m Model) openBrowser() (tea.Model, tea.Cmd, bool) {
 
 // moveInPane scrolls the focused pane (or moves the test selection) by d lines.
 func (m Model) moveInPane(d int) Model {
-	if _, _, ok := m.split(); ok {
-		switch m.pane {
-		case paneTests:
-			m.tsel = max(0, min(m.tsel+d, len(m.rows())-1))
-			m.detScroll = 0
-			return m
-		case paneDetail:
-			m.detScroll = max(0, m.detScroll+d)
-			return m
-		}
+	switch m.pane {
+	case paneTests:
+		m.tsel = max(0, min(m.tsel+d, len(m.rows())-1))
+		m.detScroll = 0
+	case paneDetail:
+		m.detScroll = max(0, m.detScroll+d)
+	default:
+		m.scroll = max(0, min(m.scroll+d, m.maxScroll()))
 	}
-	m.scroll = max(0, min(m.scroll+d, m.maxScroll()))
 	return m
 }
 
@@ -1634,9 +1757,9 @@ func (m Model) content() []string {
 		lines = append(lines, "")
 		lines = append(lines, m.paintStmt(m.body)...)
 		for i, s := range d.Samples {
-			lines = append(lines, "", fmt.Sprintf("Sample %d input:", i+1))
+			lines = append(lines, "", m.styles().Accent.Render(fmt.Sprintf("Sample %d input:", i+1)))
 			lines = append(lines, cleanLines(s.Input)...)
-			lines = append(lines, fmt.Sprintf("Sample %d output:", i+1))
+			lines = append(lines, m.styles().Accent.Render(fmt.Sprintf("Sample %d output:", i+1)))
 			lines = append(lines, cleanLines(s.Output)...)
 		}
 	}
@@ -1712,9 +1835,9 @@ func (m Model) mode() string {
 
 func (m Model) maxScroll() int {
 	if _, _, ok := m.split(); ok {
-		return max(0, len(m.stmtLines())-(m.paneHeight()-2))
+		return max(0, len(m.stmtBody())-(m.paneHeight()-2))
 	}
-	return max(0, len(m.content())-m.page())
+	return max(0, len(m.compactStatement())-m.compactHeight())
 }
 
 // clean drops control characters (ESC etc.) so server-supplied text can't inject terminal escapes.
@@ -1819,6 +1942,8 @@ func (m Model) screen() string {
 	if rw := m.railCols(m.width); rw > 0 && m.inner == 0 {
 		return m.withRail(rw, Model.screen)
 	}
+	// View already removed the embedded editor. Do not divide the width again.
+	m.inner = m.width
 	var b strings.Builder
 	if m.hdrOn() {
 		b.WriteString(m.header(m.width) + "\n" + m.rule(m.width) + "\n")
@@ -1854,6 +1979,8 @@ func (m Model) screen() string {
 // tabView writes the current screen's body to b and returns its key hints.
 func (m Model) tabView(b *strings.Builder) string {
 	switch {
+	case m.awaitingLive():
+		return m.viewLiveWait(b)
 	case m.viewing():
 		return m.viewProblem(b)
 	case m.tab == 0:
@@ -1924,18 +2051,7 @@ func (m Model) viewProblem(b *strings.Builder) string {
 	if lw, rw, ok := m.split(); ok {
 		return m.viewSplit(b, lw, rw)
 	}
-	lines := m.content()
-	if m.loading {
-		lines = append(lines, "", "loading...")
-	}
-	if m.errMsg != "" {
-		lines = append(lines, "", m.styles().Bad.Render(m.kx(clean(m.errMsg))))
-	}
-	end := min(len(lines), m.scroll+m.page())
-	for _, l := range lines[min(m.scroll, end):end] {
-		b.WriteString(" " + l + "\n")
-	}
-	return "{problem.back} back  {problem.edit} edit  {problem.notes} note  {problem.submit} submit  {problem.add_test} add test  {problem.language} lang  {problem.run_tests} test  {problem.stress} stress  {problem.cycle_mode} mode  {problem.down}/{problem.up} scroll  {problem.refetch} refetch  {problem.open_browser} browser  {common.help} help  {problem.quit} quit"
+	return m.viewCompact(b)
 }
 
 func ago(d time.Duration) string {

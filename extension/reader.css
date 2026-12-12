@@ -1,0 +1,161 @@
+html.verd-reader
+  :is(.problem-statement, .content .md, .content .task-statement) {
+  max-width: 78ch;
+  margin: 1.6rem auto;
+  padding: 1.6rem;
+  line-height: 1.65;
+  font-family: system-ui, sans-serif;
+  border: 1px solid #81939e55;
+  border-radius: 14px;
+}
+html.verd-reader :is(.problem-statement, .content) pre {
+  padding: 1rem;
+  overflow: auto;
+  font:
+    14px/1.45 ui-monospace,
+    monospace;
+}
+html.verd-reader .problem-statement .MathJax {
+  line-height: 1.4;
+}
+html.verd-reader .roundbox {
+  border-radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  html.verd-reader
+    :is(.problem-statement, .content .md, .content .task-statement) {
+    background: #151e28;
+    color: #deebf6;
+  }
+  html.verd-reader
+    .problem-statement
+    :is(pre, .title, .sample-test .input, .sample-test .output),
+  html.verd-reader .content .md pre {
+    background: #1e2b38;
+    color: #deebf6;
+  }
+  html.verd-reader :is(.problem-statement, .content .md) a {
+    color: #83dcb6;
+  }
+}
+html.verd-blind :is(.tag-box, .tag-box-container, [data-verd-rating]) {
+  display: none !important;
+}
+[data-verd-tags] {
+  display: none;
+}
+html.verd-focus [data-verd-tags] {
+  display: block;
+  margin: 0.35rem auto;
+  font:
+    500 13px/1.5 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+[data-verd-ui] button {
+  margin: 0.35em;
+  padding: 0.35em 0.75em;
+  border-radius: 6px;
+  background: #17242d;
+  color: #8be5b7;
+  border: 1px solid #456259;
+  font: 600 13px system-ui;
+  cursor: pointer;
+}
+[data-verd-ui] button:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+[data-verd-rating] {
+  font:
+    bold 14px ui-monospace,
+    monospace;
+  padding: 0.25em 0.65em;
+  border-radius: 5px;
+  background: #f3f5f7;
+}
+/* Keep the site DOM and contest clock intact. Only known chrome disappears;
+   unknown layouts, announcements, dialogs and errors stay on screen. */
+html.verd-focus
+  :is(
+    #header,
+    #footer,
+    #sidebar > .sidebox,
+    .second-level-menu,
+    #pageContent > .tabs-menu,
+    #pageContent > .roundbox > .caption
+  ):not(
+    :has(
+      .countdown,
+      .contest-state-phase,
+      .contest-state-regular,
+      [id*="countdown" i],
+      [role="timer"],
+      [role="alert"],
+      [role="dialog"]
+    )
+  ) {
+  display: none !important;
+}
+html.verd-focus .problem-statement {
+  max-width: 82ch;
+  margin: 1.5rem auto;
+  line-height: 1.6;
+  padding: 0.8rem 1.5rem;
+}
+html.verd-focus .problem-statement pre {
+  overflow: auto;
+  text-align: left;
+}
+html.verd-focus
+  #sidebar:not(
+    :has(
+      .countdown,
+      .contest-state-phase,
+      .contest-state-regular,
+      [id*="countdown" i],
+      [role="timer"],
+      [role="alert"],
+      [role="dialog"]
+    )
+  ) {
+  display: none !important;
+}
+html.verd-focus
+  body:not(
+    :has(
+      #sidebar
+        :is(
+          .countdown,
+          .contest-state-phase,
+          .contest-state-regular,
+          [id*="countdown" i],
+          [role="timer"],
+          [role="alert"],
+          [role="dialog"]
+        )
+    )
+  )
+  #pageContent {
+  margin-right: 0 !important;
+}
+[data-verd-ui] select {
+  padding: 0.35em;
+  font: 500 13px system-ui;
+  border: 1px solid #637c80;
+  border-radius: 6px;
+  background: #f2f7f7;
+  color: #17242d;
+}
+[data-verd-ui] :is(button, select):focus-visible {
+  outline: 3px solid #278563 !important;
+  outline-offset: 2px;
+}
+[data-verd-ui] [role="status"]:not(:empty) {
+  display: block;
+  font: 500 13px/1.5 system-ui;
+  margin: 0.25rem;
+}
+[data-verd-ui] [hidden] {
+  display: none !important;
+}

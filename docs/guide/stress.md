@@ -63,7 +63,7 @@ verd stress --batch 100 --multi 100 main.cpp
 ```
 
 - `--batch N`: `gen` is run as `gen <first seed> <N>` and prints N cases, each followed by a line `---`.
-- `--multi N`: for problems with several test cases per input. Your solution and brute read `t` and then `t` cases, `gen` prints one case without `t`, and N cases go through one process pair. When a batch disagrees verd reruns its seeds one by one, so the reported seed is exact.
+- `--multi N`: for problems with several test cases per input. Your solution and brute read `t` and then `t` cases, `gen` prints one case without `t`, and N cases go through one process pair. When a batch disagrees, verd replays its cases individually. If the bug requires more than one case, it keeps the full input and reports the seed range.
 
 On trivial C++ programs: about 3.8k iterations/s by default, about 290k with both flags.
 

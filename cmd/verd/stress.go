@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/moneytosms/verd/internal/config"
+	"github.com/moneytosms/verd/internal/practice"
 	"github.com/moneytosms/verd/internal/runner"
 	"github.com/moneytosms/verd/internal/scrape"
 	"github.com/moneytosms/verd/internal/stress"
@@ -21,7 +22,12 @@ func prepareStress(ctx context.Context, cfg config.Config, cacheDir string, deta
 	if err != nil {
 		return ref, stress.Spec{}, &exitError{2, err.Error()}
 	}
-	d, err := detail(ctx, ref.Contest, ref.Index)
+	var d *scrape.Detail
+	if practice.IsLesson(ref.Contest, ref.Index) {
+		d = practice.LessonDetail()
+	} else {
+		d, err = detail(ctx, ref.Contest, ref.Index)
+	}
 	if err != nil {
 		return ref, stress.Spec{}, &exitError{2, err.Error()}
 	}
@@ -48,7 +54,7 @@ func stressCmd(ctx context.Context, out io.Writer, cfg config.Config, cacheDir s
 	}
 	var r stress.Result
 	start := time.Now()
-	for e := range stress.Run(ctx, spec) {
+	for e := range recordedStress(ctx, cfg, spec) {
 		if e.Done {
 			r = e.Result
 		}
@@ -98,9 +104,9 @@ func printStress(out io.Writer, r stress.Result) error {
 	case stress.Error:
 		return &exitError{2, r.Err}
 	case stress.Mismatch:
-		fmt.Fprintf(out, "MISMATCH at seed %d (iteration %d)\ninput:\n%s\nbrute:\n%s\nsolution:\n%s", r.Seed, r.Iterations, r.Input, r.Want, r.Got)
+		fmt.Fprintf(out, "MISMATCH at %s (iteration %d)\ninput:\n%s\nbrute:\n%s\nsolution:\n%s", r.SeedLabel(), r.Iterations, r.Input, r.Want, r.Got)
 	default:
-		fmt.Fprintf(out, "%s at seed %d (iteration %d)\ninput:\n%s%s\n", r.Kind, r.Seed, r.Iterations, r.Input, r.Err)
+		fmt.Fprintf(out, "%s at %s (iteration %d)\ninput:\n%s%s\n", r.Kind, r.SeedLabel(), r.Iterations, r.Input, r.Err)
 	}
 	return &exitError{1, ""}
 }
