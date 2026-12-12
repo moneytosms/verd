@@ -1,103 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Neovim and other editors · verd</title><meta name="description" content="Install the Neovim plugin, configure LazyVim or use plain keymaps."><meta name="theme-color" content="#0f1012">
-<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg"><link rel="apple-touch-icon" href="../assets/favicon.svg"><meta property="og:title" content="Verd: competitive programming on your machine"><meta property="og:image" content="https://moneytosms.github.io/verd/assets/launch.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="../assets/site.css"></head><body class="docs"><a class="skip" href="#main">Skip to content</a><header class="bar" id="bar"><a class="logo" href="../index.html"><img src="../assets/favicon.svg" alt="" width="28" height="28">verd</a><nav class="links" id="menu" aria-label="Site"><a href="../index.html#how">Workspace</a><a href="../index.html#features">Practice</a><a href="../index.html#film">Film</a><a href="../guide/index.html">Guide</a><a class="on" aria-current="page" href="../docs/index.html">Reference</a><a href="../install.html">Install</a></nav><div class="acts"><a class="gh" href="https://github.com/moneytosms/verd">GitHub</a><a class="key blue" href="../index.html#install">Get Verd</a><button class="key burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button></div><span class="prog"></span></header><main id="main"><div class="layout"><nav class="side" aria-label="Documentation"><h4>Documentation</h4><a href="next-release.html">Verd 1.0</a><a href="customizing.html">Customizing</a><a href="config.html">Configuration</a><a href="keys.html">Keys</a><a href="testing.html">Testing and stress</a><a href="practice.html">Practice</a><a class="on" aria-current="page" href="neovim.html">Neovim and editors</a><a href="embedded-pane.html">Embedded pane</a><a href="sources.html">Sources</a><a href="submit.html">Submitting</a><a href="contests.html">Contest sessions</a><a href="editorials.html">Editorials</a><a href="cli-api.html">CLI API</a></nav>
+<title>Neovim and other editors · verd</title><meta name="description" content="Split modes and copy-pasteable keymaps for verd test, submit and stress."><meta name="theme-color" content="#0f1012">
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg"><link rel="apple-touch-icon" href="../assets/favicon.svg"><meta property="og:title" content="verd: competitive programming in your terminal"><meta property="og:image" content="https://moneytosms.github.io/verd/assets/launch.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@400;500;600&display=swap"><link rel="stylesheet" href="../assets/site.css"><script>document.documentElement.className="js"</script></head><body class="docs"><header class="bar" id="bar"><a class="logo" href="../index.html"><img src="../assets/favicon.svg" alt="" width="28" height="28">verd</a><nav class="links" id="menu" aria-label="Site"><a href="../index.html#how">How it works</a><a href="../index.html#features">Features</a><a href="../guide/index.html">Guide</a><a class="on" href="../docs/index.html">Reference</a><a href="../install.html">Install</a></nav><div class="acts"><a class="gh" href="https://github.com/moneytosms/verd">GitHub</a><a class="key blue" href="../index.html#install">Get verd</a><button class="key burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button></div><span class="prog"></span></header><div class="layout"><nav class="side" aria-label="Documentation"><h4>Documentation</h4><a href="customizing.html">Customizing</a><a href="config.html">Configuration</a><a href="keys.html">Keys</a><a href="testing.html">Testing and stress</a><a class="on" href="neovim.html">Neovim and editors</a><a href="embedded-pane.html">Embedded pane</a><a href="sources.html">Sources</a><a href="submit.html">Submitting</a><a href="contests.html">Contest sessions</a><a href="editorials.html">Editorials</a></nav>
 <article class="prose"><h1 id="neovim-and-other-editors">Neovim and other editors</h1>
 <p>Neovim is the default and gets the most (pane reuse, <code>verd test</code> from inside it). Set <code>editor</code> in Settings or <code>config.toml</code> to use another: <code>vim</code>, <code>hx</code>, <code>nano</code>, <code>micro</code>, <code>emacs</code>, <code>kak</code>, <code>code</code>, <code>subl</code>, <code>zed</code> or any command. verd passes the line number the way each editor expects. Other terminal editors open in the same split but a second <code>e</code> replaces the pane; GUI editors (<code>code</code>, <code>subl</code>, <code>zed</code>) open their own window.</p>
 <p>verd edits Solutions in Neovim (<code>nvim</code> must be on your <code>PATH</code>). How the editor appears is the <code>split</code> setting.</p>
-<h2 id="optional-verdnvim-plugin">Optional verd.nvim plugin<a class="anchor" href="#optional-verdnvim-plugin">#</a></h2>
-<p>With Neovim <strong>0.10+</strong> and the matching Verd CLI on your PATH, open the offline lesson with <code>:VerdLearn python</code>. Run <code>:VerdTest</code> once to see why the starter fails. Edit the Solution, save with <code>:w</code>, then run <code>:VerdTest</code>. A split shows the expected and actual output for each failure. Compiler diagnostics appear in <code>:copen</code>. No server, browser extension, or plugin dependencies are needed.</p>
-<p>The plugin lives at the root of this repo, not in a separate package. Install the CLI separately. While testing a development branch, build the CLI with <code>go build -o ./verd ./cmd/verd</code> and point the plugin to that binary and the same checkout. Do not mix a development plugin with an older CLI.</p>
-<h3 id="lazyvim-and-lazynvim">LazyVim and lazy.nvim</h3>
-<p>Use this as <code>~/.config/nvim/lua/plugins/verd.lua</code> in LazyVim, or add the spec to the plugin list passed to <code>lazy.setup</code>. For an unreleased local checkout replace <code>&quot;moneytosms/verd&quot;</code> with <code>dir = &quot;/absolute/path/to/verd&quot;</code>. The keymaps are examples, not defaults. Remove them if you already use that prefix.</p>
-<pre><code class="hl"><span class="kr">return</span> <span class="p">{</span>
-  <span class="s2">&#34;moneytosms/verd&#34;</span><span class="p">,</span>
-  <span class="n">lazy</span> <span class="o">=</span> <span class="kc">false</span><span class="p">,</span> <span class="c1">-- registers commands only; Lua implementation loads on first use</span>
-  <span class="n">keys</span> <span class="o">=</span> <span class="p">{</span>
-    <span class="p">{</span> <span class="s2">&#34;&lt;leader&gt;vp&#34;</span><span class="p">,</span> <span class="s2">&#34;&lt;cmd&gt;VerdPick&lt;cr&gt;&#34;</span><span class="p">,</span> <span class="n">desc</span> <span class="o">=</span> <span class="s2">&#34;Choose a Problem&#34;</span> <span class="p">},</span>
-    <span class="p">{</span> <span class="s2">&#34;&lt;leader&gt;vt&#34;</span><span class="p">,</span> <span class="s2">&#34;&lt;cmd&gt;VerdTest&lt;cr&gt;&#34;</span><span class="p">,</span> <span class="n">desc</span> <span class="o">=</span> <span class="s2">&#34;Test Solution&#34;</span> <span class="p">},</span>
-    <span class="p">{</span> <span class="s2">&#34;&lt;leader&gt;vr&#34;</span><span class="p">,</span> <span class="s2">&#34;&lt;cmd&gt;VerdRerun&lt;cr&gt;&#34;</span><span class="p">,</span> <span class="n">desc</span> <span class="o">=</span> <span class="s2">&#34;Repeat local run&#34;</span> <span class="p">},</span>
-    <span class="p">{</span> <span class="s2">&#34;&lt;leader&gt;vx&#34;</span><span class="p">,</span> <span class="s2">&#34;&lt;cmd&gt;VerdStress&lt;cr&gt;&#34;</span><span class="p">,</span> <span class="n">desc</span> <span class="o">=</span> <span class="s2">&#34;Stress test&#34;</span> <span class="p">},</span>
-  <span class="p">},</span>
-  <span class="c1">-- Optional configuration. Set main explicitly for a local checkout.</span>
-  <span class="c1">-- main = &#34;verd&#34;,</span>
-  <span class="c1">-- opts = { bin = &#34;/absolute/path/to/verd/verd&#34;, save = true, panel = &#34;errors&#34; },</span>
-<span class="p">}</span>
-</code></pre>
-<h3 id="stock-neovim">Stock Neovim</h3>
-<p>Point <code>init.lua</code> at a local checkout. Neovim discovers <code>plugin/verd.lua</code> automatically on startup.</p>
-<pre><code class="hl"><span class="n">vim.opt</span><span class="p">.</span><span class="n">runtimepath</span><span class="p">:</span><span class="n">prepend</span><span class="p">(</span><span class="s2">&#34;/absolute/path/to/verd&#34;</span><span class="p">)</span>
-<span class="c1">-- Optional; these are the defaults. Omit setup() to load only on first command.</span>
-<span class="n">require</span><span class="p">(</span><span class="s2">&#34;verd&#34;</span><span class="p">).</span><span class="n">setup</span><span class="p">({</span>
-  <span class="n">bin</span> <span class="o">=</span> <span class="s2">&#34;verd&#34;</span><span class="p">,</span>      <span class="c1">-- executable name or absolute path, not a shell command</span>
-  <span class="n">save</span> <span class="o">=</span> <span class="kc">false</span><span class="p">,</span>      <span class="c1">-- refuse modified Solutions; true writes before a requested run</span>
-  <span class="n">quickfix</span> <span class="o">=</span> <span class="kc">true</span><span class="p">,</span>   <span class="c1">-- false leaves the quickfix list untouched</span>
-  <span class="n">panel</span> <span class="o">=</span> <span class="s2">&#34;always&#34;</span><span class="p">,</span>  <span class="c1">-- &#34;errors&#34; for failures only, &#34;never&#34; for notifications</span>
-  <span class="n">height</span> <span class="o">=</span> <span class="mi">13</span><span class="p">,</span>       <span class="c1">-- initial output split height in lines</span>
-<span class="p">})</span>
-</code></pre>
-<h3 id="inside-the-editor">Inside the editor</h3>
-<table>
-<thead>
-<tr>
-<th>Command</th>
-<th>What it does</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>:checkhealth verd</code> or <code>:VerdDoctor</code></td>
-<td>Check CLI compatibility and toolchains. Doctor runs asynchronously.</td>
-</tr>
-<tr>
-<td><code>:VerdLearn [lang]</code></td>
-<td>Start the offline exercise. Try <code>python</code> if you don't have a C++ compiler.</td>
-</tr>
-<tr>
-<td><code>:VerdPick [query]</code></td>
-<td>Choose among the first 50 matching Problems with Neovim's native selector or your configured picker. Use <code>:VerdPick!</code> to refresh the catalog online first.</td>
-</tr>
-<tr>
-<td><code>:VerdOpen 1900A [lang]</code></td>
-<td>Create or reuse a Solution without overwriting it. Also accepts an official Problem URL, or <code>cses:1068</code> when enabled.</td>
-</tr>
-<tr>
-<td><code>:VerdProblem 1900A</code></td>
-<td>Read the statement and Sample Tests.</td>
-</tr>
-<tr>
-<td><code>:VerdTest</code></td>
-<td>Test the active Solution. Review expected vs actual, stderr and hints. Use <code>:cnext</code> to jump to a compiler diagnostic.</td>
-</tr>
-<tr>
-<td><code>:VerdStress</code></td>
-<td>Run the CLI stress command with your generator and brute-force helpers.</td>
-</tr>
-<tr>
-<td><code>:VerdRerun</code></td>
-<td>Repeat the last test or stress run in its original buffer, even from the result split. Never repeats a Submission.</td>
-</tr>
-<tr>
-<td><code>:VerdRedo</code> / <code>:VerdReplay</code></td>
-<td>Open a Solution from the review queue / inspect a stored counterexample without rerunning it.</td>
-</tr>
-<tr>
-<td><code>:VerdRedo add [note]</code> / <code>:VerdRedo later</code> / <code>:VerdRedo done</code></td>
-<td>Schedule, postpone or complete a review of the current Solution.</td>
-</tr>
-<tr>
-<td><code>:VerdSubmit</code></td>
-<td>Confirm before invoking <code>verd submit</code> on a saved main Solution. Respects your configured browser or direct Submission mode. Cancel is the default.</td>
-</tr>
-<tr>
-<td><code>:VerdResults</code> / <code>:VerdStop</code></td>
-<td>Reopen the latest output / interrupt the local client. Stopping tracking does not withdraw a Submission.</td>
-</tr>
-</tbody>
-</table>
-<p>Runs use argument lists, not a shell. No global keymaps, background listeners, or tests on save. The plugin keeps one job active and reuses one read-only split without stealing focus. Press <code>q</code> in that split to close it. The panel setting controls when run output opens a split. An existing output split always updates, and explicit reading commands like <code>:VerdProblem</code> open it regardless. Like the CLI, testing and stress testing execute code locally. Only run Solutions and helpers you trust. Open a Problem sent to your existing Verd TUI with <code>e</code>, or use <code>:VerdOpen</code> directly in a standalone editor.</p>
-<p>If <code>:checkhealth verd</code> can't find the binary, check <code>:echo exepath('verd')</code> in that Neovim process, not only in your shell. If a build tool is missing, use <code>:VerdDoctor</code> to identify it. Choose an installed language or update your Verd configuration. For older CLIs without API v1, use the plugin-free mappings below.</p>
-<p>From the repository root, run <code>nvim -u NONE -i NONE --headless -l nvim/tests/smoke.lua</code> for an isolated fake-CLI check (never contacts a judge). For a real offline check with Python 3 and GCC, build the CLI at the repository root and run <code>VERD_BIN=&quot;$PWD/verd&quot; nvim -u NONE -i NONE --headless -l nvim/tests/offline.lua</code>. It uses a temporary workspace and tests a failing starter, a saved counterexample, a passing fix, review scheduling and a real compiler error.</p>
-<p><code>python3 nvim/tests/bench.py</code> measures command registration, first Lua load and warm formatting of 50 tests across 40 fresh Neovim processes. It excludes editor process startup, CLI work and screen drawing.</p>
 <h2 id="split-modes">Split modes<a class="anchor" href="#split-modes">#</a></h2>
 <table>
 <thead>
@@ -126,13 +32,12 @@
 </tbody>
 </table>
 <p>A new split opens without taking focus. Pressing <code>e</code> again reuses the open Neovim (<code>:edit</code> at the right line) instead of opening a second pane, and moves focus to it (in herdr by focusing the pane to the right of verd's, as herdr can only focus by direction). verd talks to it over a <code>--listen</code> socket in the runtime directory.</p>
-<h2 id="plugin-free-commands-from-inside-neovim">Plugin-free commands from inside Neovim<a class="anchor" href="#plugin-free-commands-from-inside-neovim">#</a></h2>
+<h2 id="commands-from-inside-neovim">Commands from inside Neovim<a class="anchor" href="#commands-from-inside-neovim">#</a></h2>
 <p><code>verd test</code>, <code>verd submit</code> and <code>verd stress</code> take a Solution path. If the verd TUI is running they are handed to it and the run appears in its pane; otherwise they run headless and print. Either way the exit code is <code>0</code> on success, <code>1</code> on a failing result, <code>2</code> on an error.</p>
 <p>You do not need any plugin. Plain jobs are enough.</p>
 <h3 id="copy-paste-keymaps">Copy-paste keymaps</h3>
 <p>Put this in <code>init.lua</code> or a file under <code>lua/config/</code>. It saves the file, runs the command in the background, and reports the output as a notification (a warning when the exit code is not <code>0</code>).</p>
 <pre><code class="hl"><span class="kd">local</span> <span class="kr">function</span> <span class="nf">verd</span><span class="p">(</span><span class="n">cmd</span><span class="p">)</span>
-  <span class="kr">if</span> <span class="n">cmd</span> <span class="o">==</span> <span class="s2">&#34;submit&#34;</span> <span class="ow">and</span> <span class="n">vim.fn</span><span class="p">.</span><span class="n">confirm</span><span class="p">(</span><span class="s2">&#34;Submit via Verd?&#34;</span><span class="p">,</span> <span class="s2">&#34;&amp;Cancel</span><span class="se">\n</span><span class="s2">&amp;Submit&#34;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="o">~=</span> <span class="mi">2</span> <span class="kr">then</span> <span class="kr">return</span> <span class="kr">end</span>
   <span class="n">vim.cmd</span><span class="p">(</span><span class="s2">&#34;silent write&#34;</span><span class="p">)</span>
   <span class="kd">local</span> <span class="n">out</span> <span class="o">=</span> <span class="p">{}</span>
   <span class="kd">local</span> <span class="kr">function</span> <span class="nf">collect</span><span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span> <span class="n">vim.list_extend</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span> <span class="kr">end</span>
@@ -159,9 +64,7 @@
 <h3 id="prefer-a-terminal-split">Prefer a terminal split?</h3>
 <pre><code class="hl"><span class="n">vim.keymap</span><span class="p">.</span><span class="n">set</span><span class="p">(</span><span class="s2">&#34;n&#34;</span><span class="p">,</span> <span class="s2">&#34;&lt;leader&gt;vT&#34;</span><span class="p">,</span> <span class="kr">function</span><span class="p">()</span>
   <span class="n">vim.cmd</span><span class="p">(</span><span class="s2">&#34;silent write&#34;</span><span class="p">)</span>
-  <span class="kd">local</span> <span class="n">file</span> <span class="o">=</span> <span class="n">vim.api</span><span class="p">.</span><span class="n">nvim_buf_get_name</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-  <span class="n">vim.cmd</span><span class="p">(</span><span class="s2">&#34;botright 12new&#34;</span><span class="p">)</span>
-  <span class="n">vim.fn</span><span class="p">.</span><span class="n">termopen</span><span class="p">({</span> <span class="s2">&#34;verd&#34;</span><span class="p">,</span> <span class="s2">&#34;test&#34;</span><span class="p">,</span> <span class="n">file</span> <span class="p">})</span>
+  <span class="n">vim.cmd</span><span class="p">(</span><span class="s2">&#34;botright 12split | terminal verd test &#34;</span> <span class="o">..</span> <span class="n">vim.fn</span><span class="p">.</span><span class="n">shellescape</span><span class="p">(</span><span class="n">vim.fn</span><span class="p">.</span><span class="n">expand</span><span class="p">(</span><span class="s2">&#34;%:p&#34;</span><span class="p">)))</span>
 <span class="kr">end</span><span class="p">,</span> <span class="p">{</span> <span class="n">desc</span> <span class="o">=</span> <span class="s2">&#34;verd test (terminal)&#34;</span> <span class="p">})</span>
 </code></pre>
 <h2 id="notes">Notes<a class="anchor" href="#notes">#</a></h2>
@@ -170,4 +73,4 @@
 <li>The Solution path must be inside your <code>workspace</code>. Outside it, <code>verd test</code> exits <code>2</code>.</li>
 <li>With no TUI running, the commands still work, so the same keymaps are usable in a plain Neovim session.</li>
 </ul>
-<div class="pager"><a href="practice.html"><small>Previous</small>Practice</a><a class="next" href="embedded-pane.html"><small>Next</small>Embedded pane</a></div></article><aside class="toc"><h4>On this page</h4><a href="#optional-verdnvim-plugin">Optional verd.nvim plugin</a><a href="#split-modes">Split modes</a><a href="#plugin-free-commands-from-inside-neovim">Plugin-free commands from inside Neovim</a><a href="#notes">Notes</a></aside></div></main><footer><a class="return" href="../index.html"><img width="36" height="36" src="../assets/logo.svg" alt="">verd</a><div class="foot"><div><a href="../guide/index.html">Guide</a><a href="../docs/index.html">Docs</a><a href="../usage.html">Usage</a></div><div><a href="../install.html">Install</a><a href="https://github.com/moneytosms/verd/releases">Releases</a><a href="../docs/keys.html">Keys</a></div><div><a href="https://github.com/moneytosms/verd">GitHub</a><a href="https://github.com/moneytosms/verd/issues">Issues</a><a href="../guide/troubleshooting.html">Troubleshooting</a></div><div class="wide"><span>Verd · Competitive programming for Linux and macOS.</span><span class="soft">MIT licensed. Not affiliated with Codeforces or CSES.</span></div></div><div class="last"><span>Codeforces + CSES</span><a class="key blue" href="../index.html#install">Install Verd</a></div></footer><script src="../assets/site.js" defer></script></body></html>
+<div class="pager"><a href="testing.html"><small>Previous</small>Testing and stress</a><a class="next" href="embedded-pane.html"><small>Next</small>Embedded pane</a></div></article><aside class="toc"><h4>On this page</h4><a href="#split-modes">Split modes</a><a href="#commands-from-inside-neovim">Commands from inside Neovim</a><a href="#notes">Notes</a></aside></div><footer><div class="mark" aria-hidden="true"><span>v</span><span>e</span><span>r</span><span>d</span></div><div class="foot"><div><a href="../guide/index.html">Guide</a><a href="../docs/index.html">Docs</a><a href="../usage.html">Usage</a></div><div><a href="../install.html">Install</a><a href="https://github.com/moneytosms/verd/releases">Releases</a><a href="../docs/keys.html">Keys</a></div><div><a href="https://github.com/moneytosms/verd">GitHub</a><a href="https://github.com/moneytosms/verd/issues">Issues</a><a href="../guide/troubleshooting.html">Troubleshooting</a></div><div class="wide"><span>verd is a keyboard-driven terminal app for Codeforces and CSES.</span><span class="soft">MIT licensed. Not affiliated with Codeforces or CSES.</span></div></div><div class="last"><span>Made for people who would rather not alt+tab.</span><a class="key blue" href="../index.html#install">Install verd</a></div></footer><script src="../assets/site.js" defer></script></body></html>

@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Configuration · verd</title><meta name="description" content="Every config key, languages, Templates and where verd keeps files."><meta name="theme-color" content="#0f1012">
-<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg"><link rel="apple-touch-icon" href="../assets/favicon.svg"><meta property="og:title" content="Verd: competitive programming on your machine"><meta property="og:image" content="https://moneytosms.github.io/verd/assets/launch.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="../assets/site.css"></head><body class="docs"><a class="skip" href="#main">Skip to content</a><header class="bar" id="bar"><a class="logo" href="../index.html"><img src="../assets/favicon.svg" alt="" width="28" height="28">verd</a><nav class="links" id="menu" aria-label="Site"><a href="../index.html#how">Workspace</a><a href="../index.html#features">Practice</a><a href="../index.html#film">Film</a><a href="../guide/index.html">Guide</a><a class="on" aria-current="page" href="../docs/index.html">Reference</a><a href="../install.html">Install</a></nav><div class="acts"><a class="gh" href="https://github.com/moneytosms/verd">GitHub</a><a class="key blue" href="../index.html#install">Get Verd</a><button class="key burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button></div><span class="prog"></span></header><main id="main"><div class="layout"><nav class="side" aria-label="Documentation"><h4>Documentation</h4><a href="next-release.html">Verd 1.0</a><a href="customizing.html">Customizing</a><a class="on" aria-current="page" href="config.html">Configuration</a><a href="keys.html">Keys</a><a href="testing.html">Testing and stress</a><a href="practice.html">Practice</a><a href="neovim.html">Neovim and editors</a><a href="embedded-pane.html">Embedded pane</a><a href="sources.html">Sources</a><a href="submit.html">Submitting</a><a href="contests.html">Contest sessions</a><a href="editorials.html">Editorials</a><a href="cli-api.html">CLI API</a></nav>
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg"><link rel="apple-touch-icon" href="../assets/favicon.svg"><meta property="og:title" content="verd: competitive programming in your terminal"><meta property="og:image" content="https://moneytosms.github.io/verd/assets/launch.jpg"><meta name="twitter:card" content="summary_large_image"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Space+Grotesk:wght@400;500;600&display=swap"><link rel="stylesheet" href="../assets/site.css"><script>document.documentElement.className="js"</script></head><body class="docs"><header class="bar" id="bar"><a class="logo" href="../index.html"><img src="../assets/favicon.svg" alt="" width="28" height="28">verd</a><nav class="links" id="menu" aria-label="Site"><a href="../index.html#how">How it works</a><a href="../index.html#features">Features</a><a href="../guide/index.html">Guide</a><a class="on" href="../docs/index.html">Reference</a><a href="../install.html">Install</a></nav><div class="acts"><a class="gh" href="https://github.com/moneytosms/verd">GitHub</a><a class="key blue" href="../index.html#install">Get verd</a><button class="key burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button></div><span class="prog"></span></header><div class="layout"><nav class="side" aria-label="Documentation"><h4>Documentation</h4><a href="customizing.html">Customizing</a><a class="on" href="config.html">Configuration</a><a href="keys.html">Keys</a><a href="testing.html">Testing and stress</a><a href="neovim.html">Neovim and editors</a><a href="embedded-pane.html">Embedded pane</a><a href="sources.html">Sources</a><a href="submit.html">Submitting</a><a href="contests.html">Contest sessions</a><a href="editorials.html">Editorials</a></nav>
 <article class="prose"><h1 id="configuration">Configuration</h1>
 <p>verd reads <code>~/.config/verd/config.toml</code> (<code>$XDG_CONFIG_HOME/verd/config.toml</code> if set). Every key is optional. <code>verd init</code> writes a fully commented file and offers <code>verd setup</code>, a guided walk through the main keys that edits the file in place (re-run it any time); <code>verd config</code> prints the effective, merged result.</p>
 <h2 id="keys">Keys<a class="anchor" href="#keys">#</a></h2>
@@ -124,24 +124,9 @@
 <td>Enable drag-to-select-lines and copy in the Problem view.</td>
 </tr>
 <tr>
-<td><code>submit_window</code></td>
-<td><code>&quot;browser&quot;</code></td>
-<td><code>browser</code> uses your Submission mode below. <code>compact</code> always uses a manual handoff, preferably in the pinned desktop helper.</td>
-</tr>
-<tr>
-<td><code>remember_submit_login</code></td>
-<td><code>false</code></td>
-<td>Allow the compact window to reuse its separate WebKit login with Verd Desktop. Turning this off does not erase the stored profile.</td>
-</tr>
-<tr>
 <td><code>submit_mode</code></td>
 <td><code>&quot;browser&quot;</code></td>
 <td><code>browser</code> or <code>direct</code>. See <a href="submit.html">Submitting</a>.</td>
-</tr>
-<tr>
-<td><code>extension_port</code></td>
-<td><code>0</code></td>
-<td>Optional <a href="https://github.com/moneytosms/verd/blob/main/extension/README.md">browser companion</a>. Set a port from 1024 to 65535 and restart Verd. Zero disables the bridge.</td>
 </tr>
 <tr>
 <td><code>browser</code></td>
@@ -175,23 +160,9 @@
 </tr>
 </tbody>
 </table>
-<p>An unknown <code>submit_window</code>, <code>submit_mode</code>, <code>embed_side</code>, <code>border</code>, <code>background</code> or tab name is a config error.</p>
+<p>An unknown <code>submit_mode</code>, <code>embed_side</code>, <code>border</code>, <code>background</code> or tab name is a config error.</p>
 <p>Tables: <code>[lang.*]</code> (below), <code>[keys.&lt;context&gt;]</code> for shortcuts and <code>[themes.&lt;name&gt;]</code> for color themes. Both are covered in <a href="customizing.html">Customizing</a>, along with the CLI that edits them (<code>verd config set</code>, <code>verd keys</code>, <code>verd themes</code>). <code>theme</code> accepts any theme you define there.</p>
 <h2 id="languages">Languages<a class="anchor" href="#languages">#</a></h2>
-<p>Open <strong>Settings → Language profiles</strong> (or search for <code>profiles</code> in the command palette). Press <code>a</code> and enter a name. Names <code>go</code>, <code>rust</code>, <code>java</code> and <code>javascript</code> prefill editable local commands. Java uses source-file mode, so install a JDK that supports it. For another language, choose a name and supply the fields below. Use a unique extension so the CLI can identify your language from its filename.</p>
-<p>Use <code>j</code>/<code>k</code> to select a field, Enter to edit it and Enter to accept the draft. <code>Ctrl+U</code> clears a field. Press <code>s</code> outside the field to validate and save, or Esc to discard the draft. The next test uses the new profile. To remove a profile, press <code>d</code>, then <code>y</code>. Removing a built-in profile resets its overrides; removing a custom profile does not delete any file from your workspace. Switch your default language first if needed.</p>
-<p>The same operations work from a terminal:</p>
-<pre><code class="hl"><span class="sc">verd</span> lang list
-<span class="sc">verd</span> lang show cpp
-<span class="sc">verd</span> lang add rust
-<span class="sc">verd</span> lang add ruby <span class="sf">--ext</span> rb <span class="sf">--run</span> <span class="ss">&#39;ruby {src}&#39;</span>
-<span class="sc">verd</span> lang edit cpp <span class="sf">--compile</span> <span class="ss">&#39;g++ -std=c++23 -O2 -I{include} -o {bin} {src}&#39;</span>
-<span class="sc">verd</span> lang edit python <span class="sf">--run</span> <span class="ss">&#39;[&#34;python3&#34;, &#34;-O&#34;, &#34;{src}&#34;]&#39;</span> <span class="sf">--time-multiplier</span> 2
-<span class="sc">verd</span> lang edit cpp <span class="sf">--debug-compile</span> <span class="ss">&#39;g++ -std=c++20 -g -fsanitize=undefined -I{include} -o {bin} {src}&#39;</span>
-<span class="sc">verd</span> lang edit cpp <span class="sf">--debug-compile</span> <span class="ss">&#39;&#39;</span>  <span class="cm"># restore automatic detection</span>
-<span class="sc">verd</span> lang rm ruby
-<span class="sc">verd</span> doctor</code></pre>
-<p>Commands are argument lists, <strong>not shell scripts</strong>. Separate arguments with spaces, or use a JSON string array if an argument contains spaces. A compiled profile needs <code>{src}</code> and <code>{bin}</code> in its build command and <code>{bin}</code> in its run command. Interpreted profiles use <code>{src}</code> in run and leave compile blank. Set a valid <code>--cf-compiler-id</code> for direct submission; custom profiles without one fall back to browser submission. Only configure commands you trust. The editor validates the executable on PATH, not the compiler version or actual output. Run a local test before a contest. Existing <code>[lang.NAME]</code> tables can still be edited by hand. Inline/dotted definitions remain readable but need conversion to a table before using this editor.</p>
 <p>Three languages ship by default, mirroring the Codeforces compilers:</p>
 <table>
 <thead>
@@ -253,10 +224,6 @@
 <tr>
 <td><code>compile</code></td>
 <td>Build command. Omit for interpreted languages.</td>
-</tr>
-<tr>
-<td><code>debug_compile</code></td>
-<td>Optional full build command for <a href="testing.html#diagnostic-reruns">diagnostic reruns</a> on WA or RE. Compiled languages only. Include <code>{src}</code> and <code>{bin}</code>; blank restores automatic detection.</td>
 </tr>
 <tr>
 <td><code>run</code></td>
@@ -367,4 +334,4 @@
 </table>
 <p><code>tests/</code> holds <code>sample-N.in/.ans</code> (written from the statement) and <code>custom-N.in/.ans</code> (yours). Only complete <code>.in</code>/<code>.ans</code> pairs run.</p>
 <p>The workspace is created on first use. verd runs on Linux and macOS; on Windows run it inside WSL (native Windows is not supported) and keep the workspace on the Linux filesystem. verd warns when it is under <code>/mnt/</code>.</p>
-<div class="pager"><a href="customizing.html"><small>Previous</small>Customizing</a><a class="next" href="keys.html"><small>Next</small>Keys</a></div></article><aside class="toc"><h4>On this page</h4><a href="#keys">Keys</a><a href="#languages">Languages</a><a href="#templates">Templates</a><a href="#snippets">Snippets</a><a href="#files-verd-writes">Files verd writes</a></aside></div></main><footer><a class="return" href="../index.html"><img width="36" height="36" src="../assets/logo.svg" alt="">verd</a><div class="foot"><div><a href="../guide/index.html">Guide</a><a href="../docs/index.html">Docs</a><a href="../usage.html">Usage</a></div><div><a href="../install.html">Install</a><a href="https://github.com/moneytosms/verd/releases">Releases</a><a href="../docs/keys.html">Keys</a></div><div><a href="https://github.com/moneytosms/verd">GitHub</a><a href="https://github.com/moneytosms/verd/issues">Issues</a><a href="../guide/troubleshooting.html">Troubleshooting</a></div><div class="wide"><span>Verd · Competitive programming for Linux and macOS.</span><span class="soft">MIT licensed. Not affiliated with Codeforces or CSES.</span></div></div><div class="last"><span>Codeforces + CSES</span><a class="key blue" href="../index.html#install">Install Verd</a></div></footer><script src="../assets/site.js" defer></script></body></html>
+<div class="pager"><a href="customizing.html"><small>Previous</small>Customizing</a><a class="next" href="keys.html"><small>Next</small>Keys</a></div></article><aside class="toc"><h4>On this page</h4><a href="#keys">Keys</a><a href="#languages">Languages</a><a href="#templates">Templates</a><a href="#snippets">Snippets</a><a href="#files-verd-writes">Files verd writes</a></aside></div><footer><div class="mark" aria-hidden="true"><span>v</span><span>e</span><span>r</span><span>d</span></div><div class="foot"><div><a href="../guide/index.html">Guide</a><a href="../docs/index.html">Docs</a><a href="../usage.html">Usage</a></div><div><a href="../install.html">Install</a><a href="https://github.com/moneytosms/verd/releases">Releases</a><a href="../docs/keys.html">Keys</a></div><div><a href="https://github.com/moneytosms/verd">GitHub</a><a href="https://github.com/moneytosms/verd/issues">Issues</a><a href="../guide/troubleshooting.html">Troubleshooting</a></div><div class="wide"><span>verd is a keyboard-driven terminal app for Codeforces and CSES.</span><span class="soft">MIT licensed. Not affiliated with Codeforces or CSES.</span></div></div><div class="last"><span>Made for people who would rather not alt+tab.</span><a class="key blue" href="../index.html#install">Install verd</a></div></footer><script src="../assets/site.js" defer></script></body></html>
