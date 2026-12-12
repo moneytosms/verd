@@ -130,7 +130,7 @@ func command(action string, args []string) ([]string, bool) {
 		valid = listFlags(args)
 	case "problem":
 		valid = n == 1 && target(args[0])
-	case "doctor":
+	case "doctor", "stats":
 		valid = n == 0
 	case "edit":
 		valid = n > 0 && target(args[0]) && language(args[1:])

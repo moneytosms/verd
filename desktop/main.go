@@ -45,11 +45,19 @@ func main() {
 		AssetServer:      &assetserver.Options{Assets: files},
 		Bind:             []any{app},
 		OnStartup: func(ctx context.Context) {
+			app.dialog.Lock()
+			app.save = func(format string) (string, error) {
+				return runtime.SaveFileDialog(ctx, runtime.SaveDialogOptions{
+					Title: "Save a new Verd stats card", DefaultFilename: "verd-stats." + format, CanCreateDirectories: true,
+					Filters: []runtime.FileFilter{{DisplayName: "Stats card (*." + format + ")", Pattern: "*." + format}},
+				})
+			}
 			app.choose = func() (string, error) {
 				return runtime.OpenDirectoryDialog(ctx, runtime.OpenDialogOptions{Title: "Choose the shared Verd workspace"})
 			}
-			app.notify = func() { runtime.EventsEmit(ctx, "verd:solve") }
+			app.dialog.Unlock()
 			app.bridgeMu.Lock()
+			app.notify = func() { runtime.EventsEmit(ctx, "verd:solve") }
 			app.listen(false)
 			app.bridgeMu.Unlock()
 		},

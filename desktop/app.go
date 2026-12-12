@@ -24,6 +24,8 @@ type App struct {
 	path       string
 	cliErr     error
 	choose     func() (string, error)
+	save       func(string) (string, error)
+	dialog     sync.Mutex
 	notify     func()
 	server     *bridge.Server
 	port, base int
@@ -139,6 +141,10 @@ func (a *App) workspace() payload {
 		return failure("busy", "Wait for the current operation to finish.")
 	}
 	defer a.settings.Unlock()
+	if !a.dialog.TryLock() {
+		return failure("busy", "A native dialog is already open.")
+	}
+	defer a.dialog.Unlock()
 	if a.choose == nil {
 		return failure("unavailable", "Directory picker unavailable.")
 	}
@@ -258,6 +264,9 @@ func (a *App) Request(action string, args []string) payload {
 		}
 		return a.open(args[0])
 	}
+	if action == "export" {
+		return a.exportStats(args)
+	}
 	argv, ok := command(action, args)
 	if !ok {
 		return failure("arguments", "Invalid Verd action or arguments.")
@@ -290,4 +299,43 @@ func (a *App) Request(action string, args []string) payload {
 		a.remember(response)
 	}
 	return response
+}
+
+func (a *App) exportStats(args []string) payload {
+	if len(args) != 4 || (args[0] != "png" && args[0] != "svg" && args[0] != "pdf") ||
+		(args[1] != "light" && args[1] != "dark" && args[1] != "current") ||
+		(args[2] != "" && args[2] != "profile") || (args[3] != "" && args[3] != "problems") {
+		return failure("arguments", "Choose a format, theme and sharing options.")
+	}
+	if a.cliErr != nil {
+		return failure("install", a.cliErr.Error())
+	}
+	if !a.dialog.TryLock() {
+		return failure("busy", "A native dialog is already open.")
+	}
+	defer a.dialog.Unlock()
+	if a.save == nil {
+		return failure("unavailable", "Native file picker unavailable.")
+	}
+	// The destination comes only from the native dialog, never JavaScript or a URL.
+	path, err := a.save(args[0])
+	if err != nil {
+		return failure("dialog", err.Error())
+	}
+	if path == "" {
+		return success(payload{"path": ""})
+	}
+	if !filepath.IsAbs(path) || !strings.EqualFold(filepath.Ext(path), "."+args[0]) {
+		return failure("extension", "Choose a new file ending in ."+args[0])
+	}
+	argv := []string{"stats", "export", "--format", args[0], "--theme", args[1], "--output", path, "--json"}
+	if args[2] == "profile" {
+		argv = append(argv, "--include-profile")
+	}
+	if args[3] == "problems" {
+		argv = append(argv, "--include-problems")
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 30*time.Second)
+	defer cancel()
+	return execute(ctx, a.path, argv)
 }

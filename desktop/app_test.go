@@ -239,3 +239,41 @@ func BenchmarkListProcess(b *testing.B) {
 		requireResult(b, app.Request("list", args))
 	}
 }
+
+func TestExportDialog(t *testing.T) {
+	app := isolated(t, "")
+	calls := 0
+	app.save = func(format string) (string, error) { calls++; return "", nil }
+	for _, args := range [][]string{
+		{"gif", "light", "", ""}, {"svg", "dark", "--output", "/tmp/export"},
+		{"svg", "dark", "", "", "/tmp/export.svg"}, {"png", "../x", "", ""},
+	} {
+		requireFailure(t, app.Request("export", args), "arguments")
+	}
+	if calls != 0 {
+		t.Fatal("opened a dialog for invalid input")
+	}
+	if r := requireResult(t, app.Request("export", []string{"svg", "light", "", ""})); r["path"] != "" {
+		t.Fatal("expected cancellation")
+	}
+	app.save = func(format string) (string, error) { return "/tmp/nope.html", nil }
+	requireFailure(t, app.Request("export", []string{"png", "dark", "profile", "problems"}), "extension")
+}
+
+func TestStatsExportCLI(t *testing.T) {
+	app := actual(t)
+	requireResult(t, app.Request("stats", nil))
+	dir := t.TempDir()
+	app.save = func(format string) (string, error) { return filepath.Join(dir, "my stats."+format), nil }
+	for _, format := range []string{"png", "svg", "pdf"} {
+		args := []string{format, "light", "", ""}
+		r := requireResult(t, app.Request("export", args))
+		path, _ := app.save(format)
+		if info, err := os.Stat(path); err != nil || info.Size() == 0 || r["path"] != path {
+			t.Fatalf("export %v: %v", r, err)
+		}
+		if again := app.Request("export", args); again["ok"] != false {
+			t.Fatal("overwrote existing file")
+		}
+	}
+}

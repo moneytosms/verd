@@ -30,6 +30,10 @@ Keep the whole Linux directory or macOS bundle together. Both contain `verd` and
 
 The app reads Verd's usual XDG config and data directories. It never executes a solution from a browser click. Only run code you trust: the CLI's local compiler, toolchain and programs run with your permissions, not in an isolation sandbox. The host rejects arbitrary commands and file actions outside the active workspace. Run cancellation asks the CLI to stop child processes and bounds the wait. The JSON response limit is 8 MiB.
 
+## Export a local stats card
+
+Choose PNG, SVG or PDF and pick a theme. Profile and recent problem links are opt-in. Review these options before sharing. The native save dialog supplies the destination. Choose a **new** filename with the selected extension; existing files are never overwritten. The export is local, not uploaded.
+
 ## Solve from a browser
 
 See [the companion](../extension/README.md). In Desktop's setup panel enable integration, then explicitly generate a key. If previously disabled this saves `extension_port = 27184` in the shared config. Enter the **base port** (normally 27184) and **desktop key** in the extension. Desktop binds loopback on the adjacent port (27185 normally, 65534 for base 65535). Its key is independent of the terminal's. Generating a new key revokes the old pairing. Keep keys private.
