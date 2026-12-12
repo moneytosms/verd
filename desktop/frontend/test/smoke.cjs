@@ -35,6 +35,11 @@ function fixture() {
       window.calls.push([action,args]);
       const get = name => args.includes(name) ? args[args.indexOf(name)+1] : '';
       switch (action) {
+        case 'languageTools': {
+          if (!args.length) return ok({node:true,version:'1.2.3',cpp:'System',python:window.testTool || 'System'});
+          window.testTool = args[1] === 'pyright' ? 'Pyright 1.2.3' : 'System';
+          return ok({changed:true});
+        }
         case 'preferences': {
           const preferences = JSON.parse(sessionStorage.getItem('fixture.prefs'));
           return ok({exists:Boolean(preferences),preferences});
@@ -304,6 +309,14 @@ async function test() {
     assert.equal(await page.inputValue('#intelligence'),'off');
     await page.selectOption('#intelligence','manual');
     await snapshot('settings');
+    assert.equal(await page.evaluate(() => calls.filter(([a]) => a === 'languageTools').length),0);
+    await click('#languageTools > summary');
+    await click('#languageTools button:has-text("Install Pyright")');
+    await page.waitForSelector('#languageTools p:has-text("Python · Pyright 1.2.3")');
+    await click('#languageTools button:has-text("Use system")');
+    await page.waitForSelector('#languageTools p:has-text("Python · System")');
+    assert.equal(await page.inputValue('#intelligence'),'manual');
+    await click('#languageTools > summary');
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('.tags').count(),0);
     await page.reload();

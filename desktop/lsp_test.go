@@ -77,6 +77,13 @@ func TestLSPInstalled(t *testing.T) {
 	} {
 		t.Run(sample.ext, func(t *testing.T) {
 			app, path := languageTestFile(t, sample.ext)
+			if sample.ext == "py" && os.Getenv("VERD_TEST_PYRIGHT_INSTALL") == "1" {
+				app.trustTool = func(prompt string) bool { return strings.Contains(prompt, pyrightRelease) }
+				installed := requireResult(t, app.Request("languageTools", []string{"python", "pyright"}))
+				if installed["changed"] != true {
+					t.Fatal("managed Pyright not selected")
+				}
+			}
 			query := func(kind, src string, col int) payload {
 				r := requireResult(t, app.Request("intelligence", []string{path, kind, src, strconv.Itoa(sample.row), strconv.Itoa(col), "1"}))
 				t.Log(kind, r)
