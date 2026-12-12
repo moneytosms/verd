@@ -57,3 +57,45 @@ path and set `CHROME` to a local Chromium executable. Run
 in-memory workspace and mock clipboard and blocks external requests. It
 exercises conflicts, editing during a save, Vim motions and write, the focus
 escape shortcut and each manual review action. It never contacts a judge.
+
+## Optional code intelligence
+
+In Settings, choose **On demand** or **Automatic**. The default is **Off**.
+Use only trusted language tools and workspaces. The desktop process looks
+for `clangd` for C/C++ and `pyright-langserver` for Python. For system
+installs use the [clangd guide](https://clangd.llvm.org/installation) or
+[Pyright guide](https://github.com/microsoft/pyright/blob/main/docs/installation.md),
+then restart Verd with the executable on PATH. Ordinary editing, testing and
+Vim do not require a language server.
+
+Open **Code help** in the editor or use:
+
+| Command | Shortcut |
+| --- | --- |
+| Complete the current word | Ctrl+Space |
+| Show documentation at the cursor | Shift+F1 |
+| Show a call's signature and parameters | Ctrl+Shift+Space |
+| Go to definition in this solution | F12 |
+
+Automatic mode also requests suggestions after typing, shows docs on hover,
+and requests a signature after an opening parenthesis or comma. Results depend
+on server capabilities and available headers or packages. A definition outside
+the current document shows only its filename and line; Verd will not open it.
+Code intelligence is not a compiler check. The default clangd adapter uses
+C11 or C++20 fallback flags and suppresses automatic project configurations,
+header insertion and background indexing. It does not reproduce every flag
+from a custom toolchain. Python analysis depends on Pyright's local discovery.
+
+Requests pass the current unsaved text (up to 256 KiB) to one local process
+over stdio. Replies are capped at 4 MiB and requests time out after eight
+seconds. Verd does not execute commands or apply additional edits from
+responses. This is not an OS sandbox: the selected language server runs with
+your account's local permissions and can inspect includes or imports.
+
+From the desktop directory, run `go test -run TestLanguage .` for protocol
+and permission tests. Set `VERD_REAL_LSP=1` and run
+`go test -run TestLSPInstalled -v .` with both servers on PATH to exercise
+all four commands against live local language servers. As for other desktop
+tests, use `-tags webkit2_41` on WebKitGTK 4.1. The editor browser smoke
+test uses a deterministic fake language provider, including automatic
+parameter hints, untrusted text and switching the feature off.

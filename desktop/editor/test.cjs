@@ -36,7 +36,7 @@ async function test() {
     });
     await page.addInitScript(() => window.addEventListener("load",()=>{
 
-      window.events=[]; window.pages=[];window.copies=[];
+      window.queries=[]; window.events=[]; window.pages=[];window.copies=[];
       window.runtime={
         EventsEmit:(event,dirty)=>events.push([event,dirty]),
         ClipboardSetText:text=>{copies.push(text);return true;}
@@ -46,6 +46,15 @@ async function test() {
       window.app=mountEditor(document.querySelector('.editorTab'),{
         path,id:'1400A',url:'https://codeforces.com/contest/1400/problem/A',lang:'cpp',vim:false,
         request:async(action,args)=>{
+          if(action==='intelligence'){
+            const method=args[1];
+            queries.push(method);
+            if(method==='hover')return {text:'docs <img src=x>'};
+            if(method==='completion')return {options:[{label:'add(int n)',apply:'add'}]};
+            if(method==='definition')return {name:'main.cpp',line:0,column:0,local:true};
+            if(method==='signatureHelp')return {text:'add(int n)'};
+            return {};
+          }
           if(action==='submitPage'){pages.push(args);return {};}
           if(args[0]!==path)throw Error('Unexpected path');
           if(action==='read')return {...file};
@@ -118,9 +127,30 @@ async function test() {
     assert.deepEqual(await page.evaluate(()=>pages),[[url,'compact'],[url,'remember'],[url]]);
     await page.click('.ve-close');
     assert.deepEqual(await page.evaluate(()=>events.slice(-2)),[['verd:dirty',true],['verd:dirty',false]]);
+    assert.equal(await page.evaluate(()=>queries.length),0);
+    await page.evaluate(()=>app.updateIntelligence('manual'));
+    await page.waitForSelector('.ve-intelligence');
+    await page.selectOption('.ve-intelligence','hover');
+    assert.equal(await page.textContent('.ve-docs'),'docs <img src=x>');
+    assert.equal(await page.locator('.ve-docs img').count(),0);
+    await press('Control+Shift+Space');
+    assert.equal(await page.textContent('.ve-docs'),'add(int n)');
+    await press('F12');
+    await page.selectOption('.ve-intelligence','completion');
+    await page.waitForSelector('.cm-tooltip-autocomplete');
+    await press('Escape');
+    assert.deepEqual(await page.evaluate(()=>queries),['hover','signatureHelp','definition','completion']);
+    await page.evaluate(()=>app.updateIntelligence('auto'));
+    await page.waitForSelector('.ve-intelligence');
+    await page.focus('.cm-content');
+    await page.keyboard.type('(');
+    await page.waitForSelector('.ve-docs:has-text("add(int n)")');
+    await page.evaluate(()=>app.updateIntelligence('off'));
+    assert.equal(await page.isVisible('.ve-intelligence'),false);
+    assert.equal(await page.evaluate(()=>queries.at(-1)),'stop');
     await page.evaluate(()=>app.dispose());
     assert.deepEqual(errors,[]);
-    console.log('PASS: isolated editor, CRLF save, conflict/reload, Vim dw + :w, concurrent edits, explicit clipboard and URL-only judge handoff');
+    console.log('PASS: isolated editor, CRLF save, conflict/reload, Vim dw + :w, concurrent edits, explicit clipboard and URL-only judge handoff, on-demand and automatic code intelligence');
   } finally {await browser.close();}
 }
 test().catch(err=>{console.error(err);process.exitCode=1;});

@@ -29,6 +29,12 @@ func (i *intelligenceService) stop(path string) {
 	}
 	if i.current != nil && (path == "" || i.current.path == path) {
 		i.current.kill()
+		// Give the process owner a bounded chance to reap the child and
+		// remove its temporary home before the app itself exits.
+		select {
+		case <-i.current.ended:
+		case <-time.After(time.Second):
+		}
 		i.current = nil
 	}
 }
