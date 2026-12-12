@@ -138,6 +138,8 @@
       <label>Text size<select id="size"><option value="14">Small</option><option value="16">Default</option><option value="18">Large</option><option value="20">Extra large</option></select></label>
       <label>List density<select id="density"><option value="regular">Comfortable</option><option value="compact">Compact</option></select></label>
       <label>Editor<select id="after"><option value="stay">Built-in</option><option value="open">External (OS)</option></select></label>
+      <label title="Requires installed clangd (C/C++) or pyright-langserver (Python).">Code intelligence<select id="intelligence" aria-describedby="intelligenceNote"><option value="off">Off</option><option value="manual">On demand</option><option value="auto">Automatic</option></select></label>
+      <small class="quiet" id="intelligenceNote">Uses local clangd (C/C++) or pyright-langserver (Python). Enable only for trusted workspaces.</small>
     </div>
     <label class="toggle"><input type="checkbox" id="spoilers"> Hide ratings and topic tags</label>
     <label class="toggle"><input type="checkbox" id="vim"> Vim navigation <small class="quiet">j / k · gg / G · Ctrl + d / u</small></label>

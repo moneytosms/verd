@@ -18,6 +18,7 @@ module.exports = async function offline(page, snapshot, executable) {
     await page.exposeFunction('offlineLesson', (action,args) => {
       let argv, input;
       switch(action) {
+        case 'preferences':return ok({exists:false});
         case 'handoff':return ok({id:''});
         case 'dirty':return ok({});
         case 'doctor': case 'list':argv=[action]; break;

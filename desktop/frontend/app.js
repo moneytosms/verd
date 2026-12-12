@@ -1,7 +1,7 @@
 import {tour} from './tour.js';
 import {shortcuts} from './navigation.js';
 import {dashboard} from './dashboard.js';
-import {$, button, block, group, el, pressed, decorate, appearance, request, toast, message} from './ui.js';
+import {$, button, block, group, el, pressed, decorate, appearance, restorePreferences, request, toast, message} from './ui.js';
 import {catalog, renderRows, focusSearch} from './catalog.js';
 import {reader, dirty, read, redraw, setLanguages, workspaceChanged} from './reader.js';
 
@@ -126,6 +126,7 @@ async function handoff() {
   finally { checking = false; }
 }
 
+await restorePreferences();
 decorate();
 appearance(() => { renderRows(); redraw(); });
 reader();

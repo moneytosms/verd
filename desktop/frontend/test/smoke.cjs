@@ -35,6 +35,11 @@ function fixture() {
       window.calls.push([action,args]);
       const get = name => args.includes(name) ? args[args.indexOf(name)+1] : '';
       switch (action) {
+        case 'preferences': {
+          const preferences = JSON.parse(sessionStorage.getItem('fixture.prefs'));
+          return ok({exists:Boolean(preferences),preferences});
+        }
+        case 'savePreferences':sessionStorage.setItem('fixture.prefs',args[0]);return ok({});
         case 'stats':return ok({total:123,codeforces:94,cses:29,handle:'fixture',ratings:[{label:'<1200',count:12}],problems:[problems[0]]});
         case 'export':return ok({path:'/tmp/chart.' + args[0],format:args[0],total:123});
         case 'doctor':return ok({workspace:'/tmp/verd',lang:'cpp',languages:['cpp','python'],checks:[{level:'ok',name:'Compiler',detail:'g++'}]});
@@ -129,7 +134,7 @@ async function test() {
     const initial = [...loaded].reduce((n,f) => n + fs.statSync(path.join(dir,f)).size,0);
     await snapshot('welcome');
     const prefsBefore = await page.evaluate(() => JSON.stringify(localStorage));
-    const writes = () => page.evaluate(() => calls.filter(([action]) => !['handoff','list','doctor'].includes(action)));
+    const writes = () => page.evaluate(() => calls.filter(([action]) => !['preferences','handoff','list','doctor'].includes(action)));
     await click('#firstTour');
     assert.equal(await page.evaluate(() => document.activeElement.id),'forward');
     await page.keyboard.press('ArrowRight');
@@ -296,12 +301,32 @@ async function test() {
     await click('#spoilers');
     await click('#reduce');
     await page.selectOption('#font','serif');
+    assert.equal(await page.inputValue('#intelligence'),'off');
+    await page.selectOption('#intelligence','manual');
     await snapshot('settings');
     await page.keyboard.press('Escape');
     assert.equal(await page.locator('.tags').count(),0);
     await page.reload();
     await page.waitForSelector('.problem');
     assert.equal(await page.getAttribute('html','data-theme'),'dusk');
+    assert.equal(await page.inputValue('#intelligence'),'manual');
+    assert.equal(await page.evaluate(() => localStorage.getItem('verd.prefs')),null);
+    // Upgrade only known UI fields. Real workspace paths, pairing keys and source
+    // must not be included even when legacy local storage contains extra keys.
+    await page.evaluate(() => {
+      sessionStorage.removeItem('fixture.prefs');
+      localStorage.setItem('verd.prefs',JSON.stringify({theme:'dusk',font:'serif',surface:'glass',spoilers:true,reduce:true,intelligence:'auto',workspace:'/tmp/not-config',unknown:'fixture-secret'}));
+    });
+    await page.reload();
+    await page.waitForSelector('.problem');
+    assert.equal(await page.evaluate(() => localStorage.getItem('verd.prefs')),null);
+    assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem('fixture.prefs')).font),'serif');
+    assert.equal(await page.inputValue('#intelligence'),'off');
+    assert.equal(await page.evaluate(() => calls.filter(c=>c[0]==='savePreferences').length),1);
+    assert.equal(await page.evaluate(() => sessionStorage.getItem('fixture.prefs').includes('fixture-secret')),false);
+    await page.reload();
+    await page.waitForSelector('.problem');
+    assert.equal(await page.evaluate(() => calls.filter(c=>c[0]==='savePreferences').length),0);
     await click('.problem');
     await snapshot('glass');
     await click('#settings');

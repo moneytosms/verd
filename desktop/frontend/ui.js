@@ -107,15 +107,62 @@ export function decorate() {
 
 const defaults = {
   theme:'night', surface:'matte', font:'sans', size:'16', density:'regular',
-  spoilers:false, vim:false, reduce:false, after:'stay'
+  spoilers:false, vim:false, reduce:false, after:'stay', intelligence:'off'
 };
-export const prefs = {...defaults,...load('prefs',{})};
+export const prefs = {...defaults};
+const options = {
+  theme:['night','day','dusk','system'], surface:['matte','glass','solid'], font:['sans','serif','mono'],
+  size:['14','16','18','20'], density:['regular','compact'], after:['stay','open'], intelligence:['off','manual','auto']
+};
+function knownSettings(values) {
+  const safe = {};
+  for (const key of Object.keys(defaults)) {
+    const value = values?.[key];
+    if (options[key]?.includes(value) || (!options[key] && typeof value === 'boolean')) safe[key] = value;
+  }
+  return safe;
+}
+let nativeSettings = false, pending = Promise.resolve();
+function persist() {
+  const values = knownSettings(prefs);
+  if (!nativeSettings) { save('prefs',values); return; }
+  // Preserve click order even when a previous save is still syncing to disk.
+  pending = pending.then(async () => {
+    try {
+      await request('savePreferences',[JSON.stringify(values)]);
+      try { localStorage.removeItem('verd.prefs'); } catch {}
+    } catch {
+      save('prefs',values);
+      toast('Could not update desktop.json. Check your config directory.');
+    }
+  });
+  return pending;
+}
+export async function restorePreferences() {
+  const old = knownSettings(load('prefs',null));
+  // Legacy storage predates language servers; never migrate an implicit opt-in.
+  delete old.intelligence;
+  if (window.go?.main?.App) {
+    try {
+      const {exists,preferences} = await request('preferences');
+      nativeSettings = true;
+      if (exists) {
+        Object.assign(prefs,knownSettings(preferences));
+        return;
+      }
+    } catch {
+      toast('Could not read desktop.json. Using local settings for now.');
+    }
+  }
+  Object.assign(prefs,old);
+  if (nativeSettings && Object.keys(old).length) await persist();
+}
 const light = matchMedia('(prefers-color-scheme: light)');
 function apply() {
   root.dataset.theme = prefs.theme === 'system' ? (light.matches ? 'day' : 'night') : prefs.theme;
   for (const key of ['surface','font','density','reduce']) root.dataset[key] = prefs[key];
   root.style.fontSize = prefs.size + 'px';
-  for (const key of ['font','size','density','after']) $(key).value = prefs[key];
+  for (const key of ['font','size','density','after','intelligence']) $(key).value = prefs[key];
   for (const key of ['spoilers','vim','reduce']) $(key).checked = prefs[key];
   for (const key of ['theme','surface']) {
     for (const b of all('button[data-' + key + ']')) pressed(b, b.dataset[key] === prefs[key]);
@@ -126,7 +173,7 @@ export function appearance(onChange) {
   light.addEventListener('change',apply);
   function change(update) {
     Object.assign(prefs,update);
-    save('prefs',prefs);
+    persist();
     apply();
     onChange();
   }

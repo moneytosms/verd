@@ -34,6 +34,14 @@ Use Ctrl/Cmd + K for the command palette. In Settings, choose the reader typefac
 
 The app reads Verd's usual XDG config and data directories. It never executes a solution from a browser click. Only run code you trust: the CLI's local compiler, toolchain and programs run with your permissions, not in an isolation sandbox. The host rejects arbitrary commands and file actions outside the active workspace. Run cancellation asks the CLI to stop child processes and bounds the wait. The JSON response limit is 8 MiB.
 
+## One configuration directory
+
+Desktop, TUI and CLI use the same `$XDG_CONFIG_HOME/verd/` directory, defaulting to `~/.config/verd/` on both Linux and macOS. If you override XDG paths in a shell, make sure a GUI launch inherits the same environment. Otherwise launch the desktop executable from that shell.
+
+- `config.toml` is the existing shared configuration. Workspace, language profiles and the browser port belong here.
+- `desktop.json` holds only desktop appearance, editor mode, optional code intelligence, spoiler visibility, Vim navigation and reduced-motion settings. Desktop saves this file atomically with mode `0600`. The first launch after upgrading imports known fields from the legacy WebView `verd.prefs` key when no native preferences file exists. A damaged or unsafe file is not overwritten: inspect it and check its permissions before restarting.
+- Saved and recently viewed problems are WebView history, not configuration. Source code, credentials and pairing keys are never stored in `desktop.json`. Code intelligence starts off and requires explicit opt-in, even after migration.
+
 ## Review before submitting
 
 For a real online problem, review your saved solution first. The compact judge window uses an isolated WebKit process without the desktop bridge. It opens only supported official judge routes. Temporary sessions are the default. Enable remembered sign-in only on a private computer if supported. Closing Verd closes this helper. This window does not use your regular browser's session. See [sign-in, privacy and fallback](judge/README.md).

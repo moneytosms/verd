@@ -34,6 +34,7 @@ type App struct {
 	inbox      chan cf.Problem
 	slots      chan struct{}
 	settings   sync.RWMutex
+	prefMu     sync.Mutex
 	mu         sync.Mutex
 	files      map[string]bool
 	prepared   map[string]solution
@@ -237,6 +238,9 @@ func (a *App) open(path string) payload {
 func (a *App) Request(action string, args []string) payload {
 	if a.ctx.Err() != nil {
 		return failure("shutdown", "Desktop has closed.")
+	}
+	if action == "preferences" || action == "savePreferences" {
+		return a.preferences(action, args)
 	}
 	if len(args) == 0 {
 		switch action {
