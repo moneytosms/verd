@@ -98,7 +98,10 @@
           <button class="primary" id="start" data-icon="play">Start offline lesson</button>
           <button class="secondary" id="beginner">Unsolved ≤ 1000</button>
         </div>
-        <button class="link" id="intro">Set up your workspace</button>
+        <div class="actions welcomeLinks">
+          <button class="link" id="intro">Set up your workspace</button>
+          <button class="link" id="firstTour">Take a tour</button>
+        </div>
       </div>
       <div id="detail" hidden></div>
     </article>
@@ -139,7 +142,7 @@
     <label class="toggle"><input type="checkbox" id="spoilers"> Hide ratings and topic tags</label>
     <label class="toggle"><input type="checkbox" id="vim"> Vim navigation <small class="quiet">j / k · gg / G · Ctrl + d / u</small></label>
     <label class="toggle"><input type="checkbox" id="reduce"> Reduce motion</label>
-    <div class="row"><button id="reset" class="link">Restore defaults</button><button id="forget" class="link">Clear recent problems</button></div>
+    <div class="actions"><button id="tourStart" class="secondary">Start tour</button><button id="reset" class="link">Restore defaults</button><button id="forget" class="link">Clear recent problems</button></div>
   </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <header class="row"><h2 id="guideTitle">Workspace setup</h2><button data-icon="close" aria-label="Close setup"></button></header>
@@ -197,6 +200,21 @@
       <button id="export" class="primary">Save as…</button>
       <p id="exportStatus" role="status"></p>
     </details>
+  </dialog>
+  <dialog id="tour" aria-labelledby="tourTitle" aria-describedby="tourText">
+    <div id="highlight" aria-hidden="true"></div>
+    <section id="coach">
+      <div aria-live="polite" aria-atomic="true">
+        <p id="tourCount"></p>
+        <h2 id="tourTitle"></h2>
+        <p id="tourText"></p>
+      </div>
+      <div class="actions">
+        <button id="skip">Skip</button><div class="spacer"></div>
+        <button id="back" class="secondary">Back</button>
+        <button id="forward" class="primary" autofocus>Next</button>
+      </div>
+    </section>
   </dialog>
   <div id="toast" hidden role="status"></div>
 </body>

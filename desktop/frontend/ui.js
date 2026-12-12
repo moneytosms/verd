@@ -102,7 +102,7 @@ export function decorate() {
     use.setAttribute('y',y);
     $('lines').append(use);
   }
-  for (const d of all('dialog')) d.querySelector('header button').onclick = () => d.close();
+  for (const close of all('dialog > header button')) close.onclick = () => close.closest('dialog').close();
 }
 
 const defaults = {

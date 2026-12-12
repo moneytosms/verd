@@ -118,7 +118,7 @@ aside h1 { margin-right:auto; color:var(--ink) }
 .map { width:100%; margin:0 0 22px; color:var(--quiet); -webkit-mask-image:linear-gradient(90deg,transparent,black 11%,black 90%,transparent); mask-image:linear-gradient(90deg,transparent,black 11%,black 90%,transparent) }
 #welcome h2 { font-size:clamp(1.75rem,3vw,2.4rem); letter-spacing:-.05em }
 #welcome p { color:var(--quiet); margin:14px 0 22px }
-#intro { margin:24px 0 0 -6px }
+.welcomeLinks { margin:20px 0 0 -6px }
 .limits,.tags { display:flex; gap:10px 18px; align-items:center; flex-wrap:wrap; font-size:.83rem; color:var(--quiet); margin:12px 0 }
 .limits .row { gap:6px }
 .tags { gap:6px }
@@ -155,7 +155,8 @@ footer .actions { gap:8px }
 dialog { background:var(--surface); color:var(--ink); width:min(520px,92vw); border:1px solid var(--outline); border-radius:calc(6px + var(--radius)); padding:24px; max-height:90vh; box-shadow:0 22px 100px #0005; overflow-wrap:anywhere }
 dialog::backdrop { background:#03070893 }
 dialog header,dialog>.row { justify-content:space-between; margin-bottom:18px }
-dialog>.row:last-child { margin-bottom:0; margin-top:18px }
+dialog>header { position:sticky; top:-24px; padding-block:12px; margin-top:-12px; z-index:1; background:var(--surface) }
+#prefs>.actions:last-child { margin-bottom:0; margin-top:18px }
 fieldset { margin:0 0 16px; border:0; padding:0 }
 legend { margin:0 0 7px; padding:0; color:var(--quiet); font-size:.83rem }
 dialog .segments,.controls { margin:0 }
@@ -229,3 +230,16 @@ progress.cses::-webkit-progress-value { background:var(--accent) }
 #detail:has(.editorTab) .limits { display:none }
 #detail:has(.editorTab) h2 { font-size:1.18rem }
 #detail:has(.editorTab) .tabs { margin-block:5px 10px }
+
+/* The full-window modal captures focus. No click reaches the highlighted tool. */
+#tour { position:fixed; inset:0; width:100vw; height:100vh; max-width:none; max-height:none; padding:0; margin:0; background:none; box-shadow:none; border:0; overflow:hidden; -webkit-backdrop-filter:none; backdrop-filter:none }
+#tour::backdrop { background:transparent }
+#highlight,#coach { position:absolute; border-radius:var(--radius); pointer-events:none }
+#highlight { box-shadow:0 0 0 100vmax #030708ac; border:2px solid var(--accent) }
+#coach { width:min(380px,90vw); max-height:92vh; overflow:auto; padding:20px; pointer-events:auto; border:1px solid var(--outline); background:var(--surface); box-shadow:0 12px 44px #0004 }
+#coach h2 { margin:6px 0 12px; font-size:1.3rem }
+#tourCount { font:.8rem var(--mono); color:var(--accent) }
+#tourText { font-size:.92rem; color:var(--text); margin-bottom:16px }
+.showTools footer[hidden],.showTools footer #run[hidden]:disabled { display:flex!important }
+.showTools footer[hidden] { flex-direction:column }
+.showTools footer:has(#cancel:not([hidden])) #run { display:none!important }

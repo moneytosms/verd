@@ -1,3 +1,4 @@
+import {tour} from './tour.js';
 import {shortcuts} from './navigation.js';
 import {dashboard} from './dashboard.js';
 import {$, button, block, group, el, pressed, decorate, appearance, request, toast, message} from './ui.js';
@@ -131,6 +132,7 @@ reader();
 catalog(read);
 setup();
 shortcuts();
+tour();
 dashboard(read);
 $('practice').onclick = () => { $('review').showModal(); practice('redo'); };
 $('redo').onclick = () => practice('redo');

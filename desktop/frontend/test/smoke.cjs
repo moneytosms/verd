@@ -128,6 +128,36 @@ async function test() {
     assert.equal(await page.locator('.problem').count(),50);
     const initial = [...loaded].reduce((n,f) => n + fs.statSync(path.join(dir,f)).size,0);
     await snapshot('welcome');
+    const prefsBefore = await page.evaluate(() => JSON.stringify(localStorage));
+    const writes = () => page.evaluate(() => calls.filter(([action]) => !['handoff','list','doctor'].includes(action)));
+    await click('#firstTour');
+    assert.equal(await page.evaluate(() => document.activeElement.id),'forward');
+    await page.keyboard.press('ArrowRight');
+    await click('#forward');
+    await click('#back');
+    assert.equal(await page.textContent('#tourCount'),'Step 2 of 8');
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await snapshot('tour');
+    for (let i = 4; i <= 8; i++) {
+      const visible = await page.evaluate(() => {
+        const target = document.querySelector('#highlight').getBoundingClientRect();
+        const coach = document.querySelector('#coach').getBoundingClientRect();
+        return target.width>10 && target.height>10 &&
+          (target.right<=coach.left || target.left>=coach.right || target.bottom<=coach.top || target.top>=coach.bottom);
+      });
+      assert.equal(visible,true,'Step ' + i + ' should spotlight a visible control');
+      await click('#forward');
+    }
+    await page.waitForSelector('#tour',{state:'hidden'});
+    assert.equal(await page.evaluate(() => JSON.stringify(localStorage)),prefsBefore);
+    assert.deepEqual(await writes(),[]);
+    await click('#settings');
+    await click('#tourStart');
+    await click('#skip');
+    await page.waitForSelector('#prefs[open]');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('#prefs',{state:'hidden'});
     await page.focus('#search');
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('j');
