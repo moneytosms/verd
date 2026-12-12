@@ -58,3 +58,11 @@ Optional clean-profile Chrome fixture: with Node 20+ and `playwright-core` on yo
 - Pair, rotate and forget each client. Deny optional permissions. Check occupied ports, disabled sources and a busy workspace.
 - With both paired, send one problem to Desktop, override it to Terminal and confirm Auto remembers Terminal. Close Terminal and verify Auto selects Desktop.
 - Check multiline samples, tag reveal, Neovim command copying, reminder timing and user-reviewed fill on a disposable blank form. Do not submit as part of testing.
+
+### Browser preflight evidence
+
+The **Companion preview** PR workflow runs the Node checks and Chromium fixture on Ubuntu 24.04. It archives the two unsigned ZIPs for seven days if those checks pass. These artifacts do not constitute a Firefox sign-off or store release.
+
+A separate Firefox 134 headless preflight used a fresh temporary profile, a synthetic Codeforces contest page and a temporary add-on with seeded preferences. Focus left the countdown visible, Escape restored navigation, Alt+V ignored a text input and an unpaired request offered manual commands. Standings gained no controls. A second run pre-granted loopback access and seeded disposable pairing keys. With both real Go bridge listeners using test callbacks, Auto delivered the canonical contest URL to Desktop; selecting Terminal delivered it there instead. Selecting Neovim copied a command without another bridge handoff.
+
+This did **not** exercise Firefox's permission prompt, pairing UI, real contest pages, production workspace navigation or store installation. Run the manual steps above in Firefox before distribution.
