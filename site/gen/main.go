@@ -55,6 +55,7 @@ var guideOrder = []struct{ file, title, blurb string }{
 	{"customize", "Customize", "Config, themes, shortcuts, reading, layout and your own languages."},
 	{"cli", "Command line", "Every command, exit codes and scripting examples."},
 	{"editors", "Neovim and editors", "Splits, the embedded pane, keymaps and snippets in your editor."},
+	{"companion", "Browser companion", "Open a problem from its URL or pair a browser in the development build."},
 	{"troubleshooting", "Troubleshooting", "The doctor, common errors and where verd keeps its files."},
 }
 
@@ -235,6 +236,8 @@ func fixLink(h, section string) string {
 	switch {
 	case h == "", strings.Contains(h, "://"), strings.HasPrefix(h, "mailto:"):
 		return h
+	case strings.HasPrefix(h, "./research/"):
+		return repo + "/blob/main/docs/" + strings.TrimPrefix(h, "./")
 	case section == "guide" && strings.HasSuffix(h, ".md"):
 		return guideLink(h)
 	case strings.HasSuffix(h, ".md") && (strings.HasPrefix(h, "./guide/") || strings.HasPrefix(h, "guide/")):
@@ -294,7 +297,7 @@ func nav(root, on string) string {
 	}
 	return `<header class="bar" id="bar"><a class="logo" href="` + root + `index.html"><img src="` + root + `assets/favicon.svg" alt="" width="28" height="28">verd</a>` +
 		`<nav class="links" id="menu" aria-label="Site">` + l("how", "index.html#how", "How it works") + l("features", "index.html#features", "Features") +
-		l("guide", "guide/index.html", "Guide") + l("docs", "docs/index.html", "Reference") + l("install", "install.html", "Install") + `</nav>` +
+		l("preview", "index.html#next-build", "Preview") + l("guide", "guide/index.html", "Guide") + l("docs", "docs/index.html", "Reference") + l("install", "install.html", "Install") + `</nav>` +
 		`<div class="acts"><a class="gh" href="` + repo + `">GitHub</a><a class="key blue" href="` + root + `index.html#install">Get verd</a>` +
 		`<button class="key burger" type="button" aria-expanded="false" aria-controls="menu">Menu</button></div><span class="prog"></span></header>`
 }

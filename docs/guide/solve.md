@@ -75,3 +75,7 @@ T      manage tests: view, edit, copy a sample into an editable test, delete
 Samples are read-only; copy one with `c` in the manager to change it.
 
 Next: [Stress testing](./stress.md), or [submit](./submit.md).
+
+## Working in a narrow split
+
+In the development build, use `Tab` to move between Statement, Tests and Output in compact mode. Use `[` or `]` to jump between failures. If an edit fixes the failing case, a partial pass is not a full pass: press `t` to rerun the entire suite before submitting.

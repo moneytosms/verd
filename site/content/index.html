@@ -7,32 +7,41 @@
 <meta name="description" content="verd is a keyboard-driven terminal app for Codeforces and CSES: read a problem, solve it in Neovim, test locally, stress test, submit and watch the verdict. Every step is one key.">
 <meta name="theme-color" content="#0f1012">
 {{HEADX}}
+<link rel="stylesheet" href="{{ROOT}}assets/landing.css">
 </head>
-<body>
+<body class="landing">
 {{NAV}}
 
 <header class="hero" id="top">
   <div class="pitch">
-    <h1>Codeforces, one key at a time.</h1>
-    <p class="lead"><b>verd is a terminal app for Codeforces and CSES.</b> Read the problem, solve it in Neovim, test and stress it locally, submit, and watch the verdict land. No browser tab in the loop.</p>
+    <p class="eyeline"><span class="lamp"></span> Competitive programming · CLI + TUI</p>
+    <h1>Your terminal,<br><em>contest ready.</em></h1>
+    <p class="lead"><b>From the first sample to the final verdict.</b> Read Codeforces and CSES problems, write in your editor, and catch wrong answers before you submit.</p>
+    <div class="hero-links">
+      <a class="key blue btn" href="#install">Install verd ↗</a>
+      <a href="#film">▷ Watch the film · 1:28</a>
+    </div>
     <div class="cmdbar" id="cmdbar">
       <code><i>$</i>curl -fsSL https://raw.githubusercontent.com/<wbr>moneytosms/verd/main/install.sh | sh</code>
       <button class="key blue" type="button" data-copy="curl -fsSL https://raw.githubusercontent.com/moneytosms/verd/main/install.sh | sh">Copy</button>
     </div>
-    <p class="after">Then <code>verd init</code> and <code>verd</code>. Free and open source, for Linux, macOS and WSL.</p>
-    <p class="more">
-      <a href="{{ROOT}}guide/start.html">Five-minute quick start <span class="key" aria-hidden="true">&rarr;</span></a>
-      <a href="#film">Watch the 88-second film <span class="key" aria-hidden="true">&rarr;</span></a>
-    </p>
+    <p class="after">Linux, macOS and WSL · <a href="{{ROOT}}guide/start.html">Quick start</a></p>
   </div>
   <div class="rig" id="rig">
-    <button class="key now" id="now" type="button" aria-label="Press the next key of the loop">t</button>
-    <div class="stage" id="stage">
-      <p class="cue" id="cue" aria-live="polite">Press t to run the samples</p>
-      <div class="term" id="term" data-ui role="img" aria-label="verd's own interface on Codeforces 4A Watermelon, stepping from the first test run to Accepted">
-        <noscript><img src="{{ROOT}}assets/launch.jpg" width="1920" height="1080" alt="verd showing a problem beside its tests"></noscript>
+    <div class="case">
+      <div class="chrome"><span class="lamp"></span>verd / 4A · Watermelon<span id="progress">01 / 07</span></div>
+      <div class="stage" id="stage">
+        <div class="term" id="term" data-ui role="img" aria-label="verd showing Watermelon and its samples">
+          <noscript><img src="{{ROOT}}assets/launch.jpg" width="1920" height="1080" alt="verd showing a problem beside its tests"></noscript>
+        </div>
+        <div class="transport">
+          <button class="key now" id="now" type="button" aria-label="Run the samples">t</button>
+          <div><span class="eyeline">Interactive demo</span><p class="cue" id="cue" aria-live="polite">Press t to run the samples</p></div>
+          <button id="restart" type="button" aria-label="Restart example" title="Restart demo">↺</button>
+        </div>
       </div>
     </div>
+    <div class="deck" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
   </div>
 </header>
 
@@ -40,10 +49,12 @@
 
 <section class="how" id="how">
   <div class="sec-head">
-    <h2>Problem to Accepted in six keys</h2>
-    <p class="rv" style="--i:1">Everything a contest loop needs is one press away, and each screen on the right is verd's real output on a real problem.</p>
+    <h2>One problem. Six steps.</h2>
+    <p class="rv" style="--i:1">Choose a step to see the terminal change. These screens come from verd itself.</p>
   </div>
-  <div class="scrolly">
+  <div class="tour">
+    <div id="stops" role="group" aria-label="Choose a walkthrough step"></div>
+    <div class="scrolly">
     <ol class="chapters" id="chapters">
       <li data-f="01">
         <h3><span class="key">/</span>Find a problem</h3>
@@ -67,7 +78,7 @@
       </li>
       <li data-f="19">
         <h3><span class="key">S</span>Break it</h3>
-        <p>Stress testing runs your solution against a brute force on generated inputs until they disagree, shows the diff, and saves the counterexample as your next test.</p>
+        <p>Stress testing runs your solution against a brute force on generated inputs until they disagree, shows the diff, and lets you save the counterexample as your next test.</p>
         <p class="ks"><span><kbd>S</kbd> stress</span><span><kbd>w</kbd> save the counterexample</span></p>
       </li>
       <li data-f="32">
@@ -77,6 +88,49 @@
       </li>
     </ol>
     <div class="pin"><div class="term" id="howterm" data-ui role="img" aria-label="verd's screen for the current step"></div></div>
+    </div>
+    <div class="tour-nav" id="tour-nav" hidden><button id="previous" type="button">← Back</button><span id="counter" aria-live="polite"></span><button id="next" type="button">Next →</button></div>
+  </div>
+</section>
+
+<section class="preview" id="next-build">
+  <div class="sec-head">
+    <div><p class="eyeline">Next build · Preview</p><h2>When the round starts.</h2></div>
+    <p>New in the development build, not in the v0.8.4 installer. Explore what changes before your next contest.</p>
+  </div>
+  <div class="rehearsal">
+    <div id="stories">
+      <details open>
+        <summary>Recover a live round</summary>
+        <p>Open the highlighted match with Enter. If the list is empty after kickoff, retry or open Codeforces instead of waiting on a blank screen. <a href="{{ROOT}}guide/contests.html">Contest guide</a></p>
+      </details>
+      <details>
+        <summary>Read tests in a narrow split</summary>
+        <p>Switch between Statement, Tests and Output with Tab. Jump between failed cases with <kbd>[</kbd> and <kbd>]</kbd>. <a href="{{ROOT}}guide/solve.html">Inspect a failure</a></p>
+      </details>
+      <details>
+        <summary>Trust a partial rerun</summary>
+        <p>After an edit, a passing subset no longer counts as a full pass. Press <kbd>t</kbd> to check the whole suite before submitting. <a href="{{ROOT}}docs/testing.html">Testing reference</a></p>
+      </details>
+      <details>
+        <summary>Bring your own compiler</summary>
+        <p>Edit language profiles in Settings or from the CLI. Configure compile and run flags and check your toolchain with <code>verd doctor</code>. <a href="{{ROOT}}docs/config.html">Profile settings</a></p>
+      </details>
+      <details>
+        <summary>Open a problem from a URL</summary>
+        <p>Use the CLI with a running TUI, or try the optional browser companion in developer preview. Its tools start off, and you still review and submit. <a href="{{ROOT}}guide/companion.html">Companion guide</a></p>
+      </details>
+    </div>
+    <div class="sample" aria-hidden="true">
+      <div class="chrome"><span class="lamp"></span>verd / example<span id="demopos">01 / 05</span></div>
+      <div id="examples">
+        <div><small>02 / Contests</small><strong>Waiting for problems</strong><p>Codeforces hasn’t returned a list yet.</p><div><kbd>↵</kbd> Retry &nbsp; <kbd>o</kbd> Browser</div></div>
+        <div hidden><small>4A / Watermelon</small><strong>Statement · Tests · <b>Output</b></strong><p>custom-2 &nbsp; WA &nbsp; expected NO, got YES</p><div><kbd>[</kbd> Previous &nbsp; <kbd>]</kbd> Next failure</div></div>
+        <div hidden><small>After an edit / Partial run</small><strong>1/2 AC partial</strong><p><b>✓ custom-2</b> &nbsp; · &nbsp; sample-1 not rerun</p><div><kbd>t</kbd> Run all tests</div></div>
+        <div hidden><small>05 / Language profiles</small><strong>Compile on your terms</strong><p>$ verd lang list<br>$ verd lang show cpp</p><div><kbd>5</kbd> Settings</div></div>
+        <div hidden><small>Terminal / Local handoff</small><strong>From a link to your editor</strong><p>$ verd open https://codeforces.com/contest/1900/problem/A</p><div><kbd>e</kbd> Edit the solution</div></div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -94,8 +148,8 @@
 </section>
 
 <section class="verdict" id="verdict">
-  <h2>Know the verdict before the judge does</h2>
-  <p class="rv" style="--i:1">AC, WA, TLE, RE, MLE and CE are decided on your machine, with time and memory per test, before you spend a real submission. A failure says why in plain words and points at the source line when it can.</p>
+  <h2>Catch the case the samples missed.</h2>
+  <p class="rv" style="--i:1">For Watermelon, an even weight is not enough. A weight of 2 cannot split into two positive even parts. Try the fix below. Local tests cannot predict the judge’s hidden cases.</p>
   <p class="readout rv" style="--i:2" id="vread" aria-live="polite">custom-2 &nbsp;WA<br>want NO, got YES</p>
   <p class="hint rv" style="--i:3" id="vhint">Fix the w = 2 case, then press <kbd>t</kbd>.</p>
   <button class="key big" id="vkey" type="button" aria-label="Run the tests again"><span>t</span></button>

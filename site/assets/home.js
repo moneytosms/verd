@@ -9,13 +9,9 @@
   var NV = '<pre class="nv"><b> 30 </b><u>void</u> solve() {\n<b> 31 </b>    <u>int</u> w;\n<b> 32 </b>    cin &gt;&gt; w;\n<b> 33 </b>    YES(w % 2 == 0<em> &amp;&amp; w &gt; 2</em>);\n<b> 34 </b>}\n<b> 35 </b>\n<b> 36 </b><u>int</u> main() {\n<b> 37 </b>    ios::sync_with_stdio(<u>false</u>);\n<b> 38 </b>    cin.tie(<u>nullptr</u>);\n<b> 39 </b>    <u>int</u> T = 1;\n<b> 40 </b>    <u>while</u> (T--) solve();\n<b> 41 </b>    <u>return</u> 0;\n<b> 42 </b>}\n<span class="bar2"> main.cpp                         33,29 </span>:w</pre>';
   function frame(el, id, wipe) {
     el.innerHTML = '<pre>' + VF.f[id] + '</pre>' + (id === 'nfix' ? NV : '');
-    if (phone.matches) el.scrollLeft = id === 'nfix' || id === '01' ? 0 : el.scrollWidth; // phones scroll: the tests pane is on the right
+    if (phone.matches) el.scrollLeft = id === 'nfix' || id === '01' || id === '05' ? 0 : el.scrollWidth; // phones scroll: the tests pane is on the right
     if (wipe && !calm) { el.classList.remove('wipe'); void el.offsetWidth; el.classList.add('wipe') }
   }
-
-  // --- headline: words rise one by one
-  var h1 = document.querySelector('.hero h1');
-  h1.innerHTML = h1.textContent.split(' ').map(function (w, n) { return '<span class="w"><i style="--n:' + n + '">' + w + '</i></span>' }).join(' ');
 
   // --- hero: real frames of 4A Watermelon, advanced by the real keys
   var S = [
@@ -29,30 +25,28 @@
   ];
   var MOOD = { '19': 'wa', '20': 'wa', '32': 'ac' };
   var term = $('term'), now = $('now'), cue = $('cue'), stage = $('stage');
-  var at = 0, timers = [], auto = null, typing = null;
+  var at = 0, timers = [];
   function paint(id, first) { frame(term, id, first); stage.className = 'stage ' + (MOOD[id] || '') }
-  function type(text) {
-    clearInterval(typing);
-    if (calm) { cue.textContent = text; return }
-    var n = 0; cue.textContent = '';
-    typing = setInterval(function () { cue.textContent = text.slice(0, ++n); if (n >= text.length) clearInterval(typing) }, 22);
-  }
   function go(i) {
     timers.forEach(clearTimeout); timers = [];
     at = (i + S.length) % S.length;
     var s = S[at];
-    s.f.forEach(function (id, n) { n ? timers.push(setTimeout(paint, n * 640, id)) : paint(id, true) });
-    now.textContent = s.key; type(s.cue);
+    if (calm) paint(s.f[s.f.length - 1], false);
+    else s.f.forEach(function (id, n) { n ? timers.push(setTimeout(paint, n * 640, id)) : paint(id, true) });
+    now.textContent = s.key;
+    now.setAttribute('aria-label', s.cue);
+    term.setAttribute('aria-label', 'Watermelon demo: ' + s.cue);
+    cue.textContent = s.cue;
+    $('progress').textContent = '0' + (at + 1) + ' / 0' + S.length;
   }
-  function press(user) {
-    if (user) clearInterval(auto);
+  function press() {
     now.classList.add('down'); setTimeout(function () { now.classList.remove('down') }, 140);
     go(at + 1);
   }
-  now.onclick = function () { press(true) };
+  now.onclick = press;
+  $('restart').onclick = function () { go(0) };
   go(0);
-  var heroSeen = true;
-  if (!calm) auto = setInterval(function () { if (heroSeen && !document.hidden) press(false) }, 3400);
+
   // the rig leans a little toward the pointer
   var rig = $('rig');
   if (!calm && matchMedia('(hover: hover)').matches) {
@@ -70,20 +64,49 @@
   var row = KEYS.map(function (k) { return '<span><b class="key" data-k="' + k[0] + '">' + k[0] + '</b>' + k[1] + '</span>' }).join('');
   $('band').firstElementChild.innerHTML = row + row;
 
-  // --- how it works: the step in the middle of the screen picks the frame
-  var chapters = [].slice.call($('chapters').children), howterm = $('howterm'), shown;
-  function chapter(li) {
-    if (li === shown) return; shown = li;
-    chapters.forEach(function (c) { c.classList.toggle('on', c === li) });
-    frame(howterm, li.dataset.f, true);
+  // Users can inspect any step without having to scroll the document.
+  var chapters = Array.from($('chapters').children), current = 0;
+  var buttons = chapters.map(function (li, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = ['Pick', 'Read', 'Edit', 'Test', 'Stress', 'Submit'][i];
+    b.onclick = function () { chapter(i) };
+    b.onkeydown = function (e) {
+      var delta = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!delta) return;
+      e.preventDefault();
+      chapter(i + delta); buttons[current].focus();
+    };
+    $('stops').appendChild(b);
+    return b;
+  });
+  function chapter(index) {
+    current = (index + chapters.length) % chapters.length;
+    chapters.forEach(function (c, i) {
+      c.hidden = i !== current;
+      buttons[i].setAttribute('aria-pressed', i === current);
+    });
+    $('counter').textContent = (current + 1) + ' / ' + chapters.length + ' · ' + buttons[current].textContent;
+    $('howterm').setAttribute('aria-label', 'Verd preview: ' + buttons[current].textContent);
+    $('next').textContent = current === chapters.length - 1 ? 'Start over ↺' : 'Next →';
+    frame($('howterm'), chapters[current].dataset.f, true);
   }
-  if (phone.matches) {
-    chapters.forEach(function (li) { var d = document.createElement('div'); d.className = 'term'; d.setAttribute('data-ui', ''); li.appendChild(d); frame(d, li.dataset.f) });
-  } else if ('IntersectionObserver' in window) {
-    var cio = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) chapter(e.target) }) }, { rootMargin: '-45% 0px -45% 0px' });
-    chapters.forEach(function (li) { cio.observe(li) });
-    chapter(chapters[0]);
-  } else chapter(chapters[0]);
+  $('previous').onclick = function () { chapter(current - 1) };
+  $('next').onclick = function () { chapter(current + 1) };
+  $('tour-nav').hidden = false;
+  chapter(0);
+
+  var stories = Array.from($('stories').children), demos = Array.from($('examples').children);
+  stories.forEach(function (d, i) {
+    d.addEventListener('toggle', function () {
+      if (!d.open) return;
+      stories.forEach(function (other, j) {
+        if (other !== d) other.open = false;
+        demos[j].hidden = i !== j;
+      });
+      $('demopos').textContent = '0' + (i + 1) + ' / 0' + stories.length;
+    });
+  });
 
   // --- film
   var vid = $('vid'), player = $('player');
@@ -106,25 +129,31 @@
   var themes = $('themes'), dial = $('tdial'), names = [].slice.call($('tnames').children);
   function theme() {
     var i = +dial.value, t = T[i];
+    dial.setAttribute('aria-valuetext', t[0]);
     themes.style.setProperty('--tac', t[1]); themes.style.setProperty('--ton', t[2]); themes.style.setProperty('--tbg', t[3]);
     $('tname').textContent = t[0]; $('tframe').innerHTML = VF.f['set0' + i];
     names.forEach(function (li, n) { li.className = n === i ? 'on' : '' });
   }
   dial.oninput = theme; theme();
-  names.forEach(function (li, n) { li.onclick = function () { dial.value = n; theme() } });
+  names.forEach(function (li, n) {
+    var b = document.createElement('button');
+    b.textContent = li.textContent; b.type = 'button';
+    b.onclick = function () { dial.value = n; theme() };
+    li.replaceChildren(b);
+  });
 
   // --- keys: the page answers to the same keys verd does
   var inView = {};
   if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { inView[e.target.id] = e.isIntersecting; if (e.target.id === 'top') heroSeen = e.isIntersecting }) }, { threshold: .35 });
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { inView[e.target.id] = e.isIntersecting; }) }, { threshold: .35 });
     [$('top'), sec].forEach(function (el) { io.observe(el) });
     new IntersectionObserver(function (es, o) { es.forEach(function (e) { if (e.isIntersecting) { player.classList.add('in'); o.disconnect() } }) }, { threshold: .2 }).observe($('film')); // the player itself is clipped away, so it never intersects
   } else { inView.top = true; player.classList.add('in') }
   addEventListener('keydown', function (e) {
-    if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
     document.querySelectorAll('.band [data-k="' + (window.CSS && CSS.escape ? CSS.escape(e.key) : e.key) + '"]').forEach(function (k) { k.classList.add('lit'); setTimeout(function () { k.classList.remove('lit') }, 420) });
     if (inView.verdict && e.key === 't') return verdict();
-    if (inView.top && (e.key === S[at].key || (at === S.length - 1 && e.key === 'Enter' && e.target === document.body))) press(true);
+    if (inView.top && (e.key === S[at].key || (at === S.length - 1 && e.key === 'Enter' && e.target === document.body))) press();
   });
 
   // --- install dialog
