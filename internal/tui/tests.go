@@ -25,7 +25,9 @@ type testRun struct {
 	diff     bool
 	diffOff  int
 	diffInit bool
-	only     bool           // a single-test rerun: results of the other tests are kept
+	only     bool           // rerun of selected tests
+	suiteKey string         // results may only be combined within this suite
+	total    int            // test count before filtering
 	live     *runner.Result // partial output of the running test (Live runs)
 }
 
@@ -70,11 +72,11 @@ func (m Model) runTests(only []string) (Model, tea.Cmd) {
 		id = m.run.id + 1
 	}
 	m.errMsg = ""
-	var kept []runner.Result
-	if len(only) > 0 && m.run != nil {
-		kept = m.run.results
+	run := &testRun{id: id, cancel: cancel, running: true, only: len(only) > 0}
+	if run.only && m.run != nil {
+		run.results, run.suiteKey, run.total = m.run.results, m.run.suiteKey, m.run.total
 	}
-	m.run = &testRun{id: id, cancel: cancel, running: true, only: len(only) > 0, results: kept}
+	m.run = run
 	m = m.loadCases()
 	return m, listen(id, ch)
 }
@@ -114,6 +116,10 @@ func (m Model) onTestEvent(msg testEventMsg) (Model, tea.Cmd) {
 	case runner.CompileStarted:
 		r.compile = "compiling..."
 	case runner.CompileFinished:
+		if ev.SuiteKey == "" || ev.SuiteKey != r.suiteKey {
+			r.results = nil // do not show a clean sweep assembled from different Solutions
+		}
+		r.suiteKey, r.total = ev.SuiteKey, ev.TestCount
 		switch {
 		case ev.Err != "":
 			r.compile = shortPaths(ev.Err)
@@ -143,6 +149,9 @@ func (m Model) onTestEvent(msg testEventMsg) (Model, tea.Cmd) {
 					break
 				}
 			}
+		}
+		if r.overall == runner.AC && r.total > len(r.results) {
+			r.overall = "partial"
 		}
 		m = m.cmCountRun(r.overall)
 	}
@@ -301,7 +310,7 @@ func (m Model) testsPanel() []string {
 		}
 	}
 	if !r.running && len(r.results) > 0 {
-		lines = append(lines, st.Dim.Render(fmt.Sprintf("  %d/%d AC  max %d ms  max %.1f MB   n/p select  d diff  f full  space mark  R run marked  F rerun failed", passed, len(r.results), maxMS, maxMB)))
+		lines = append(lines, st.Dim.Render(fmt.Sprintf("  %d/%d AC  max %d ms  max %.1f MB   n/p select  d diff  f full  space mark  R run marked  F rerun failed", passed, max(r.total, len(r.results)), maxMS, maxMB)))
 	}
 	return lines
 }

@@ -288,7 +288,7 @@ func (m Model) testsLines(w, h int) ([]string, string, []int) {
 	end := min(len(list), start+room)
 	lines = append(lines, list[start:end]...)
 	if r != nil && !r.running && len(r.results) > 0 {
-		note = fmt.Sprintf("%d/%d AC", passed, len(r.results))
+		note = fmt.Sprintf("%d/%d AC", passed, max(r.total, len(r.results)))
 		if r.overall != "" && r.overall != runner.AC {
 			note += " " + strings.TrimSpace(r.overall)
 		}

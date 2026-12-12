@@ -4,8 +4,6 @@ package runner
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -110,6 +108,8 @@ const (
 
 type Event struct {
 	Kind        EventKind
+	SuiteKey    string // CompileFinished: opaque identity for merging partial Test Runs
+	TestCount   int    // before applying Only
 	Cached      bool   // CompileFinished: binary reused
 	Interpreted bool   // CompileFinished: nothing to compile
 	Err         string // CompileFinished: compiler output when it failed
@@ -138,7 +138,11 @@ func Run(ctx context.Context, spec Spec) <-chan Event {
 			ch <- Event{Kind: Done, Verdict: CE}
 			return
 		}
-		ch <- Event{Kind: CompileFinished, Cached: cached, Interpreted: len(spec.Lang.Compile) == 0}
+		ev := Event{Kind: CompileFinished, Cached: cached, Interpreted: len(spec.Lang.Compile) == 0, TestCount: len(spec.Tests)}
+		if spec.Live { // only interactive runs reuse per-case verdicts
+			ev.SuiteKey = r.suiteKey()
+		}
+		ch <- ev
 		overall := AC
 		for _, t := range spec.Tests {
 			if ctx.Err() != nil {
@@ -183,40 +187,62 @@ func (r *run) vars() map[string]string {
 	return map[string]string{"{src}": r.spec.Solution, "{bin}": r.bin, "{dir}": filepath.Dir(r.spec.Solution), "{include}": config.IncludeDir()}
 }
 
-// compile builds the Solution unless an identical build (source + compile argv) is cached.
+// compile builds the Solution unless this workspace, toolchain, source and local headers match a cached build.
 func (r *run) compile() (cached bool, err error) {
 	if len(r.spec.Lang.Compile) == 0 {
 		return true, nil // interpreted
 	}
-	src, err := os.ReadFile(r.spec.Solution)
+	base, err := r.buildKey()
 	if err != nil {
 		return false, err
 	}
-	h := sha256.New()
-	h.Write(src)
-	h.Write([]byte{0})
-	h.Write([]byte(strings.Join(r.spec.Lang.Compile, "\x00")))
-	r.bin = filepath.Join(r.spec.CacheDir, hex.EncodeToString(h.Sum(nil)))
-	if st, err := os.Stat(r.bin); err == nil && st.Mode().IsRegular() {
-		return true, nil
+	dir := filepath.Dir(r.spec.Solution)
+	track := trackHeaders(r.spec.Lang.Compile)
+	depfile := base + ".d"
+	final, reusable := base, true
+	if track {
+		final, reusable = headerKey(base, dir, depfile)
+	}
+	if reusable {
+		if st, err := os.Stat(final); err == nil && st.Mode().IsRegular() {
+			r.bin = final
+			return true, nil
+		}
 	}
 	if err := os.MkdirAll(r.spec.CacheDir, 0o755); err != nil {
 		return false, err
 	}
-	tmp := r.bin + ".tmp" // a failed or interrupted build must not look cached
-	final := r.bin
+	// Isolate simultaneous builds (editor save + manual test, or two CLIs).
+	work, err := os.MkdirTemp(r.spec.CacheDir, ".build-*")
+	if err != nil {
+		return false, err
+	}
+	defer os.RemoveAll(work)
+	tmp := filepath.Join(work, "out")
 	r.bin = tmp
 	argv := expand(r.spec.Lang.Compile, r.vars())
+	if track {
+		argv = append(argv, "-MMD", "-MF", tmp+".d", "-MT", "verd")
+	}
 	cmd := exec.CommandContext(r.ctx, argv[0], argv[1:]...)
 	cmd.Dir = filepath.Dir(r.spec.Solution)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
-		os.Remove(tmp)
 		msg := strings.TrimSpace(string(out))
 		if msg == "" {
 			msg = err.Error()
 		}
 		return false, errors.New(msg)
+	}
+	if track {
+		if key, ok := headerKey(base, dir, tmp+".d"); ok {
+			final = key
+			// Binary hits remain safe if the optional index cannot be saved.
+			_ = os.Rename(tmp+".d", depfile)
+		} else {
+			// An unparseable depfile must not enable reuse of a stale binary.
+			final = base + "-" + filepath.Base(work)
+		}
 	}
 	if err := os.Rename(tmp, final); err != nil {
 		return false, err

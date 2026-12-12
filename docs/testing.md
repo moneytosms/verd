@@ -59,10 +59,10 @@ Seeds are deterministic, so the same buggy Solution reports the same counterexam
 
 ### Going faster
 
-Iterations run in parallel (`--jobs N`, default CPU count, max 16). Two opt-in flags cut process spawns further; the reported seed and verdicts are unchanged.
+Iterations run in parallel (`--jobs N`, default CPU count, max 16). Two opt-in flags cut process spawns further.
 
 - `--batch N`: `gen` runs once per N seeds as `gen <first seed> <N>` and prints N cases, each followed by a line `---`.
-- `--multi N`: for multi-test problems. Solution and brute read `t` then `t` cases, `gen` prints one case without `t`, and N cases go through one process pair. If a batch disagrees or fails, verd reruns its seeds one by one (input `1` then the case) to report the exact seed.
+- `--multi N`: for multi-test problems. Solution and brute read `t` then `t` cases, `gen` prints one case without `t`, and N cases go through one process pair. If a batch disagrees or fails, verd reruns its seeds one by one (input `1` then the case) to report the exact seed. If each case passes in isolation, verd keeps the original failing input and reports the seed range. This catches state carried over between cases.
 
 Trivial C++ programs, 16 threads: ~3.8k iterations/s default, ~5.4k with `--batch 100`, ~290k with `--batch 100 --multi 100` (`go test ./internal/stress -bench .`).
 
@@ -76,6 +76,10 @@ Trivial C++ programs, 16 threads: ~3.8k iterations/s default, ~5.4k with `--batc
 - verd writes `debug.h` into `~/.local/share/verd/include` and a `compile_flags.txt` into the Workspace root so clangd finds it. Re-run `verd init --force` to refresh your Templates (existing ones are never overwritten otherwise).
 
 ### Partial runs and failures
+
+A partial rerun keeps earlier verdicts only when the build, tests and comparison settings match. After editing a Solution, a passing subset can show `1/2 AC partial`; press `t` to check the full suite. Custom checkers always require a full run for an all-clear.
+
+The compile cache tracks source, compile arguments, the resolved compiler and workspace. Regular GCC and Clang builds also track local headers, including nested includes. Custom compiler wrappers and builds that set their own dependency flags do not provide automatic header tracking.
 
 - `space` marks a test, `R` runs only the marked tests (or the selected one if none is marked), `F` reruns only the tests that did not pass. `verd test <file> -t sample-1,custom-2` does the same from the shell.
 - When a test ends `WA` or `RE` and the compiler is `g++`/`gcc`, verd rebuilds the Solution once with `-fsanitize=address,undefined` and `-D_GLIBCXX_DEBUG` and reruns that test. If this finds a memory error, undefined behavior or an out-of-range container access, its message replaces stderr (marked `[verd: rerun with sanitizers]`) and the `why:` / `at:` lines point at your line. Verdicts are never changed by it. If the sanitizer build fails, verd carries on without it.
