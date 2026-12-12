@@ -30,16 +30,19 @@ const (
 
 // docOrder is the sidebar order; blurb is the card text on the docs index.
 var docOrder = []struct{ file, blurb string }{
+	{"next-release", "Try the development build in a terminal, desktop window, browser or editor."},
 	{"customizing", "Set up and restyle verd from the CLI: shortcuts, themes, layout, reading. Written for people and agents."},
 	{"config", "Every config key, languages, Templates and where verd keeps files."},
 	{"keys", "Every shortcut, generated from the keymap, plus search and filter syntax."},
 	{"testing", "Test Runs, Comparison Modes, Custom Tests and the stress workflow."},
-	{"neovim", "Split modes and copy-pasteable keymaps for verd test, submit and stress."},
+	{"practice", "Start offline, revisit problems and replay a failed test."},
+	{"neovim", "Install the Neovim plugin, configure LazyVim or use plain keymaps."},
 	{"embedded-pane", "Running Neovim inside verd: focus keys, sides, zoom, known gaps."},
 	{"sources", "CSES next to Codeforces, the Source filter and manual solved marks."},
 	{"submit", "Browser handoff, direct mode, verd login and the risks."},
 	{"contests", "Virtual, practice and live contest sessions: timer, scoring, hidden ratings."},
 	{"editorials", "Where editorials come from, hint-by-hint reveal and offline use."},
+	{"cli-api", "Versioned JSON commands for local editors and desktop clients."},
 }
 
 // guideOrder is the Guide chapters in reading order (docs/guide/<file>.md); title is the sidebar label.
@@ -143,7 +146,13 @@ func build(out string) (err error) {
 		must(err)
 		body, title, toc := render(src, "")
 		titles[d.file], bodies[d.file], tocs[d.file] = title, body, toc // full page title; sidebar uses the short one below
-		short := map[string]string{"customizing": "Customizing", "neovim": "Neovim and editors"}
+		short := map[string]string{
+			"next-release": "Development preview",
+			"customizing":  "Customizing",
+			"practice":     "Practice",
+			"neovim":       "Neovim and editors",
+			"cli-api":      "CLI API",
+		}
 		if t, ok := short[d.file]; ok {
 			title = t
 		}

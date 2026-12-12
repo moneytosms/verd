@@ -15,7 +15,13 @@
   <a href="./LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-bb9af7?labelColor=1a1b26"></a>
 </p>
 
-**verd** is a terminal companion for competitive programming: [Codeforces](https://codeforces.com) and the [CSES Problem Set](https://cses.fi/problemset/) today, more providers (USACO is next) planned. Find a Problem, read the statement, write the Solution in Neovim, run it against Sample Tests and your own, hunt for counterexamples with a stress test, submit, and watch the Verdict arrive. One keyboard-driven TUI, no browser tab for the loop.
+**verd** is a competitive programming workspace for [Codeforces](https://codeforces.com) and the optional [CSES Problem Set](https://cses.fi/problemset/). Read a problem, edit in your own editor, run samples locally and stress-test your solution before submitting.
+
+**[Install the published CLI](#install)** or **[try the development build](./docs/next-release.md)**. The preview shares one workspace across the terminal, Wails desktop app and Neovim. Choose where to start:
+
+- [First solve](./docs/next-release.md#new-to-competitive-programming) · Try the offline lesson on desktop or in a terminal.
+- [From the browser](./docs/next-release.md#starting-from-a-problem-in-the-browser) · Read in Focus mode or send a problem to Verd from Chrome or Firefox.
+- [Terminal or editor](./docs/next-release.md#terminal-or-editor) · Use the TUI, stock Neovim or LazyVim.
 
 <p align="center">
   <img src="./assets/readme/loop.svg" width="100%" alt="The verd loop: pick, read, edit, test, stress, submit.">
@@ -63,7 +69,7 @@ Or download a tarball from the [Releases](https://github.com/moneytosms/verd/rel
 
 Check it worked with `verd --version`. Update later with `verd update` (or re-run the installer). When a newer release exists, verd also tells you inside the TUI and asks whether to update (`y` updates, `n` or `esc` dismisses). The first launch after an update shows a **What's new** screen with the release notes; `verd update` prints the notes of every release you skipped.
 
-You also need `nvim` for editing, a compiler or interpreter for your languages (`g++`, `gcc`, `python3` by default), and optionally `tmux` or `herdr` for the editor split.
+You also need an editor (`nvim` by default), a compiler or interpreter for your languages (`g++`, `gcc`, `python3` by default), and optionally `tmux` or `herdr` for the editor split.
 
 ## Quickstart (five minutes)
 
@@ -83,6 +89,8 @@ verd --here                     # same, but keep Solutions in the current direct
 **Lost? Press `ctrl+k`.** The command palette fuzzy-runs any action or setting (yes/no settings like the footer flip in place). In Settings, `/` searches every option by name, key and description. `Z` is zen mode: only the statement and tests. Press `?` on any screen for its key list (`/` there searches it). The complete and always-current key reference is [docs/keys.md](./docs/keys.md), which is generated from your bindings.
 
 ## Run it from Neovim
+
+For the development build, see [verd.nvim for stock Neovim and LazyVim](./docs/neovim.md#optional-verdnvim-plugin). For the published CLI, no plugin is required.
 
 verd's TUI is the server. A `verd test`, `verd submit` or `verd stress` started from Neovim talks to the running TUI over a Unix socket and shows up in its pane; with no TUI running it runs headless and prints the result.
 
@@ -150,7 +158,11 @@ New here? Follow the **[Guide](./docs/guide/start.md)** (also at [moneytosms.git
 | [Editorials](./docs/editorials.md) | Where editorials come from, hint-by-hint reveal, offline use. |
 | [Contest sessions](./docs/contests.md) | Virtual, practice and live sessions: timer, scoring, hidden ratings. |
 | [Sources](./docs/sources.md) | CSES next to Codeforces, the Source filter, manual solved marks, and what USACO would need. |
-| [Neovim](./docs/neovim.md) | Split modes and copy-pasteable keymaps. |
+| [Neovim](./docs/neovim.md) | Plugin setup, split modes and keymaps. |
+| [Practice](./docs/practice.md) | Offline lesson, redo queue and failure replay (preview). |
+| [Desktop](./desktop/README.md) | Build and verify the Wails bundle for macOS or Linux (preview). |
+| [Browser companion](./extension/README.md) | Focus, pairing and Solve in Verd (preview). |
+| [CLI API](./docs/cli-api.md) | JSON protocol, safety and benchmarks for local integrations (preview). |
 | [Submitting](./docs/submit.md) | Browser handoff, direct mode, `verd login`, risks. |
 | [Embedded pane](./docs/embedded-pane.md) | Running Neovim inside verd, known gaps, promotion checklist. |
 | [Design decisions](./docs/adr) | Why submit defaults to the browser, why a multiplexer split, why no daemon. |

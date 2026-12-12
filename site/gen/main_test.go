@@ -35,7 +35,7 @@ var (
 )
 
 func checkPagesExist(t *testing.T, out string) {
-	for _, f := range []string{"index.html", "install.html", "usage.html", "guide/index.html", "guide/start.html", "guide/companion.html", "guide/troubleshooting.html", "docs/index.html", "docs/contests.html", "docs/editorials.html"} {
+	for _, f := range []string{"index.html", "install.html", "usage.html", "guide/index.html", "guide/start.html", "guide/companion.html", "guide/troubleshooting.html", "docs/index.html", "docs/contests.html", "docs/editorials.html", "docs/practice.html", "docs/next-release.html", "docs/cli-api.html"} {
 		if _, err := os.Stat(filepath.Join(out, f)); err != nil {
 			t.Errorf("missing page %s", f)
 		}
