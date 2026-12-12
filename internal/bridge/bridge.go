@@ -19,7 +19,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -166,31 +165,31 @@ func (s *Server) Offer(p cf.Problem, compiler int, src []byte) {
 
 // sign over the raw body and exact destination; the pairing key is never sent
 // over HTTP. Reject a replay, including a captured request from a previous run.
-func (s *Server) authorize(r *http.Request, body []byte) bool {
+func (s *Server) authorize(r *http.Request, body []byte) string {
 	origin := r.Header.Get("Origin")
 	if len(r.Header.Values("Origin")) != 1 || !originPattern.MatchString(origin) || r.Host != s.addr || r.URL.RawQuery != "" || r.URL.RawPath != "" || r.URL.IsAbs() {
-		return false
+		return ""
 	}
 	ts, nonce := r.Header.Get("X-Verd-Time"), r.Header.Get("X-Verd-Nonce")
 	at, err := strconv.ParseInt(ts, 10, 64)
 	now := s.now().UnixMilli()
 	if err != nil || at < s.started || at < now-30000 || at > now+2000 || !noncePattern.MatchString(nonce) {
-		return false
+		return ""
 	}
 	sig, err := hex.DecodeString(r.Header.Get("X-Verd-Signature"))
 	if err != nil {
-		return false
+		return ""
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.pair.Key == "" || s.pair.Origin != "" && s.pair.Origin != origin {
-		return false
+		return ""
 	}
 	mac := hmac.New(sha256.New, []byte(s.pair.Key))
 	fmt.Fprintf(mac, "%s\n%s\n%s\n%s\n%s\n%s\n", r.Method, r.Host, r.URL.Path, origin, ts, nonce)
 	mac.Write(body)
 	if !hmac.Equal(mac.Sum(nil), sig) {
-		return false
+		return ""
 	}
 	for n, t := range s.seen {
 		if t < now-30000 {
@@ -198,15 +197,15 @@ func (s *Server) authorize(r *http.Request, body []byte) bool {
 		}
 	}
 	if _, exists := s.seen[nonce]; exists || len(s.seen) >= 512 {
-		return false
+		return ""
 	}
 	if s.pair.Origin == "" {
 		if err := s.save(pairing{Key: s.pair.Key, Origin: origin}); err != nil {
-			return false
+			return ""
 		}
 	}
 	s.seen[nonce] = at
-	return true
+	return s.pair.Key
 }
 
 type request struct {
@@ -234,15 +233,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	// Extension workers use host permissions, not page CORS. No preflight exceptions.
 	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 1024))
-	if err != nil || !s.authorize(r, b) {
+	if err != nil {
+		w.WriteHeader(http.StatusForbidden)
+		return
+	}
+	key := s.authorize(r, b)
+	if key == "" {
 		w.WriteHeader(http.StatusForbidden)
 		return
 	}
 	// Verify the peer in both directions: a different process occupying the
 	// configured port must not be able to fill arbitrary code into a form.
-	s.mu.Lock()
-	key := s.pair.Key
-	s.mu.Unlock()
 	reply := func(status int, v any) {
 		data, err := json.Marshal(v)
 		if err != nil {
@@ -303,7 +304,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	s.mu.Lock()
 	next := s.next
-	if next == nil || !s.now().Before(next.expires) || next.Contest != p.ContestID || next.Index != p.Index || !strings.EqualFold(s.pair.Origin, r.Header.Get("Origin")) {
+	if next == nil || !s.now().Before(next.expires) || next.Contest != p.ContestID || next.Index != p.Index || s.pair.Key != key || s.pair.Origin != r.Header.Get("Origin") {
 		s.mu.Unlock()
 		w.WriteHeader(204)
 		return

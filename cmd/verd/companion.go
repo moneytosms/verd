@@ -3,13 +3,13 @@ package main
 import (
 	"context"
 	"errors"
-	"github.com/moneytosms/verd/internal/ipc"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/moneytosms/verd/internal/bridge"
 	"github.com/moneytosms/verd/internal/cf"
 	"github.com/moneytosms/verd/internal/config"
+	"github.com/moneytosms/verd/internal/ipc"
 	"github.com/moneytosms/verd/internal/tui"
 )
 

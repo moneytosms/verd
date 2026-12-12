@@ -1,8 +1,9 @@
 package tui
 
 import (
-	"github.com/moneytosms/verd/internal/cf"
 	"testing"
+
+	"github.com/moneytosms/verd/internal/cf"
 )
 
 func TestBrowserOpen(t *testing.T) {
