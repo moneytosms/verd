@@ -31,6 +31,32 @@ var helpGroups = []string{"Get started", "The contest loop", "Customize", "Accou
 
 var helpDocs = []cmdDoc{
 	{
+		Name: "api", Group: "The contest loop", Summary: "query Verd from an editor or desktop client",
+		Usage:    []string{"verd api list [--query TEXT] [--limit N] [--offset N] [--source cf|cses] [--status solved|attempted|unsolved] [--max-rating N] [--refresh]", "verd api problem ID|URL", "verd api edit ID|URL [--lang LANG]", "verd api test FILE", "verd api doctor"},
+		About:    "Prints one versioned JSON response. List is offline unless you request a refresh. Problem uses the statement cache, fetching missing details. Edit prepares a Solution without launching an editor. Test runs the local toolchain and your code, never submits. See docs/cli-api.md.",
+		Exit:     "0 success, 1 completed with failing checks or a non-AC verdict, 2 request failed.",
+		Examples: []opt{{"verd api problem 0First", "offline lesson"}, {"verd api list --query graphs --limit 20", "first page of cached matches"}, {"verd api edit 1900A --lang cpp", "get a Solution path"}},
+		See:      []string{"learn", "test", "doctor"},
+	},
+	{
+		Name: "learn", Group: "Get started", Summary: "try a first problem offline",
+		Usage: []string{"verd learn [--lang cpp|c|python] [--json]"},
+		About: "Create a local starter and three examples in your workspace, with no account or network. Fix the starter, then run verd test against the printed path. Existing edits are kept.",
+		See:   []string{"test", "replay", "redo"},
+	},
+	{
+		Name: "redo", Group: "The contest loop", Summary: "schedule another attempt",
+		Usage: []string{"verd redo [list|add FILE [NOTE]|later FILE|done FILE] [--json]"},
+		About: "Keep a review queue for the current workspace. Add a short note explaining what to revisit, snooze a problem with later or finish it with done.",
+		See:   []string{"learn", "replay"},
+	},
+	{
+		Name: "replay", Group: "The contest loop", Summary: "inspect or rerun a saved failure",
+		Usage: []string{"verd replay [list|show FILE|run FILE|forget FILE] [--json]"},
+		About: "Inspect a saved counterexample, test the current Solution against it, or remove the local record. Set VERD_NO_REPLAY=1 to opt out of saving new failures.",
+		See:   []string{"test", "stress", "redo"},
+	},
+	{
 		Name: "lang", Group: "Customize", Summary: "manage language profiles and compiler flags",
 		Usage:    []string{"verd lang list | show NAME", "verd lang add|edit NAME [--field value ...]", "verd lang rm NAME"},
 		About:    "Add a language or change its commands without hand-editing TOML. Presets: rust, go, java, javascript. A command is whitespace-delimited, or a JSON string array for arguments with spaces. No shell is invoked. Compiled profiles require {src} and {bin} in compile, and {bin} in run. An interpreter uses {src} in run. Removing a built-in restores its defaults. Existing solutions stay on disk.",
@@ -78,7 +104,8 @@ var helpDocs = []cmdDoc{
 	},
 	{
 		Name: "test", Group: "The contest loop", Summary: "run Sample and Custom Tests",
-		Usage:    []string{"verd test <file>"},
+		Usage:    []string{"verd test <file> [-v] [-t NAME,...]"},
+		Flags:    []opt{{"-v", "show input, expected, stdout and stderr"}, {"-t NAME,...", "run only the named tests"}},
 		About:    "Builds the Solution and runs it against the Problem's Sample Tests and your Custom Tests, then prints a Verdict per test. <file> is a Solution inside the Workspace (<workspace>/<contest>/<index>/main.<ext>); the Problem and language come from its path.\n\nWhen the TUI is running, the run shows up in its pane and the result is also printed here. Otherwise it runs headless. Bind it to a key in your editor, for example in Neovim: vim.keymap.set(\"n\", \"<leader>vt\", ...).",
 		Exit:     "0 only if every test is AC.",
 		Examples: []opt{{"verd test ~/verd/1900/A/main.cpp", ""}},

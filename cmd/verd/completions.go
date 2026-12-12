@@ -5,6 +5,8 @@ import (
 	"io"
 
 	"github.com/moneytosms/verd/internal/config"
+	"github.com/moneytosms/verd/internal/theme"
+	"github.com/moneytosms/verd/internal/tui"
 )
 
 // completionsCmd handles `verd completions bash|zsh|fish` and the hidden `verd __complete <what>`.
@@ -30,7 +32,6 @@ func completionsCmd(out io.Writer, args []string) error {
 }
 
 // completeCmd handles `verd __complete config-keys|key-actions|themes`.
-// For now, returns empty completions (full implementation would use internals).
 func completeCmd(out io.Writer, what string) error {
 	switch what {
 	case "config-keys":
@@ -38,13 +39,11 @@ func completeCmd(out io.Writer, what string) error {
 			fmt.Fprintln(out, k)
 		}
 	case "key-actions":
-		// Static list of key actions
-		fmt.Fprintln(out, "common.help")
-		fmt.Fprintln(out, "common.dismiss_toast")
-		// ... (would be many more in full version)
+		for _, k := range tui.KeyActions(nil) {
+			fmt.Fprintln(out, k.Context+"."+k.Action)
+		}
 	case "themes":
-		// Static list of themes
-		for _, n := range []string{"terminal", "tokyo-night", "dracula", "catppuccin", "gruvbox", "nord", "one-dark", "solarized"} {
+		for _, n := range theme.Names() {
 			fmt.Fprintln(out, n)
 		}
 	default:
@@ -66,6 +65,15 @@ _verd_complete() {
     cword=$COMP_CWORD
 
     case "${words[1]}" in
+        api|redo|replay)
+            if [[ "$cword" -eq 2 ]]; then
+                case "${words[1]}" in
+                    api) COMPREPLY=($(compgen -W "list problem edit test doctor" -- "$cur")) ;;
+                    redo) COMPREPLY=($(compgen -W "list add later done" -- "$cur")) ;;
+                    replay) COMPREPLY=($(compgen -W "list show run forget" -- "$cur")) ;;
+                esac
+            fi
+            ;;
         lang)
             if [[ "$cword" -eq 2 ]]; then
                 COMPREPLY=($(compgen -W "list show add edit rm" -- "$cur"))
@@ -96,7 +104,7 @@ _verd_complete() {
             ;;
         *)
             if [[ "$cword" -eq 1 ]]; then
-                COMPREPLY=($(compgen -W "init setup lang open config test stress snippet editorial help submit update uninstall daily sync login logout keys themes doctor completions schema version" -- "$cur"))
+                COMPREPLY=($(compgen -W "init setup learn redo replay api lang open config test stress snippet editorial help submit update uninstall daily sync login logout keys themes doctor completions schema version" -- "$cur"))
             fi
             ;;
     esac
@@ -120,6 +128,10 @@ _verd() {
             local commands=(
                 "init:write config and Templates"
                 "setup:guided setup"
+                "api:query from an editor"
+                "replay:rerun a saved failure"
+                "redo:schedule another attempt"
+                "learn:try a first problem offline"
                 "lang:manage language profiles"
                 "config:print or change config"
                 "test:run tests"
@@ -128,7 +140,9 @@ _verd() {
                 "editorial:read an editorial"
                 "help:show help for a command"
                 "submit:submit solution"
-                "update:update verd"                "uninstall:remove verd"
+                "update:update verd"
+                "uninstall:remove verd"
+                "schema:config schema"
                 "open:open a problem URL"
                 "daily:daily pick"
                 "sync:sync solved marks"
@@ -144,6 +158,18 @@ _verd() {
             ;;
         subcmd)
             case "${words[2]}" in
+                redo)
+                    local subcmds=(list add later done)
+                    _describe "operation" subcmds
+                    ;;
+                replay)
+                    local subcmds=(list show run forget)
+                    _describe "operation" subcmds
+                    ;;
+                api)
+                    local subcmds=(list problem edit test doctor)
+                    _describe "operation" subcmds
+                    ;;
                 lang)
                     local subcmds=(list show add edit rm)
                     _describe 'language subcommand' subcmds
@@ -217,6 +243,13 @@ complete -c verd -n "__fish_seen_subcommand_from" -f
 complete -c verd -n "__fish_use_subcommand_only" -f
 
 # Main commands
+complete -c verd -n "__fish_seen_subcommand_from api" -a "list problem edit test doctor"
+complete -c verd -n "__fish_use_subcommand_only" -a "api" -d "query from an editor"
+complete -c verd -n "__fish_seen_subcommand_from replay" -a "list show run forget"
+complete -c verd -n "__fish_use_subcommand_only" -a "replay" -d "rerun a saved failure"
+complete -c verd -n "__fish_seen_subcommand_from redo" -a "list add later done"
+complete -c verd -n "__fish_use_subcommand_only" -a "redo" -d "schedule another attempt"
+complete -c verd -n "__fish_use_subcommand_only" -a "learn" -d "try a first problem offline"
 complete -c verd -n "__fish_use_subcommand_only" -a "init" -d "write config and Templates"
 complete -c verd -n "__fish_use_subcommand_only" -a "setup" -d "guided setup"
 complete -c verd -n "__fish_use_subcommand_only" -a "config" -d "print or change config"
