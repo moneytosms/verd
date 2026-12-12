@@ -42,6 +42,25 @@ Tables: `[lang.*]` (below), `[keys.<context>]` for shortcuts and `[themes.<name>
 
 ## Languages
 
+Open **Settings → Language profiles** (or search for `profiles` in the command palette). Press `a` and enter a name. Names `go`, `rust`, `java` and `javascript` prefill editable local commands. Java uses source-file mode, so install a JDK that supports it. For another language, choose a name and supply the fields below. Use a unique extension so the CLI can identify your language from its filename.
+
+Use `j`/`k` to select a field, Enter to edit it and Enter to accept the draft. `Ctrl+U` clears a field. Press `s` outside the field to validate and save, or Esc to discard the draft. The next test uses the new profile. To remove a profile, press `d`, then `y`. Removing a built-in profile resets its overrides; removing a custom profile does not delete any file from your workspace. Switch your default language first if needed.
+
+The same operations work from a terminal:
+
+```sh
+verd lang list
+verd lang show cpp
+verd lang add rust
+verd lang add ruby --ext rb --run 'ruby {src}'
+verd lang edit cpp --compile 'g++ -std=c++23 -O2 -I{include} -o {bin} {src}'
+verd lang edit python --run '["python3", "-O", "{src}"]' --time-multiplier 2
+verd lang rm ruby
+verd doctor
+```
+
+Commands are argument lists, **not shell scripts**. Separate arguments with spaces, or use a JSON string array if an argument contains spaces. A compiled profile needs `{src}` and `{bin}` in its build command and `{bin}` in its run command. Interpreted profiles use `{src}` in run and leave compile blank. Set a valid `--cf-compiler-id` for direct submission; custom profiles without one fall back to browser submission. Only configure commands you trust. The editor validates the executable on PATH, not the compiler version or actual output. Run a local test before a contest. Existing `[lang.NAME]` tables can still be edited by hand. Inline/dotted definitions remain readable but need conversion to a table before using this editor.
+
 Three languages ship by default, mirroring the Codeforces compilers:
 
 | Key | Ext | Compile | Run | `cf_compiler_id` |

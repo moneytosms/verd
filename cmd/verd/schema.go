@@ -109,7 +109,7 @@ func langSchema() map[string]any {
 	return map[string]any{
 		"type": "object",
 		"patternProperties": map[string]any{
-			"^[a-zA-Z0-9_]+$": map[string]any{
+			"^[a-zA-Z0-9_+-]+$": map[string]any{
 				"type":                 "object",
 				"properties":           langProps,
 				"additionalProperties": false,

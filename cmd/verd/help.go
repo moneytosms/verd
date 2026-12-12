@@ -31,6 +31,14 @@ var helpGroups = []string{"Get started", "The contest loop", "Customize", "Accou
 
 var helpDocs = []cmdDoc{
 	{
+		Name: "lang", Group: "Customize", Summary: "manage language profiles and compiler flags",
+		Usage:    []string{"verd lang list | show NAME", "verd lang add|edit NAME [--field value ...]", "verd lang rm NAME"},
+		About:    "Add a language or change its commands without hand-editing TOML. Presets: rust, go, java, javascript. A command is whitespace-delimited, or a JSON string array for arguments with spaces. No shell is invoked. Compiled profiles require {src} and {bin} in compile, and {bin} in run. An interpreter uses {src} in run. Removing a built-in restores its defaults. Existing solutions stay on disk.",
+		Flags:    []opt{{"--ext EXT", "file extension without the dot"}, {"--compile CMD", "compile arguments; empty for interpreted languages"}, {"--run CMD", "run arguments"}, {"--template FILE", "an existing template file; empty to clear"}, {"--cf-compiler-id ID", "Codeforces compiler ID for direct submit"}, {"--time-multiplier N", "time limit scale; 0 inherits"}, {"--memory-multiplier N", "memory limit scale; 0 inherits"}, {"--float-eps N", "float comparison tolerance; 0 inherits"}},
+		Examples: []opt{{"verd lang add rust", "use the rustc preset"}, {"verd lang edit python --run 'python3 -O {src}'", "change interpreter arguments"}, {"verd lang add ruby --ext rb --run 'ruby {src}'", "create a custom profile"}},
+		See:      []string{"config", "doctor", "test"},
+	},
+	{
 		Name: "init", Group: "Get started", Summary: "write the config, Templates and snippet library",
 		Usage: []string{"verd init [--force] [--no-setup]"},
 		About: "Writes the commented default config to ~/.config/verd/config.toml, the starter Templates to <snippets_dir>/templates/ and the snippet library to <snippets_dir>/library/. In a terminal it then offers the guided setup.\n\nIt refuses to run when the config already exists, so it never clobbers your settings by accident.",

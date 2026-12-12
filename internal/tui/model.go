@@ -19,6 +19,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	xansi "github.com/charmbracelet/x/ansi"
 	"github.com/moneytosms/verd/internal/cf"
+	"github.com/moneytosms/verd/internal/config"
 	"github.com/moneytosms/verd/internal/editorial"
 	"github.com/moneytosms/verd/internal/relnotes"
 	"github.com/moneytosms/verd/internal/runner"
@@ -86,8 +87,10 @@ type Deps struct {
 	SaveCreds  func(cookie, ua string) (string, error)
 	HasCreds   func() bool
 	// EditConfig opens config.toml in the editor; LangSummary describes each configured language.
-	EditConfig  func() (*exec.Cmd, error)
-	LangSummary []string
+	EditConfig   func() (*exec.Cmd, error)
+	LangSummary  []string
+	ProfilePath  string
+	BindProfiles func(*Deps, map[string]config.Lang)
 	// FetchContest downloads one contest's Problems into the cache (the problemset omits running contests).
 	FetchContest func(contest int) error
 	// EditTemplate opens the language's Solution Template in the editor, creating it if absent (like Edit).
@@ -298,6 +301,7 @@ type Model struct {
 	openTab     int         // the tab the open Problem lives on; other tabs hide it until you come back
 	resume      *cf.Problem // Problem to reopen at start (resume)
 	setEdit     *settingEdit
+	profiles    *profileEditor
 	setNote     string
 	bgMode      string // background setting: auto, dark or light
 	subModal    bool   // the Submission modal is open
@@ -1122,6 +1126,10 @@ func (m Model) onDrag(msg tea.MouseMotionMsg) Model {
 
 // onPaste puts pasted text into the focused field.
 func (m Model) onPaste(msg tea.PasteMsg) Model {
+	if m.profiles != nil && m.profiles.typing {
+		m.profiles.insert(clean(msg.Content))
+		return m
+	}
 	if m.tab == 4 && m.setEdit != nil {
 		m.setEdit.text += clean(msg.Content)
 	} else if m.tm != nil && m.tm.ed != nil {
@@ -1136,6 +1144,9 @@ func (m Model) onPaste(msg tea.PasteMsg) Model {
 }
 
 func (m Model) updateKeyPress(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
+	if m.profiles != nil {
+		return m.updateProfiles(msg)
+	}
 	if m.ke != nil {
 		return m.updateKeyEditor(msg)
 	}

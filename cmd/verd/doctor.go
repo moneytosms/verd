@@ -108,21 +108,23 @@ func workspaceResult(ws string, c Checks) checkResult {
 // langChecks: each language's compiler or run command is on PATH.
 func langChecks(cfg config.Config, c Checks) []checkResult {
 	var res []checkResult
-	for langName, lang := range cfg.Lang {
-		execName := ""
-		if len(lang.Compile) > 0 {
-			execName = lang.Compile[0]
-		} else if len(lang.Run) > 0 {
-			execName = lang.Run[0]
-		}
-		if execName == "" {
+	for _, name := range langKeys(cfg) {
+		lang := cfg.Lang[name]
+		if err := config.CheckLang(lang, c.LookPath); err != nil {
+			res = append(res, checkResult{"fail", name, err.Error()})
 			continue
 		}
-		if _, err := c.LookPath(execName); err != nil {
-			res = append(res, checkResult{"fail", langName, execName + " not on PATH"})
-		} else {
-			res = append(res, checkResult{"ok", langName, execName})
+		if lang.Template != "" {
+			if st, err := c.Stat(lang.Template); err != nil || !st.Mode().IsRegular() {
+				res = append(res, checkResult{"fail", name, "template is not a regular file: " + lang.Template})
+				continue
+			}
 		}
+		cmd := lang.Run[0]
+		if len(lang.Compile) > 0 {
+			cmd = lang.Compile[0]
+		}
+		res = append(res, checkResult{"ok", name, cmd})
 	}
 	return res
 }

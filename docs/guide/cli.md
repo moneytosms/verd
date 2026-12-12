@@ -56,6 +56,7 @@ This makes the commands usable in scripts, git hooks and editor jobs.
 | `verd keys presets \| preset <name> \| export \| import <file\|->` | presets, and moving bindings between machines |
 | `verd themes [show <name>]` | list themes / print an editable block |
 | `verd completions bash\|zsh\|fish` | shell completions |
+| `verd lang list`, `verd lang show NAME`, `verd lang add/edit/rm NAME` | manage compiler and interpreter profiles; see [Languages](../config.md#languages) |
 | `verd schema` | JSON Schema of `config.toml` |
 
 ## Accounts

@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -136,6 +137,7 @@ func commands(out io.Writer, path string) map[string]func(args []string) error {
 		"sync":        func(args []string) error { return runSync(out, args) },
 		"daily":       func(args []string) error { return runDaily(out, path) },
 		"keys":        func(args []string) error { return keysCmd(out, path, args[1:]) },
+		"lang":        func(args []string) error { return langCmd(out, path, args[1:]) },
 		"themes":      func(args []string) error { return themesCmd(out, args[1:]) },
 		"config":      func(args []string) error { return runConfig(out, path, args) },
 		"doctor":      func(args []string) error { return doctorCmd(out, path, DefaultChecks()) },
@@ -487,13 +489,35 @@ func runTUI(path string) error {
 	runDeps(&deps, cfg, ctrl)
 	sessionDeps(&deps, cfg, s)
 	dataDeps(&deps, cfg, path, s, client, ctx)
+	// Rebind language-dependent actions to immutable snapshots. An in-flight test
+	// or submission keeps its old profile, while the next one sees the edit.
+	var profiles atomic.Pointer[config.Config]
+	profiles.Store(&cfg)
+	deps.ProfilePath = path
+	deps.BindProfiles = func(d *tui.Deps, langs map[string]config.Lang) {
+		next := cfg
+		next.Lang = langs
+		d.Langs, d.LangSummary = langKeys(next), langSummary(next)
+		editDeps(d, next, path, ctrl, pickMux)
+		problemDeps(d, next, s, client, ctx)
+		runDeps(d, next, ctrl)
+		updated := *sub
+		updated.cfg = next
+		submitDeps(d, &updated)
+		profiles.Store(&next)
+	}
 
 	note := workspace.Warning(workspace.New(cfg.Workspace).Root, os.Getenv("WSL_DISTRO_NAME") != "")
 	model := tui.New(data.Problems, note, deps).WithTheme(cfg.Theme).WithBackground(cfg.Background).WithData(data)
 	statePath := filepath.Join(config.DataDir(), "state.json")
 	model = restoreState(model, statePath, cfg.Resume)
 	prog = tea.NewProgram(model)
-	go srv.Serve(ipcHandler(cfg, s, client, sub, prog))
+	go srv.Serve(func(ctx context.Context, req ipc.Request, emit func(ipc.Message)) error {
+		current := *profiles.Load()
+		updated := *sub
+		updated.cfg = current
+		return ipcHandler(current, s, client, &updated, prog)(ctx, req, emit)
+	})
 	// Watch config file for changes (hot reload).
 	go watchConfig(context.Background(), filepath.Dir(path), filepath.Base(path), func() {
 		prog.Send(tui.ConfigChangedMsg{})

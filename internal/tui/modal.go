@@ -30,6 +30,8 @@ func (m Model) otherModalBox() []string {
 		return m.paletteBox()
 	case m.langAsk:
 		return m.langAskBox()
+	case m.profiles != nil:
+		return m.profilesBox()
 	case m.ke != nil:
 		return m.keyEditorBox()
 	case m.edv != nil:

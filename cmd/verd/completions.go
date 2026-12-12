@@ -66,6 +66,13 @@ _verd_complete() {
     cword=$COMP_CWORD
 
     case "${words[1]}" in
+        lang)
+            if [[ "$cword" -eq 2 ]]; then
+                COMPREPLY=($(compgen -W "list show add edit rm" -- "$cur"))
+            elif [[ "$cword" -eq 3 && "${words[2]}" == add ]]; then
+                COMPREPLY=($(compgen -W "rust go java javascript" -- "$cur"))
+            fi
+            ;;
         config)
             if [[ "$cword" -eq 2 ]]; then
                 echo -e "path\nkeys\nget\nset"
@@ -89,10 +96,7 @@ _verd_complete() {
             ;;
         *)
             if [[ "$cword" -eq 1 ]]; then
-                echo -e "init\nsetup\nconfig\ntest\nstress\nsnippet\neditorial\nhelp\nsubmit
-update
-uninstall
-daily\nsync\nlogin\nlogout\nkeys\nthemes\ndoctor\ncompletions\nversion"
+                COMPREPLY=($(compgen -W "init setup lang config test stress snippet editorial help submit update uninstall daily sync login logout keys themes doctor completions schema version" -- "$cur"))
             fi
             ;;
     esac
@@ -116,6 +120,7 @@ _verd() {
             local commands=(
                 "init:write config and Templates"
                 "setup:guided setup"
+                "lang:manage language profiles"
                 "config:print or change config"
                 "test:run tests"
                 "stress:stress test"
@@ -138,6 +143,10 @@ _verd() {
             ;;
         subcmd)
             case "${words[2]}" in
+                lang)
+                    local subcmds=(list show add edit rm)
+                    _describe 'language subcommand' subcmds
+                    ;;
                 config)
                     local subcmds=(
                         "path:config file path"
@@ -227,6 +236,10 @@ complete -c verd -n "__fish_use_subcommand_only" -a "themes" -d "list or show th
 complete -c verd -n "__fish_use_subcommand_only" -a "doctor" -d "diagnostics"
 complete -c verd -n "__fish_use_subcommand_only" -a "completions" -d "shell completion"
 complete -c verd -n "__fish_use_subcommand_only" -a "version" -d "print version"
+
+# language profiles
+complete -c verd -n "__fish_use_subcommand_only" -a "lang" -d "manage language profiles"
+complete -c verd -n "__fish_seen_subcommand_from lang" -f -a "list show add edit rm"
 
 # config subcommands
 complete -c verd -n "__fish_seen_subcommand_from config" -f

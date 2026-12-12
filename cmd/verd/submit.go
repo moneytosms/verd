@@ -112,7 +112,9 @@ func (s *submitter) begin(ctx context.Context, p cf.Problem, lang string) (*Star
 	}
 	st := &Started{Problem: p, Text: string(src)}
 	sent := false
-	if s.cfg.SubmitMode == "direct" {
+	if s.cfg.SubmitMode == "direct" && s.cfg.Lang[lang].CFCompilerID <= 0 {
+		st.Notes = append(st.Notes, "no Codeforces compiler ID for "+lang+", using the browser")
+	} else if s.cfg.SubmitMode == "direct" {
 		if err := s.direct(ctx, p.ContestID, p.Index, s.cfg.Lang[lang].CFCompilerID, src); err != nil {
 			st.Notes = append(st.Notes, "direct submit failed, using the browser: "+err.Error())
 		} else {

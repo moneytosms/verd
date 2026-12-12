@@ -31,6 +31,7 @@ var settingDefs = []settingDef{
 	{"General", "workspace", "Workspace", "Where Solutions and tests live: <workspace>/<contest>/<index>/. A relative path is resolved against where verd starts; verd --here does that for one run.", "text", false},
 	{"General", "resume", "Resume", "Start where you left off: tab, filter, sort, open contest and Problem.", "bool", true},
 	{"General", "default_lang", "Default language", "Language for new Solutions. ask shows a picker the first time you open a Problem (per Problem). Switch per Problem with {problem.language}.", "enum", true},
+	{"General", "language_profiles", "Language profiles", "Add or edit compilers, flags, templates and test limits. The next run uses the saved profile.", "profiles", true},
 	{"Testing", "autotest", "Autotest", "Run the tests whenever you save the Solution.", "bool", true},
 	{"Testing", "time_multiplier", "Time multiplier", "Scales every time limit for local runs. Use 2.0 on a slow machine.", "text", false},
 	{"Testing", "float_eps", "Float tolerance", "Absolute and relative tolerance for the float Comparison Mode.", "text", false},
@@ -208,6 +209,8 @@ func (m Model) applyLive(key, value string) Model {
 // step moves an enum or bool setting by dir (+1/-1).
 func (m Model) step(d settingDef, dir int) Model {
 	switch d.kind {
+	case "profiles":
+		return m.openProfiles()
 	case "keys":
 		return m.openKeyEditor()
 	case "snippets":
@@ -414,6 +417,14 @@ func (m Model) onConfigChanged() (tea.Model, tea.Cmd) {
 		m.Notice = "config reload failed: " + err.Error()
 		return m, nil
 	}
+	if m.deps.BindProfiles != nil {
+		cfg, err := config.Load(m.deps.ProfilePath)
+		if err != nil {
+			m.Notice = "profile reload failed: " + err.Error()
+			return m, nil
+		}
+		m = m.bindProfiles(cfg.Lang)
+	}
 	// Apply the new settings
 	for key, value := range settings {
 		if m.cfgVals[key] != value {
@@ -519,6 +530,8 @@ func (m Model) settingLines(w int) []settingLine {
 // settingValue renders the value column of a setting row; val is its current value.
 func (m Model) settingValue(d settingDef, i int, val string, st theme.Styles) string {
 	switch d.kind {
+	case "profiles":
+		return st.Dim.Render("enter to manage")
 	case "keys":
 		return st.Dim.Render(fmt.Sprintf("enter to edit (%d changed)", len(m.km.user)))
 	case "snippets":
@@ -626,7 +639,7 @@ func (m Model) settingInfo(d settingDef, rw int, st theme.Styles) []string {
 		info = append(info, "", style.Render(clean(m.setNote)))
 	}
 	if len(m.deps.LangSummary) > 0 && d.group != "Appearance" {
-		info = append(info, "", st.Accent2.Render("LANGUAGES"), st.Dim.Render("edit [lang.*] in config.toml (e)"))
+		info = append(info, "", st.Accent2.Render("LANGUAGES"), st.Dim.Render("edit in Language profiles"))
 		for _, l := range m.deps.LangSummary {
 			info = append(info, "  "+clean(l))
 		}
@@ -637,7 +650,7 @@ func (m Model) settingInfo(d settingDef, rw int, st theme.Styles) []string {
 // settingKindHelp is the hint lines shown under the description, by setting kind.
 func settingKindHelp(kind string, st theme.Styles) []string {
 	switch kind {
-	case "keys":
+	case "profiles", "keys":
 		return []string{st.Dim.Render("enter opens the editor")}
 	case "snippets":
 		out := []string{st.Dim.Render("←/→ language · enter edits its Template"), "", st.Accent2.Render("VARIABLES")}
