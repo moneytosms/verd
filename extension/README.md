@@ -32,7 +32,7 @@ Enable the relevant source in Verd first. Problemset, contest and Gym URLs on Co
 ## Pair a running client
 
 1. Set the base port with `verd config set extension_port 27184`, then restart Verd. Alternatively enable browser integration in Desktop. Zero disables the listeners after restart. If the port is occupied, choose a different one from 1024 to 65535.
-2. In **Terminal**, search Settings for **Pair browser** and press Enter twice to rotate and copy the key (requires OSC 52). In **Desktop**, use the browser pairing control in Settings. The keys are independent.
+2. In **Terminal**, search Settings for **Pair browser** and press Enter twice to rotate and copy the key (requires OSC 52). In **Desktop**, open Setup and use the Browser extension pairing control. The keys are independent.
 3. Open the extension popup and expand **Manage pairing**. Select the matching client, enter the configured **base** port and paste the key. Click **Pair** and allow local access. The popup saves the key after verifying a signed response. Repeat for the other client if desired. The terminal uses the base port; Desktop uses the next one (65534 if the base is 65535).
 4. Use **Check** to test that client. Only one browser origin is pinned per client. Switching browser profiles may require a new key. If upgrading from an older extension without the loopback permission, pair again.
 
