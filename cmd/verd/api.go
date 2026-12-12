@@ -72,7 +72,7 @@ func runAPI(out io.Writer, path string, args []string) error {
 
 func dispatchAPI(ctx context.Context, path string, args []string) (any, error) {
 	if len(args) == 0 {
-		return nil, usageError("expected list, problem, edit, test, stats or doctor")
+		return nil, usageError("expected list, problem, edit, read, save, test, stats or doctor")
 	}
 	action, rest := args[0], args[1:]
 	if action == "doctor" {
@@ -84,6 +84,9 @@ func dispatchAPI(ctx context.Context, path string, args []string) (any, error) {
 	cfg, err := loadConfig(path)
 	if err != nil {
 		return nil, problemError("config", err)
+	}
+	if action == "read" || action == "save" {
+		return apiSource(cfg, action, rest, os.Stdin)
 	}
 	s, err := openStore()
 	if err != nil {
