@@ -257,3 +257,23 @@ func TestAPICases(t *testing.T) {
 		expectAPI(t, 2, "workspace", nil, "cases", "list", path)
 	}
 }
+
+func TestUsualLang(t *testing.T) {
+	list := func(names ...string) (subs []cf.Submission) {
+		for _, n := range names {
+			subs = append(subs, cf.Submission{Language: n})
+		}
+		return subs
+	}
+	for want, subs := range map[string][]cf.Submission{
+		"cpp":    list("PyPy 3-64", "C++20 (GCC 13-64)", "C++17 (GCC 7-32)"),
+		"python": list("Python 3", "PyPy 3-64", "C++20 (GCC 13-64)"),
+		"java":   list("Java 21", "JavaScript", "JavaScript"),
+		"c":      list("GNU C11"),
+		"":       list("Haskell"),
+	} {
+		if got := usualLang(subs); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}

@@ -620,6 +620,12 @@ export function toggleSaved(p, quiet) {
   set(had ? before.filter(i => i.id !== id) : [{id,name,url,source,status,tags,rating,at:Date.now()},...before]);
   if (!quiet) toast(had ? 'Removed ' + id + ' from Saved.' : 'Saved ' + id + '.');
 }
+// The problem of the row under the mouse, or of the row the keyboard is on.
+export function rowAt(target) {
+  const node = target.closest?.('.problem') || [...$('results').querySelectorAll('.problem')].find(n => n.index === state.cursor);
+  const item = node && items[node.index];
+  return item?.p && !item.head && !item.open ? {node,p:item.p} : undefined;
+}
 export const isSaved = id => collections.saved.some(item => item.id === id);
 export const currentProblem = () => current;
 export function mark(p, toggle = false) {

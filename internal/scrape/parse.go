@@ -130,9 +130,16 @@ func anyAnswer(st *goquery.Selection, text string) bool {
 
 // DefaultMode is the Comparison Mode to start with: the parsed hint, else tokens.
 func (d *Detail) DefaultMode() string {
-	// Problems saved by an older verd may carry a hint read from the story ("for any of these minutes").
-	if d.Hint == "none" && d.Statement != "" {
-		if doc, err := goquery.NewDocumentFromReader(strings.NewReader(d.Statement)); err == nil && !anyAnswer(doc.Selection, strings.Join(strings.Fields(doc.Text()), " ")) {
+	if d.Hint == "float" {
+		return d.Hint
+	}
+	// Read again rather than trusted: a problem saved by an older verd may carry a hint from the
+	// story ("for any of these minutes"), or, from CSES, none where any answer will do.
+	if d.Statement != "" {
+		if doc, err := goquery.NewDocumentFromReader(strings.NewReader(d.Statement)); err == nil {
+			if anyAnswer(doc.Selection, strings.Join(strings.Fields(doc.Text()), " ")) {
+				return "none"
+			}
 			return "tokens"
 		}
 	}

@@ -172,7 +172,7 @@ module.exports = async (open, assert) => {
     assert.match(await page.textContent('.hintBody'),/Look at the pairs/);
     assert.doesNotMatch(await page.textContent('.hintBody'),/Sum the best/);
     assert.match(await page.textContent('.hintTools button'),/Show the answer/);
-    await click('#timer button');
+    await click('#round .endRound');
     await click('.pickMenu [role=option]');
     assert.equal(await page.isHidden('#round'),true);
     await click('#stats');

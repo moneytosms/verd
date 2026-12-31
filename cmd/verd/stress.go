@@ -181,6 +181,13 @@ func withLows(tmpl string, lows []int) string {
 	return tmpl
 }
 
+// eachTest gives the starter brute the loop over the tests, which the statement says are there.
+func eachTest(tmpl string) string {
+	return strings.NewReplacer("int main() {\n}", "int main() {\n    int t;\n    cin >> t;\n    while (t--) {\n    }\n}",
+		"int main(void) {\n    return 0;", "int main(void) {\n    int t;\n    scanf(\"%d\", &t);\n    while (t--) {\n    }\n    return 0;",
+		"def main():\n    pass\n", "def main():\n    for _ in range(int(input())):\n        pass\n").Replace(tmpl)
+}
+
 // buildStress creates the gen and brute helpers from Templates if missing and assembles the spec.
 // mode "" means the Problem's default Comparison Mode.
 func buildStress(cfg config.Config, cacheDir string, ref workspace.Ref, d *scrape.Detail, mode runner.Mode, iter int, limit time.Duration, jobs, batch, multi int) (stress.Spec, error) {
@@ -198,6 +205,9 @@ func buildStress(cfg config.Config, cacheDir string, ref workspace.Ref, d *scrap
 		}
 		if kind == "gen." && multi <= 1 {
 			tmpl = shaped(tmpl, d)
+		}
+		if kind == "brute." && severalTests(d.Statement) {
+			tmpl = eachTest(tmpl)
 		}
 		p, err := ws.EnsureKind(ref.Contest, ref.Index, kind, l, tmpl)
 		if err != nil {

@@ -1,12 +1,13 @@
 /* Command palette and the app's global keys. */
-import {$, all, el, pressed, prefs, mac, mod, request, message, toast} from './ui.js';
-import {focusSearch, listMove, step, recents, problemOption, reference, isReference, currentProblem, isSaved, setView, sync} from './catalog.js';
+import {$, all, el, pressed, prefs, mac, mod, request, message, toast, copy} from './ui.js';
+import {focusSearch, listMove, step, recents, problemOption, reference, isReference, currentProblem, isSaved, toggleSaved, rowAt, setView, sync} from './catalog.js';
 import {askDrill} from './drill.js';
 import {openBasics} from './basics.js';
 import {limitTimer} from './timer.js';
 import {activeRound, inRound, finishRound, openInRound, stepRound} from './round.js';
 import {search, archive, lookup, pick, insights, setStatus, forgetInsights} from './archive.js';
 import {show, page} from './pages.js';
+import {offer} from './picker.js';
 import {closing, focusEditor, reviewLater, addTest, stressTest, next} from './reader.js';
 
 // Other modules add their own palette entries here: {label, words, run, hint}.
@@ -42,6 +43,19 @@ async function setMark(p, value) {
     toast(value === 'solved' ? p.id + ' marked as solved.' : 'Solved mark cleared from ' + p.id + '.');
   } catch (err) { toast(message(err)); }
 }
+// Right-click on a problem in the list: what you can do without opening it.
+function rowMenu(e) {
+  const at = rowAt(e.target);
+  e.preventDefault();
+  if (!at) return;
+  const {node} = at, p = {...at.p,...lookup(at.p.id)}, solved = p.status === 'solved';
+  const list = [['Open',() => openProblem(reference(p))],
+    [isSaved(p.id) ? 'Remove from Saved' : 'Save',() => { toggleSaved(p); setView(document.querySelector('nav [data-view][aria-pressed=true]')?.dataset.view || 'library'); }],
+    [solved ? 'Clear the solved mark' : 'Mark as solved',() => setMark(p,solved ? 'clear' : 'solved')],
+    p.url && ['Copy link',() => copy(p.url,'Link to ' + p.id + ' copied.')]].filter(Boolean);
+  node.focus = () => $('results').focus({preventScroll:true}); // rows are redrawn; the list keeps the keyboard
+  offer(node,list.map(o => o[0]),-1,i => list[i][1]());
+}
 function setSelect(id, value) {
   $(id).value = value;
   $(id).dispatchEvent(new Event('change'));
@@ -73,7 +87,7 @@ function commands() {
     ...(coding ? [15,30,45,60].map(m => ['Time limit: ' + m + ' minutes',() => limitTimer(m),'timer countdown clock interview set minute','',true]) : []),
     ['Add a test',addTest,'own custom input case new','',coding],
     ['Stress test: find an input that breaks my code',stressTest,'random brute force generator compare counterexample','',coding],
-    ['Timed practice',askDrill,'timer interview mock contest round clock countdown random virtual','',true,true],
+    ['Timed practice',askDrill,'start a round timer interview mock contest clock countdown random virtual','',true,true],
     ['Next problem',next,'another continue forward skip','',Boolean(p) && coding],
     ...[...$('language').options].filter(o => o.value && o.value !== $('language').value && coding).map(o => ['Switch to ' + o.text,() => setSelect('language',o.value),'language lang ' + o.value,'',true]),
     [stays ? 'Next problem of the round' : 'Next problem in the list',() => { if (!stepRound(1)) step(1); },'forward switch','Alt ↓',Boolean(p)],
@@ -174,8 +188,10 @@ function fill() {
     const found = known.map(c => [rank(c,q),c]).filter(c => c[0]).sort((a,b) => b[0] - a[0]);
     const result = search({query:q});
     // Something you opened before beats a stranger with the same words.
-    const terms = q.split(/\s+/), mine = recents().filter(p => terms.every(t => ((p.name || '') + ' ' + p.id).toLowerCase().includes(t))).slice(0,3);
-    const hits = [...mine,...result.hits.filter(p => !mine.some(m => m.id === p.id))].slice(0,8);
+    const terms = q.split(/\s+/), mine = recents().filter(p => terms.every(t => (' ' + (p.name || '') + ' ' + p.id).toLowerCase().includes(' ' + t))).slice(0,3);
+    const same = p => p.id.toLowerCase().replace('cses:','') === q.replace('cses:','');
+    // The ID that was typed comes before everything.
+    const hits = [...mine,...result.hits.filter(p => !mine.some(m => m.id === p.id))].sort((a,b) => same(b) - same(a)).slice(0,8);
     const exact = isReference(typed);
     const showCommands = () => { if (found.length) { heading('Commands'); for (const [,c] of found) command(c); } };
     const showProblems = () => {
@@ -249,6 +265,7 @@ function vim(e) {
 }
 
 export function shortcuts(open) {
+  $('results').addEventListener('contextmenu',rowMenu);
   openProblem = open;
   document.addEventListener('verd:pick',atMyLevel);
   $('panel').onclick = () => {

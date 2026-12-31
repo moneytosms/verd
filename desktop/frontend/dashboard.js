@@ -5,6 +5,7 @@ import {reference, browse, reveal} from './catalog.js';
 import {drills, record, levels, askDrill} from './drill.js';
 import {planView, avoided} from './plan.js';
 import {classic} from './interview.js';
+import {drilling} from './timer.js';
 import {rounds, describe, result} from './round.js';
 import {date, calendar, ratingChart, ratingBars, verdictBar, rankName} from './charts.js';
 import {row, ago} from './home.js';
@@ -108,9 +109,9 @@ function passedHere(lead) {
   if (!list.length && !lesson) return null;
   const node = el('section'), marked = list.filter(i => i.p.status === 'solved').length;
   node.id = 'passedHere';
-  node.append(group('statsIntro',el(lead ? 'h1' : 'h2','',!list.length ? 'First lesson done' : marked === list.length ? marked === 1 ? 'You solved a problem' : 'You solved ' + marked + ' problems' : (list.length === 1 ? 'One problem passes its tests' : list.length + ' problems pass their tests') + (marked ? ', ' + marked + ' solved' : '')),
+  node.append(group('statsIntro',el(lead ? 'h1' : 'h2','',!list.length ? 'First lesson done' : marked === list.length ? marked === 1 ? 'You solved a problem' : 'You solved ' + marked + ' problems' : (list.length === 1 && !lesson ? 'One problem passes its tests' : (list.length === 1 ? 'One problem' : list.length + ' problems') + (lesson ? ' and the lesson' : '') + ' pass their tests') + (marked ? ', ' + marked + ' solved' : '')),
     el('p','quiet',list.length ? marked === list.length ? 'You marked ' + (marked === 1 ? 'it' : 'them') + ' as solved.' : 'A judge may use more tests than verd has. When you are sure of one, choose Mark as solved under its name.' : 'You found a failing test and fixed it. Every problem you get right from now on is counted here.')));
-  const midnight = new Date().setHours(0,0,0,0), today = list.filter(i => i.at >= midnight).length + (!list.length && lesson >= midnight ? 1 : 0);
+  const midnight = new Date().setHours(0,0,0,0), today = list.filter(i => i.at >= midnight).length + (lesson >= midnight ? 1 : 0);
   const facts = el('dl','facts');
   const fact = (label, value) => facts.append(group('',el('dt','',label),el('dd','num',value)));
   fact('Passed today',today);
@@ -151,9 +152,10 @@ function timed() {
   }
   for (const d of list.slice(0,8)) {
     const p = lookup(d.id) || {id:d.id,name:d.id,tags:[]};
-    rows.append(row(p,{note:record(d),open:() => read(reference(p))}));
+    rows.append(row(p,{note:(d.at === drilling() ? 'Still running: ' : '') + record(d),open:() => read(reference(p))}));
   }
-  if (list.length) node.append(el('p','quiet empty',won + ' of ' + list.length + ' passed in time.'));
+  const over = list.filter(d => d.at !== drilling()).length;
+  if (over) node.append(el('p','quiet empty',won + ' of ' + over + ' passed in time.'));
   node.append(rows);
   return node;
 }

@@ -78,7 +78,9 @@ export const steady = indentService.of((cx, pos) => {
 // once by hand. Their count is what they meant, so it replaces ours on the first
 // letter. Going deeper on purpose is what Tab is for.
 const runs = new WeakMap();
-export const byHand = Prec.high(EditorView.inputHandler.of((view, from, to, text) => {
+// Between braces only a closing one goes back out, so fewer spaces than the block has are
+// spaces counted from somewhere else, and the block's own indentation stands.
+export const byHand = braced => Prec.high(EditorView.inputHandler.of((view, from, to, text) => {
   const run = runs.get(view);
   runs.delete(view);
   // With several cursors, each gets exactly what was typed.
@@ -87,6 +89,7 @@ export const byHand = Prec.high(EditorView.inputHandler.of((view, from, to, text
   if (text === ' ') { runs.set(view,{at:from + 1,count:held + 1}); return false; }
   const line = view.state.doc.lineAt(from), lead = from - line.from, unit = getIndentUnit(view.state);
   if (!held || held === lead || held % unit || /\S/.test(line.text.slice(0,lead)) || line.text.slice(0,lead).includes('\t')) return false;
-  view.dispatch({changes:{from:line.from,to:from,insert:' '.repeat(held) + text},selection:{anchor:line.from + held + 1},scrollIntoView:true,userEvent:'input.type'});
+  const width = braced ? Math.max(held,lead - held) : held;
+  view.dispatch({changes:{from:line.from,to:from,insert:' '.repeat(width) + text},selection:{anchor:line.from + width + 1},scrollIntoView:true,userEvent:'input.type'});
   return true;
 }));

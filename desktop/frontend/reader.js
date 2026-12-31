@@ -265,7 +265,14 @@ export async function reviewLater() {
 // language, or a handoff from a browser. Let the editor resolve it explicitly.
 // The window was asked to close with something unsaved. Saving is quicker than asking.
 export async function closing() {
-  const {runtime} = window, quit = () => { page?.editor?.remember(); runtime.EventsEmit('verd:dirty',false); runtime.Quit(); };
+  const {runtime} = window, quit = () => {
+    const {editor} = page || {}, leave = () => { runtime.EventsEmit('verd:leaving'); runtime.Quit(); };
+    if (!editor) return leave();
+    editor.remember();
+    // WebKit writes storage to disk half a second later; the window need not be seen waiting.
+    runtime.WindowHide?.();
+    setTimeout(leave,900);
+  };
   runtime.EventsEmit('verd:heard');
   const editor = page?.editor;
   if (!editor?.dirty() || editor.autosaves() && await editor.save()) return quit();
@@ -394,10 +401,10 @@ const started = id => Boolean(load('started',{})[id]);
 export const focusEditor = () => page?.editor?.focus();
 // Nobody has said which language they write, so ask once, at the moment it matters.
 const unspoken = () => !load('langs',{})[''] && !Object.keys(load('started',{})).length && $('language').options.length > 1;
-function ask() {
+function ask(usual) {
   return new Promise(done => {
     // Nothing is ticked: it is a question, and the first in line is no recommendation.
-    const first = ['python','cpp'], rank = o => (first.indexOf(o.value) + first.length + 1) % (first.length + 1);
+    const first = [usual,'python','cpp'].filter((l,i,all) => l && all.indexOf(l) === i), rank = o => (first.indexOf(o.value) + first.length + 1) % (first.length + 1);
     const options = [...$('language').options].sort((a,b) => rank(a) - rank(b));
     offer($('prepare'),options.map(o => o.textContent),-1,i => done(options[i].value),{0:'Which language do you write in?'});
   });
@@ -405,7 +412,8 @@ function ask() {
 async function prepare() {
   const state = page;
   if (unspoken() && !state.chosen) {
-    const lang = await ask();
+    // Someone whose history is here starts on the language it is written in.
+    const lang = await ask(await insights().then(i => i.lang,() => ''));
     if (page !== state) return;
     state.lang = $('language').value = lang;
   }

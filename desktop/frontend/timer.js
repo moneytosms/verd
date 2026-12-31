@@ -44,7 +44,7 @@ function paint() {
   if (late && !done && !rung) { rung = true; toast('Time is up. Finish the thought, or look at it tomorrow with Review later.'); }
   face.classList.toggle('paused',!round && !since);
   face.classList.toggle('done',done && !round);
-  face.title = round ? 'Time left in this round' : done ? 'Passed in ' + clock(elapsed()) + (limit ? late ? ', over your limit' : ', with ' + text + ' to spare' : '') : (limit ? late ? 'Over your time limit. ' : 'Time left. ' : since ? 'Time on this problem. ' : 'Paused. ') + 'Click to pause, restart or set a limit.';
+  if (!face.hasAttribute('aria-expanded')) face.title = round ? 'Time left in this round. Click to end it' : done ? 'Passed in ' + clock(elapsed()) + (limit ? late ? ', over your limit' : ', with ' + text + ' to spare' : '') : (limit ? late ? 'Over your time limit. ' : 'Time left. ' : since ? 'Time on this problem. ' : 'Paused. ') + 'Click to pause, restart or set a limit.';
   face.setAttribute('aria-label',(done ? 'Passed in ' : since ? 'Timer at ' : 'Timer paused at ') + text);
 }
 function pause() {
@@ -67,10 +67,15 @@ function toggle() {
 function options() {
   if (inRound(id)) return offer(face,['End this round now'],-1,finishRound);
   const minutes = [15,30,45,60];
-  const list = [since ? 'Pause' : 'Resume','Start again from zero',...minutes.map(m => 'Limit of ' + m + ' minutes'),...(limit ? ['No time limit'] : [])];
+  const list = [since ? 'Pause' : 'Resume','Start again from zero',...minutes.map(m => 'Limit of ' + m + ' minutes'),...(limit ? [drilling() ? 'End this timed practice' : 'No time limit'] : [])];
   offer(face,list,limit ? 2 + minutes.indexOf(limit / 60000) : -1,i => {
     if (!i) return toggle();
-    if (i > 1) return limitTimer(minutes[i - 2] || 0);
+    if (i > 1) {
+      const over = !minutes[i - 2] && drilling() && drill.runs;
+      limitTimer(minutes[i - 2] || 0);
+      if (over) toast('Timed practice over. How it went is in Progress.');
+      return;
+    }
     pause(); base = 0; manual = done = rung = false;
     resume();
   });
@@ -93,6 +98,8 @@ export function ranTimer(problem, passed) {
   keep({runs:drill.runs + 1,ms:Math.round(elapsed()),passed,slow:false});
   return passed ? drill : undefined;
 }
+// The practice this clock belongs to is not over yet.
+export const drilling = () => drill && !drill.passed ? drill.at : 0;
 // It passed the samples, then failed a test of one's own: the clock goes on.
 export function reopenTimer(problem) {
   if (problem !== id) return;

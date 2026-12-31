@@ -1,3 +1,4 @@
+import {offer} from './picker.js';
 import {$, el, button, load, save, pressed, toast} from './ui.js';
 import {lookup} from './archive.js';
 
@@ -91,6 +92,9 @@ export function paintRound(current = document.body.dataset.problem) {
   const count = () => { left.hidden = document.body.dataset.page === 'problem' && r.ids.includes(document.body.dataset.problem); const s = Math.max(0,Math.ceil(roundLeft(r) / 1000)), two = n => String(n).padStart(2,'0'); left.textContent = (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + two(Math.floor(s / 60) % 60) + ':' + two(s % 60); };
   count();
   second = setInterval(count,1000);
+  const end = button('End',() => offer(end,['End this round now'],-1,finishRound),'endRound');
+  end.setAttribute('aria-label','End this round');
+  end.setAttribute('aria-haspopup','listbox');
   node.replaceChildren(left,...r.ids.map((id,i) => {
     const p = lookup(id), b = button(String.fromCharCode(65 + i),() => open(id),r.passed[id] ? 'passed' : r.runs[id] ? 'tried' : '');
     b.title = (p?.name || id) + (r.passed[id] ? ', passed' : r.runs[id] ? ', not passed yet' : '');
@@ -98,5 +102,5 @@ export function paintRound(current = document.body.dataset.problem) {
     b.title += '. Alt ↑ ↓ moves between them';
     pressed(b,id === current);
     return b;
-  }));
+  }),end);
 }

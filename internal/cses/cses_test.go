@@ -68,3 +68,23 @@ func TestDisplayFormulaAndPartialLimits(t *testing.T) {
 		t.Fatalf("statement %q, limit=%d err=%v", out, d.TimeLimitMS, err)
 	}
 }
+
+// An answer that differs from the sample is no mistake where the task takes any of them.
+func TestAnyAnswer(t *testing.T) {
+	page := func(output string) []byte {
+		return []byte(`<div class="content"><div class="md"><p>Find three values.</p><h1>Output</h1><p>` + output + `</p></div></div>`)
+	}
+	for output, want := range map[string]string{
+		"Print three integers. If there are several solutions, you may print any of them.": "none",
+		"You can print any valid solution.":                                                "none",
+		"Print one integer: the answer.":                                                   "tokens",
+	} {
+		d, err := ParseTask(page(output))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := d.DefaultMode(); got != want {
+			t.Errorf("%q compares by %s", output, got)
+		}
+	}
+}

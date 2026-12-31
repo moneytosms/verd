@@ -172,6 +172,23 @@ module.exports = async (open, assert) => {
     assert.ok(levels.every(l => l[0] > 0 && l[3]));
     assert.ok(levels[0][2] <= 1200 && levels[1][1] >= 1300 && levels[1][2] <= 1700);
 
+    // Right-click: save a problem without opening it.
+    await page.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); });
+    await page.click('[data-view=library]');
+    const third = page.locator('.problem:not(.head):visible').nth(4), id = await third.locator('.pid').textContent();
+    await third.click({button:'right'});
+    assert.match(await page.textContent('.pickMenu'),/Open.*Save.*solved.*Copy link/);
+    await page.click('.pickMenu [role=option]:has-text("Save")');
+    await page.click('[data-view=saved]');
+    await page.waitForSelector('.problem:visible .pid:text-is("' + id + '")');
+    // The ID you type opens, whatever longer ID you opened last.
+    await page.evaluate(async () => { const {archive} = await import('./archive.js'), {load,save} = await import('./ui.js'); const all = archive().filter(p => p.source !== 'cses'), short = all.find(p => all.some(l => l !== p && l.id.endsWith(p.id))), long = all.find(l => l !== short && l.id.endsWith(short?.id)); window.pair = short && [short.id,long.id]; });
+    const [short,long] = await page.evaluate(() => window.pair);
+    await page.evaluate(async id => (await import('./catalog.js')).mark((await import('./archive.js')).lookup(id)),long);
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type(short);
+    assert.ok((await page.locator('#choices [role=option]').first().textContent()).startsWith(short));
+    await page.keyboard.press('Escape');
     // First run: nothing downloaded yet.
     await page.addInitScript(() => window.emptyArchive = true);
     await page.reload();

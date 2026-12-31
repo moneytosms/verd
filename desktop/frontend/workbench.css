@@ -239,6 +239,8 @@ body.coding #bookmark span { display:none }
 #round[hidden] { display:none }
 #round button { min-width:28px; min-height:28px; padding:0; justify-content:center; font-weight:650; color:var(--quiet); border-radius:3px }
 #round button[aria-pressed=true] { background:var(--lift); color:var(--ink); box-shadow:inset 0 -2px var(--accent) }
+#round .endRound { padding:0 8px; font-weight:500 }
+:root[data-narrow] #round .endRound { display:none } /* the clock ends it too */
 #round .passed { color:var(--good) !important }
 #round .tried { color:var(--bad) !important }
 

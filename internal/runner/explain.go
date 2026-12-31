@@ -63,6 +63,9 @@ var specificHints = []struct {
 	{regexp.MustCompile(`IndentationError: unexpected indent`), func([]string) string {
 		return "This line starts with more spaces than the one above it. Remove them, unless it belongs inside an if or a loop."
 	}},
+	{regexp.MustCompile(`SyntaxError: invalid (?:decimal|hexadecimal|binary|octal) literal`), func([]string) string {
+		return "A number has a letter stuck to it, like 1k or 2n. If you meant to multiply, write 2 * n. If it is a name, it cannot start with a digit. Otherwise take out the extra character."
+	}},
 	{regexp.MustCompile(`SyntaxError: '(.)' was never closed`), func(m []string) string {
 		return "The " + m[1] + " on this line has no partner. Add the closing bracket."
 	}},

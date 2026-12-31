@@ -175,3 +175,13 @@ func TestShapedGenerator(t *testing.T) {
 		}
 	}
 }
+
+func TestBruteReadsEachTest(t *testing.T) {
+	cfg := config.Default()
+	for lang, want := range map[string]string{"cpp": "while (t--)", "c": "while (t--)", "python": "for _ in range(int(input())):"} {
+		starter, _ := workspace.LoadKindTemplate(t.TempDir(), "brute.", lang, cfg.Lang[lang])
+		if got := eachTest(starter); !strings.Contains(got, want) {
+			t.Errorf("%s:\n%s", lang, got)
+		}
+	}
+}

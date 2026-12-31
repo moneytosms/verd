@@ -159,6 +159,30 @@ type apiInsightsResult struct {
 	Band        [2]int         `json:"band"`
 	Unsolved    []apiUnsolved  `json:"unsolved"`
 	SyncedAt    int64          `json:"synced_at"`
+	// The language most of the latest submissions are written in, as a config name; "" when unknown.
+	Lang string `json:"lang"`
+}
+
+// usualLang reads the judge's names ("C++20 (GCC 13-64)", "PyPy 3-64") of the last hundred submissions.
+func usualLang(subs []cf.Submission) string {
+	latest, count, best := subs[max(0, len(subs)-100):], map[string]int{}, ""
+	for _, s := range latest {
+		name := strings.ToLower(s.Language)
+		for _, l := range [][2]string{{"c++", "cpp"}, {"clang++", "cpp"}, {"py", "python"}, {"rust", "rust"}, {"kotlin", "kotlin"}, {"javascript", ""}, {"java", "java"}, {"go", "go"}, {"gnu c", "c"}} {
+			if strings.Contains(name, l[0]) {
+				if l[1] != "" {
+					count[l[1]]++
+				}
+				break
+			}
+		}
+	}
+	for l, n := range count {
+		if best == "" || n > count[best] || n == count[best] && l < best {
+			best = l
+		}
+	}
+	return best
 }
 
 func apiInsights(cfg config.Config, s *store.Store, now time.Time) (apiInsightsResult, error) {
@@ -188,6 +212,9 @@ func apiInsights(cfg config.Config, s *store.Store, now time.Time) (apiInsightsR
 		Streak: st.Streak, MaxStreak: st.MaxStreak, Solved: st.Solved, Attempted: st.Attempted,
 		Submissions: st.Submissions, ACRate: st.ACRate, Days: map[string]int{}, Verdicts: st.Verdicts, Band: st.Band,
 		History: []apiRating{}, ByRating: []apiBucket{}, Tags: []apiTag{}, Strengths: []string{}, Weaknesses: []string{}, Unsolved: []apiUnsolved{}}
+	if cfg.Handle != "" {
+		r.Lang = usualLang(subs)
+	}
 	if !synced.IsZero() {
 		r.SyncedAt = synced.Unix()
 	}

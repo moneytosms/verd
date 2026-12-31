@@ -2,6 +2,7 @@ import {el} from './ui.js';
 
 // The system draws a select's list in its own size and colours, whatever text size
 // or theme is chosen here. The select stays the control; only its list is ours.
+let elsewhere = false, untitle = () => {};
 let menu, owner, items = [], pick, at = 0, typed = '', typedAt = 0;
 
 function close(focus) {
@@ -10,6 +11,7 @@ function close(focus) {
   owner = undefined;
   was.removeAttribute('aria-expanded');
   menu.remove();
+  untitle();
   if (focus) was.focus({preventScroll:true});
 }
 function point(i, how = 'nearest') {
@@ -61,8 +63,18 @@ export function offer(anchor, texts, chosen, run, headings = {}) {
   menu.onpointermove = e => { const i = [...menu.children].indexOf(e.target); if (i >= 0 && i !== at) point(i); };
   menu.onclick = e => { const i = [...menu.children].indexOf(e.target); if (i >= 0) choose(i); };
   menu.onkeydown = keys;
-  // Its own anchor closes it on click; anywhere else, losing focus does.
-  menu.onblur = () => { if (!anchor.matches(':active')) close(); };
+  // Its own anchor closes it on click; anywhere else, losing focus does. When the focus went
+  // nowhere, as WebKit does now and then, the menu takes it back instead of vanishing.
+  const mine = menu, tip = anchor.title;
+  menu.onblur = () => setTimeout(() => {
+    if (menu !== mine || !owner || !document.hasFocus() || anchor.matches(':active')) return;
+    if (document.activeElement === document.body && !elsewhere) mine.focus({preventScroll:true});
+    else if (document.activeElement !== mine) close();
+  });
+  elsewhere = false;
+  // The tooltip would lie on top of the menu.
+  anchor.removeAttribute('title');
+  untitle = () => { if (tip && !anchor.title) anchor.title = tip; };
   // Inside an open dialog, so that it is not behind it.
   (anchor.closest('dialog') || document.body).append(menu);
   if (menu.showPopover) { menu.popover = 'manual'; menu.showPopover(); }
@@ -115,3 +127,9 @@ export function pickers() {
   window.addEventListener('resize',() => close());
   document.addEventListener('scroll',e => { if (owner && e.target !== menu) place(); },true);
 }
+addEventListener('pointerdown',e => {
+  if (!owner || menu.contains(e.target) || owner.contains(e.target)) return;
+  elsewhere = true;
+  close();
+},true);
+addEventListener('blur',() => close());

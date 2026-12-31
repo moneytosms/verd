@@ -306,6 +306,23 @@ async function test() {
       await page.waitForFunction(n=>quits===n,i+2);
       assert.equal(await page.evaluate(()=>file.source.replace(/\r/g,'')),'text '+i);
     }
+    // A file closed with text selected opens without it, and a block typed as if it stood at the
+    // left edge keeps the indentation of the braces around it.
+    const inner=await page.evaluate(async()=>{
+      const {createView}=await import('./cm-editor.js'), box=document.body.appendChild(document.createElement('div'));
+      const make=left=>createView(box,{source:'void f() {\n    fors(i, n) {\n        \n    }\n}\n',path:'/tmp/a.cpp',onChange(){},left});
+      const memory=JSON.parse(JSON.stringify(((v)=>{const m=v.leave();v.destroy();return m;})(make())));
+      memory.state.selection={ranges:[{anchor:0,head:4}],main:0};
+      const v=make(memory), after=v.leave().state.selection.ranges[0];
+      v.destroy();
+      const w=make();
+      w.goto(3,9); window.typed=w;
+      return after;
+    });
+    assert.deepEqual([inner.anchor,inner.head],[3,3]);
+    await page.keyboard.type('    x = 1;');
+    assert.equal(await page.evaluate(()=>typed.doc().line(3).text),'        x = 1;');
+    await page.evaluate(()=>typed.destroy());
     // A save that fails keeps you in the file.
     await page.evaluate(()=>{file.revision='e'.repeat(64);});
     await start('mine');

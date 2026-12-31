@@ -25,6 +25,7 @@ func TestExplainPython(t *testing.T) {
 		{at + "ValueError: invalid literal for int() with base 10: '1.5'", "float()"},
 		{at + "ValueError: not enough values to unpack (expected 3, got 1)", "3 names on the left but only 1"},
 		{at + "ValueError: too many values to unpack (expected 2)", "only 2 names"},
+		{at + "SyntaxError: invalid decimal literal", "letter stuck to it"},
 		{at + "NameError: name 'totl' is not defined", "Nothing called totl"},
 		{at + "TypeError: unhashable type: 'list'", "wrong type"},
 		{"Traceback (most recent call last):\n" + at + "decimal.InvalidOperation: x", "Python stopped"},

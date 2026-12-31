@@ -113,6 +113,9 @@ main { position:relative; background:var(--surface); container:main/inline-size 
 #crumb { min-width:0 }
 /* An ID cut to 23… is worse than no word beside the bookmark. */
 @container main (max-width:41rem) { #bookmark span { display:none } body:not(.coding) #crumb { flex:0 1 auto; min-width:3.7rem } }
+/* With the largest text or in a small window, Save keeps its word: the title below names the problem. */
+:root[data-narrow] body:not(.coding) :is(#crumb,#panel) { display:none }
+:root[data-narrow] body #bookmark span { display:inline }
 #crumb strong { font-weight:600; color:var(--ink) }
 #running { color:var(--warm); display:block; flex:0 1 auto; min-width:3rem; max-width:16rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 #running[hidden] { display:none }

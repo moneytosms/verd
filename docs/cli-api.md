@@ -96,8 +96,9 @@ not a verdict. Use `verd help api` for human-readable usage.
   max_rating, rank, streak, max_streak, solved, attempted, submissions,
   ac_rate` (0 to 1), `history` (`contest, rating, delta, at`, oldest first),
   `days` (accepted per local day, last 371 days), `by_rating`, `verdicts`,
-  `tags, strengths, weaknesses, band`, up to 20 `unsolved` and `synced_at`
-  (Unix seconds, 0 if never).
+  `tags, strengths, weaknesses, band`, up to 20 `unsolved`,
+  `synced_at` (Unix seconds, 0 if never) and `lang`, the language most recent
+  submissions use (`""` if unknown).
 - **cases list FILE** returns `{tests: [{name, custom, input, expected}]}`,
   samples first. A field is cut at 256 KiB, and all fields share 3 MiB; such a
   test has `truncated: true` and should not be saved back. It works offline

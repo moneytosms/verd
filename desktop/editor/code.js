@@ -68,7 +68,7 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
   const doc = source.replace(/\r\n?/g,'\n');
   const extensions = [
     mode.of([]), intel.of([]), looks.of(appearance(look)), finder, highlightActiveLineGutter(), highlightActiveLine(),
-    direct, byHand, braces.has(extension) ? steady : [],
+    direct, byHand(braces.has(extension)), braces.has(extension) ? steady : [],
     // Room for a long session; Vim counts these steps.
     history({minDepth:5000}), drawSelection(), selecting, highlightSelectionMatches({minSelectionLength:2}), bracketMatching(), indentOnInput(),
     syntax.of(grammars[extension] ? [] : legacy()), syntaxHighlighting(colors), diagnostics,
@@ -90,7 +90,11 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
   ];
   // Back on a file left a moment ago: same caret, same undo, unless it changed since.
   const back = left?.state.doc === doc;
-  const state = back ? EditorState.fromJSON(left.state,{extensions},{history:historyField}) : EditorState.create({doc,extensions});
+  let state = back ? EditorState.fromJSON(left.state,{extensions},{history:historyField}) : EditorState.create({doc,extensions});
+  // The caret comes back, a selection does not: Vim would reopen in normal mode with text still
+  // selected, and the next motion and paste would replace it.
+  const {anchor:from,head} = state.selection.main;
+  if (state.selection.ranges.length > 1 || from !== head) state = state.update({selection:{anchor:head > from ? head - 1 : head}}).state;
   function position(state) {
     if (!onPosition) return;
     const at = state.selection.main.head;
