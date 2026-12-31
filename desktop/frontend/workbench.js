@@ -1,5 +1,5 @@
 import {editorControls} from './controls.js';
-import {$,change,button,copy,el,group,icon,persist,prefs,pressed,toast,narrow} from './ui.js';
+import {$,change,button,copy,el,group,icon,persist,prefs,pressed,toast,narrow,load,save} from './ui.js';
 import {mountEditor} from './editor.js';
 import {withMapping} from './vimrc.js';
 import {crumb} from './catalog.js';
@@ -8,7 +8,9 @@ import {testPanel,summary} from './cases.js';
 
 // Save shares, not pixels. The keyboard and pointer have the same bounds.
 function splitter(pane, label, key, min, max, collapse) {
-  const vertical = key === 'statementWidth';
+  const vertical = key === 'statementWidth', above = key === 'statementAbove';
+  // The height above the code belongs to this window alone, so it is not a setting.
+  const now = () => above ? load('aboveShare',45) : prefs[key];
   const bar = el('div','splitter');
   bar.tabIndex = 0;
   bar.setAttribute('role','separator');
@@ -25,17 +27,18 @@ function splitter(pane, label, key, min, max, collapse) {
   }
   function commit() {
     const next = Number(bar.getAttribute('aria-valuenow'));
-    if (next === prefs[key]) return;
+    if (next === now()) return;
+    if (above) return save('aboveShare',next);
     prefs[key] = next;
     persist();
   }
   bar.onkeydown = e => {
-    const less = vertical ? 'ArrowLeft' : 'ArrowDown';
-    const more = vertical ? 'ArrowRight' : 'ArrowUp';
+    const less = vertical ? 'ArrowLeft' : above ? 'ArrowUp' : 'ArrowDown';
+    const more = vertical ? 'ArrowRight' : above ? 'ArrowDown' : 'ArrowUp';
     if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); collapse(); return; }
     if (!['Home','End',less,more].includes(e.key)) return;
     e.preventDefault();
-    display(e.key === 'Home' ? min : e.key === 'End' ? max : prefs[key] + (e.key === more ? 2 : -2));
+    display(e.key === 'Home' ? min : e.key === 'End' ? max : now() + (e.key === more ? 2 : -2));
     commit();
   };
   bar.onpointerdown = e => {
@@ -47,11 +50,11 @@ function splitter(pane, label, key, min, max, collapse) {
   bar.onpointermove = e => {
     if (!bar.hasPointerCapture(e.pointerId)) return;
     const r = bar.parentElement.getBoundingClientRect();
-    display(100 * (vertical ? (e.clientX-r.left)/r.width : (r.bottom-e.clientY)/r.height));
+    display(100 * (vertical ? (e.clientX-r.left)/r.width : (above ? e.clientY-r.top : r.bottom-e.clientY)/r.height));
   };
   bar.onlostpointercapture = commit;
   bar.ondblclick = collapse;
-  return {bar,refresh:()=>display(prefs[key])};
+  return {bar,refresh:()=>display(now())};
 }
 
 export function workbench(state,ctx) {
@@ -63,14 +66,8 @@ export function workbench(state,ctx) {
   task.id = 'task';
   task.tabIndex = 0;
   task.setAttribute('aria-label','Problem statement');
-  const sheet = el('dialog','statementSheet');
-  sheet.setAttribute('aria-label','Problem statement');
-  const dismiss = button('',()=>sheet.close(),'','close');
-  dismiss.id = 'taskDismiss';
-  dismiss.title = 'Back to code (Esc)';
-  dismiss.setAttribute('aria-label',dismiss.title);
   const title = group('taskHeading');
-  const label = group('taskBar',el('span','','Statement'),group('spacer'),dismiss);
+  const label = group('taskBar',el('span','','Statement'));
   task.append(label,title,story(p));
   const node = group('editorTab');
   const metadata = group('metadata');
@@ -94,9 +91,13 @@ export function workbench(state,ctx) {
     toggle.click();
     toggle.focus();
   });
+  const top = splitter(task,'Statement height','statementAbove',25,70,()=>{
+    toggle.click();
+    toggle.focus();
+  });
   const solution = group('solution',node,row.bar,dock,results);
   const helpers = new Map(); // brute and gen, once a stress test needs them
-  const content = group('workbench',task,col.bar,solution,sheet);
+  const content = group('workbench',task,col.bar,top.bar,solution);
   content.id = 'content';
   $('detail').replaceChildren(content);
   setCoding(true);
@@ -104,43 +105,27 @@ export function workbench(state,ctx) {
   const panel = testPanel(state,{...ctx,files,showFile,saveFiles,goLine:(number,column) => { showFile('main'); state.editor?.goto(number,column); }});
   results.append(panel.node);
   function layout() {
-    // A compact viewport presents the same reader in a modal, never a thin
-    // second column. Only the reader moves; CodeMirror stays mounted.
-    if (narrow.matches && task.parentElement !== sheet) sheet.append(task);
-    if (!narrow.matches && task.parentElement === sheet) {
-      sheet.close();
-      content.prepend(task);
-    }
-    dismiss.hidden = !narrow.matches;
-    task.hidden = narrow.matches ? !sheet.open : body.classList.contains('focus') || prefs.statementView === 'hidden';
-    col.bar.hidden = narrow.matches || task.hidden;
+    // Too narrow for two columns: the statement goes above the code, and makes way for test results.
+    const above = narrow.matches;
+    content.classList.toggle('stacked',above);
+    task.hidden = body.classList.contains('focus') || (above ? !results.hidden || !load('statementAbove',true) : prefs.statementView === 'hidden');
+    col.bar.hidden = above || task.hidden;
+    top.bar.hidden = !above || task.hidden;
     toggle.setAttribute('aria-expanded',String(!task.hidden));
     toggle.title = task.hidden ? 'Show statement (F4)' : 'Hide statement (F4)';
     toggle.setAttribute('aria-label',toggle.title);
     crumb(p,task.hidden);
     row.refresh();
-    col.refresh();
+    (above ? top : col).refresh();
   }
-  sheet.onclose = () => {
-    layout();
-    state.editor?.focus();
-  };
-  sheet.onkeydown = e => {
-    if (e.key === 'F4' && !e.altKey && !e.ctrlKey && !e.metaKey && !e.repeat) {
-      e.preventDefault();
-      sheet.close();
-    }
-  };
   toggle.onclick = () => {
-    if (narrow.matches) {
-      task.hidden = false;
-      sheet.showModal();
-      layout();
-      task.focus({preventScroll:true});
-      return;
-    }
     body.classList.remove('focus');
     pressed($('panel'),false);
+    if (narrow.matches) {
+      save('statementAbove',task.hidden);
+      if (task.hidden) showTests(false);
+      return layout();
+    }
     prefs.statementView = task.hidden ? 'visible' : 'hidden';
     persist();
     layout();
@@ -149,6 +134,7 @@ export function workbench(state,ctx) {
     results.hidden = row.bar.hidden = !open;
     tests.setAttribute('aria-expanded',String(open));
     if (open) panel.update();
+    if (narrow.matches) layout();
   }
   function updateTests(open) {
     const {result} = state;
@@ -250,8 +236,6 @@ export function workbench(state,ctx) {
       panel.dispose();
       narrow.removeEventListener('change',layout);
       $('panel').removeEventListener('click',focusMode);
-      sheet.onclose = null;
-      sheet.close();
       toggle.hidden = true;
       toggle.onclick = null;
       setCoding(false);

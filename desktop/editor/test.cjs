@@ -259,6 +259,25 @@ async function test() {
     await keys('u g g 0 Control+v 2 j r z');
     assert.deepEqual(await code(),['zaa','zbb','zcc']);
 
+    // "." and macros write what was typed, brackets the editor closed included.
+    const again=async(before,first,then,after,brackets=true)=>{
+      await page.evaluate(b=>app.updateLook({brackets:b}),brackets);
+      await start(before);
+      for(const part of first) { if(part.startsWith('+'))await keys(part.slice(1)); else await page.keyboard.type(part); }
+      for(const part of then) { if(part.startsWith('+'))await keys(part.slice(1)); else await page.keyboard.type(part); }
+      assert.deepEqual(await code(),after,first.join(' ')+' then '+then.join(' '));
+    };
+    await again('a',['o','x = v[f(1)];','+Escape'],['.'],['a','x = v[f(1)];','x = v[f(1)];']);
+    await again('a',['o','g(a[0], "s")','+Escape'],['.'],['a','g(a[0], "s")','g(a[0], "s")']);
+    await again('a',['o','x = v[f(1)];','+Escape'],['.'],['a','x = v[f(1)];','x = v[f(1)];'],false);
+    await again('a',['qwo','f(h(1));','+Escape','q'],['2@w'],['a','f(h(1));','f(h(1));','f(h(1));']);
+    await again('a',['o','f((','+Backspace','1);','+Escape'],['.'],['a','f(1);','f(1);']);
+    await again('a',['o','foo bar','+Control+w','x(1);','+Escape'],['.'],['a','foo x(1);','foo x(1);']);
+    await again('a',['3o','f(1);','+Escape'],[],['a','f(1);','f(1);','f(1);']);
+    await again('a b',['cw','(x)','+Escape'],['w.'],['(x) (x)']);
+    await again('a',['o','if (x) {','+Enter','y();','+Enter','}','+Escape'],['.'],['a','if (x) {','    y();','}','if (x) {','    y();','}']);
+    await again('a\nb\nc\nd',['+Control+v j Shift+I','f(1)','+Escape'],['2j','.'],['f(1)a','f(1)b','f(1)c','f(1)d']);
+
     // A mark outlives the word under it and goes with its line.
     const marked=()=>page.evaluate(()=>document.querySelector('.cm-activeLine').textContent);
     await start('one\ntwo words\nthree');
@@ -295,6 +314,8 @@ async function test() {
     await page.keyboard.type('^');
     await press('Escape');
     assert.equal((await code())[0],'^two');
+    await again('a',['o','f(1);jk'],['.'],['a','f(1);','f(1);']);
+    await again('a',['qwo','f(1);jk','q'],['@w'],['a','f(1);','f(1);']);
     // Taken away, a mapping is gone and the built-in keys and commands are back.
     await page.evaluate(()=>app.updateVimrc(''));
     await start('one\ntwo');
@@ -307,7 +328,7 @@ async function test() {
     // :w says Saved; :wq, :x and ZZ save and then leave; :q only leaves.
     const ex=async text=>{await page.keyboard.type(text);await press('Enter');};
     await ex(':w');
-    await page.waitForSelector('.ve-status:text-is("Saved")');
+    await page.waitForSelector('.ve-status:text-is("File saved")');
     assert.equal(await page.evaluate(()=>window.quits||0),0);
     await ex(':q');
     await page.waitForFunction(()=>quits===1);

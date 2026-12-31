@@ -37,6 +37,17 @@ const classes={name:'vim-classes',setup(b){b.onLoad({filter:/codemirror-vim-core
     // too short to reach the block get nothing.
     ["selectForInsert(cm, head, height);","selectForInsert(cm, head, height);\n      vim.blockCorner = insertAt == 'startOfSelectedArea' && height > 1 ? head : null;\n      if (vim.blockCorner) {\n        var own = cm.listSelections().filter(function(s, i) { return !i || s.head.ch === head.ch && cm.getLine(s.head.line).length > head.ch; });\n        cm.setSelections(own, 0);\n      }"],
     ["cm.setCursor(cm.getCursor().line, cm.getCursor().ch-1);","if (vim.blockCorner) cm.setCursor(vim.blockCorner);\n      else cm.setCursor(cm.getCursor().line, cm.getCursor().ch-1);\n      vim.blockCorner = null;"],
+    // What was typed is kept as vim.js saw it happen beside the cursor, closing brackets and
+    // all, so "." and macros write the same thing again. Backspace is one of those changes.
+    ["        if (lastChange.ignoreCount > 1) {","        if (changeObj.near === 0) {\n        } else if (changeObj.near && !cm.state.overwrite) {\n          if (lastChange.maybeReset) { lastChange.changes = []; lastChange.maybeReset = false; }\n          lastChange.changes.push({near:changeObj.near});\n        } else if (lastChange.ignoreCount > 1) {"],
+    ["      lastChange.changes.push(new InsertModeKey(keyName, e));","      if (vimApi.typedKeys?.()) lastChange.changes.push(new InsertModeKey(keyName, e));"],
+    ["        } else if (typeof change == \"string\") {\n          cm.replaceSelection(change);","        } else if (change.near) {\n          vimApi.typeNear(cm, change.near);\n        } else if (typeof change == \"string\") {\n          cm.replaceSelection(change);"],
+    // Ctrl+W and Ctrl+U while typing are part of the typing, not the command to repeat.
+    ["      if (macroModeState.isPlaying) { return; }\n      vim.lastEditInputState = inputState;","      if (macroModeState.isPlaying || vim.insertMode) { return; }\n      vim.lastEditInputState = inputState;"],
+    // The letters of a mapping such as jk were never part of the text.
+    ["          for (var i = 0; i < selections.length; i++) {\n            var here = selections[i].head;","          cm.unrecorded = true;\n          for (var i = 0; i < selections.length; i++) {\n            var here = selections[i].head;"],
+    ["          vimGlobalState.macroModeState.lastInsertModeChanges.changes.pop();","          cm.unrecorded = false;\n          vimGlobalState.macroModeState.lastInsertModeChanges.changes.splice(-changeQueue.inserted.length);"],
+    ["insertModeChangeRegister.setText(lastChange.changes.join(''));","insertModeChangeRegister.setText(vimApi.typedText(lastChange.changes));"],
     ["showConfirm(cm, lineCount + ' lines yanked'","if (lineCount > 2) showConfirm(cm, lineCount + ' lines yanked'"]
   ]) {
     if (core.split(a).length!==2) throw Error('The Vim package changed: '+a);

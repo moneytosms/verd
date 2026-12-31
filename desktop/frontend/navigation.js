@@ -331,7 +331,8 @@ export function shortcuts(open) {
       else if (e.target.closest('aside')) $('reader').focus();
       return;
     }
-    if (key === '?') { e.preventDefault(); $('setup').click(); return; }
+    // Whoever presses ? wants the keys, not the compilers.
+    if (key === '?') { e.preventDefault(); $('setup').click(); $('keys').parentElement.scrollIntoView(); return; }
     if (page() !== 'problem') return;
     if (key === 'enter' && usable('prepare') && !e.target.closest('button,a,summary,aside,dialog')) { e.preventDefault(); $('prepare').click(); return; }
     if (key === 'e') {

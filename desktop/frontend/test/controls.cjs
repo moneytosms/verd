@@ -15,12 +15,14 @@ module.exports = async (open,assert) => {
     await page.setViewportSize({width:1000,height:640});
     await page.waitForFunction(() => document.querySelector('#task').offsetParent);
     await page.evaluate(() => { const s = document.querySelector('#size'); s.value = '20'; s.dispatchEvent(new Event('change')); });
-    await page.waitForFunction(() => document.querySelector('#task').offsetParent === null && document.querySelector('#statementToggle span').offsetParent);
+    await page.waitForFunction(() => document.querySelector('.stacked #task')?.offsetParent && document.querySelector('#statementToggle span').offsetParent);
     await page.click('#run');
     await page.waitForSelector('.tp-cols');
     const seen = await page.evaluate(() => document.querySelector('.tp-cols').getBoundingClientRect().bottom <= innerHeight);
     assert.ok(seen,'the test table is out of sight');
+    assert.equal(await page.isVisible('#task'),false,'the statement makes way for results');
     await page.click('#tests');
+    assert.equal(await page.isVisible('#task'),true);
     await page.evaluate(() => { const s = document.querySelector('#size'); s.value = '16'; s.dispatchEvent(new Event('change')); });
     await page.setViewportSize({width:840,height:570});
     // One popover holds every option; Escape returns focus to its button.

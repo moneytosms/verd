@@ -141,7 +141,8 @@ export function next() {
   const found = gentle.sort((a,b) => a.rating - b.rating || b.solves - a.solves)[0] || (p.tags?.length && pick({...near,tags:p.tags,source,avoid:p.id})) || pick({...near,source,avoid:p.id});
   if (!found && archive().length) return toast('No unsolved problem near this one. Pick from the list.');
   if (!found) { show('home'); toast('Downloading the list of real problems, once…',{stay:true}); return sync(); }
-  read(found.url || found.id);
+  // From code to code: the statement stands beside it there too.
+  solveIn(found.url || found.id);
 }
 const context = {heading,story,request,reviewed,next,accept,several,run:() => run(),submit:() => $('reviewSolution')?.click(),edited:() => actionBar(),broken:() => broken(page),touched:() => mend(page),hunted,quit:() => close()};
 
@@ -560,6 +561,7 @@ function won(state) {
   save('passed',{...load('passed',{}),[id]:Date.now()});
   if (id !== '0First' && state.solvedIn) save('times',{...load('times',{}),[id]:state.solvedIn});
   forgetInsights();
+  if (state.timed) toast('Timed practice done: ' + state.timed + '.',['See it in Progress',() => $('stats').click()]);
   if (id !== '0First') large(state,state.result);
 }
 // Problems the person said have several right answers, though the statement does not.
@@ -674,7 +676,7 @@ export function reader() {
   // Ctrl/Cmd+Enter runs from anywhere on an open solution.
   document.addEventListener('keydown',e => {
     if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented || e.repeat || e.isComposing) return;
-    if (document.body.dataset.page !== 'problem' || !page || document.querySelector('dialog[open]:not(.statementSheet)')) return;
+    if (document.body.dataset.page !== 'problem' || !page || document.querySelector('dialog[open]')) return;
     e.preventDefault();
     if (page.path) run(); else $('prepare').click();
   });

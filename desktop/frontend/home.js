@@ -142,10 +142,10 @@ function renderLead() {
       return;
     }
     // Asks for the language without a question: the lesson, and later problems, start in it.
-    const start = (lang, text, css) => button(text,() => { save('langs',{...load('langs',{}),'0First':lang,'':lang}); read('0First'); },css,'play');
+    const start = (lang, text, css) => button(text,() => { save('langs',{...load('langs',{}),'0First':lang,'':lang}); resume('0First'); },css,'play');
     box.replaceChildren(group('leadText',el('h1','',learnt ? 'Lesson done' : 'Fix your first program'),
       el('p','',learnt ? 'You found the failing test and fixed it. Next, pick a real problem.' : 'A two-minute lesson: three small tests, no internet needed. verd runs your code on this computer and shows exactly where the output goes wrong.')),
-      group('actions',...(learnt ? [button('Do the lesson again',() => read('0First'),'secondary','play')] :
+      group('actions',...(learnt ? [button('Do the lesson again',() => resume('0First'),'secondary','play')] :
         [start('python','Start in Python','primary'),start('cpp','Start in C++','secondary')])));
     return;
   }

@@ -80,7 +80,7 @@ function why(result, diff, p) {
   const f = v === 'RE' && fault(result.stderr);
   if (f) return (f.line ? 'Line ' + f.line + ': ' : '') + f.text + (/[.?!]$/.test(f.text) ? '' : '.');
   if (v === 'RE') return 'Your program crashed' + (result.detail ? ' (' + result.detail + ')' : '') + '.';
-  if (v === '??') return (result.expected || '').trim() ? shape(result) || 'Your answer differs from the sample. This problem can have more than one right answer, so yours may be right too: check it against the rules in the statement.' : 'This test has no expected output to compare with.';
+  if (v === '??') return (result.expected || '').trim() ? shape(result) || 'Your answer differs from ' + (/^sample/i.test(result.name) ? 'the sample' : 'the one you gave for this test') + '. This problem can have more than one right answer, so yours may be right too: check it against the rules in the statement.' : 'This test has no expected output to compare with.';
   return '';
 }
 // After the smallest input its neighbours: where one number is all there is, 2 or 3 may be the special one.
@@ -343,7 +343,8 @@ export function testPanel(state, ctx) {
     box.append(cols);
     if (result?.stderr) {
       const d = el('details','tp-stderr');
-      d.open = true;
+      // Explained above in plain words, the original is only noise to most.
+      d.open = !(result.verdict === 'RE' && fault(result.stderr));
       d.append(el('summary','',result.verdict === 'RE' ? 'Full error message' : 'Debug output (stderr)'),pane(result.stderr.replace(/File ".*[\\/]/g,'File "')));
       box.append(d);
     }
@@ -387,6 +388,7 @@ export function testPanel(state, ctx) {
       const after = list.some(r => r.test?.custom) && further(result.small,list,(p.statement || '').split(/^Input\s*$/m).at(-1).split(/^Output\s*$/m)[0]);
       if (p.id !== '0First' && !ctx.broken?.() && b?.status !== 'slow' && b?.status !== 'running' && (after || !list.some(r => r.test?.custom))) {
         const more = group('tp-big tp-more',el('span','','Samples are only examples, and wrong code often passes them. '));
+        if (!b && /\.(py|cpp|c)$/.test(state.path) && !p.interactive) more.firstChild.textContent += 'verd could not make a large input for this problem, so its speed is not checked either. ';
         if (after) {
           more.firstChild.textContent = 'Small inputs catch many slips. ';
           const again = button('Try ' + after.trim().split('\n').at(-1) + ' as well',() => edit({name:'',input:after,expected:''}),'link','plus');

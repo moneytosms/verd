@@ -29,7 +29,7 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 #detail .task h2 { margin-top:20px; font-size:1.38rem; letter-spacing:-.035em }
 .task .limits { gap:6px 12px; margin:10px 0 15px; font-size:.77rem }
 .task .limits .icon { width:14px; height:14px }
-.task .limits summary { font-size:inherit }
+.task .limits summary { font-size:inherit; font-weight:600; color:var(--accent) }
 .task .story { line-height:1.6; font-size:.92rem }
 .task .story h3,.task .samples h3 { font-size:.95rem; margin:18px 0 5px }
 .task .samples { padding-bottom:24px; gap:7px }
@@ -90,10 +90,10 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 .solution { container-type:inline-size }
 
 .coding #panel[aria-pressed=true] { background:var(--tint); color:var(--accent) }
-.statementSheet { width:min(680px,90vw); padding:0; overflow:hidden }
-.statementSheet .task { max-height:84vh; padding-bottom:12px }
-.statementSheet .taskBar { height:44px }
-.statementSheet #taskDismiss { padding:6px; margin-left:8px }
+.workbench.stacked { flex-direction:column }
+.stacked .task { min-height:0 }
+.stacked .taskBar { display:none } /* its button in the toolbar has the word */
+#detail .stacked .task h2 { margin-top:12px }
 /* Reload remains available in Commands. Surface it beside file errors. */
 .workbench .editorTab:not(:has(.ve-warning:not(:empty))) .ve-reload { display:none }
 
@@ -244,7 +244,7 @@ body.coding #bookmark span { display:none }
 #round button { min-width:28px; min-height:28px; padding:0; justify-content:center; font-weight:650; color:var(--quiet); border-radius:3px }
 #round button[aria-pressed=true] { background:var(--lift); color:var(--ink); box-shadow:inset 0 -2px var(--accent) }
 #round .endRound { padding:0 8px; font-weight:500 }
-:root[data-narrow] .task .story { font-size:1rem } /* large text was asked for, and as a sheet it has the room */
+:root[data-narrow] .task .story { font-size:1rem } /* large text was asked for, and above the code it has the width */
 :root[data-narrow] #round .endRound { display:none } /* the clock ends it too */
 #round .passed { color:var(--good) !important }
 #round .tried { color:var(--bad) !important }

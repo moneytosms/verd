@@ -102,7 +102,7 @@ module.exports = async (open,assert) => {
     await page.keyboard.type('f(');
     assert.match(await page.textContent('.cm-content'),/f\(\)/);
     // Splitters work from the keyboard. A narrow window moves the statement
-    // into a sheet; the editor, its text and caret stay where they were.
+    // above the code; the editor, its text and caret stay where they were.
     const col = page.locator('.splitter[aria-orientation=vertical]');
     await col.focus();
     await press('End');
@@ -115,18 +115,25 @@ module.exports = async (open,assert) => {
     await page.focus('.cm-content');
     const editor = await page.locator('.cm-content').elementHandle();
     await page.setViewportSize({width:840,height:570});
+    await page.waitForSelector('.stacked #task');
+    const above = page.locator('.splitter[aria-label="Statement height"]');
+    const [read,code] = await Promise.all(['#task','.cm-content'].map(s => page.locator(s).boundingBox()));
+    assert.ok(read.y + read.height <= code.y && read.width > 700,'the statement stands above the code');
+    await above.focus();
+    await press('ArrowDown');
+    assert.equal(await above.getAttribute('aria-valuenow'),'47');
+    await page.focus('.cm-content');
+    await press('F4');
     await page.waitForSelector('#task',{state:'hidden'});
     await press('F4');
-    await page.waitForSelector('.statementSheet[open] #task');
-    await press('Escape');
-    await page.waitForSelector('.cm-content:focus');
+    await page.waitForSelector('#task');
     await press('F6');
     await press('F6');
     assert.ok(await editor.evaluate(n => n === document.querySelector('.cm-content')));
     await page.setViewportSize({width:1260,height:804});
     // Autosave, and a conflict keeps the draft and offers both ways out.
     await page.waitForFunction(() => window.calls.some(c => c[0] === 'save'),null,{timeout:3000});
-    await page.waitForSelector('.ve-status:has-text("Saved")');
+    await page.waitForSelector('.ve-status:has-text("File saved")');
     await page.evaluate(() => window.toggles.conflict = true);
     await page.keyboard.type('x');
     await press('Control+s');
@@ -137,7 +144,7 @@ module.exports = async (open,assert) => {
     assert.match(await page.textContent('#crumb'),/1400A/);
     await page.evaluate(() => window.toggles.conflict = false);
     await click('#toast button:has-text("Save again")');
-    await page.waitForSelector('.ve-status:has-text("Saved")');
+    await page.waitForSelector('.ve-status:has-text("File saved")');
 
     // A failed run lands on the first differing token, visible at the smallest window.
     await page.setViewportSize({width:840,height:570});
@@ -351,8 +358,7 @@ module.exports = async (open,assert) => {
     await click('#settings');
     await page.locator('label:has(#autosave)').click();
     await press('Escape');
-    await click('#prepare');
-    await page.waitForSelector('.cm-content:focus');
+    await page.click('.cm-content'); // the next problem opened in the editor by itself
     await page.keyboard.type('// draft');
     await openProblem('1400A');
     await click('#toast button:has-text("Discard")');

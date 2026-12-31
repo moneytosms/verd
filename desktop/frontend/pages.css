@@ -80,6 +80,7 @@
 .bars small { font-size:11px; color:var(--quiet) }
 .bars.many li:nth-child(even) small { visibility:hidden }
 .bars.many .barTrack span { font-size:11px }
+.bars.many li:nth-child(even):not(:hover) .barTrack span { visibility:hidden } /* side by side they ran together */
 .bars li:hover .barTrack { background:var(--lift) }
 .verdictBar { display:flex; gap:2px; height:18px; margin-top:16px }
 .verdictBar i { flex-basis:0; min-width:3px; border-radius:2px }

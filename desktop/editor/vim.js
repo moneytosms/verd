@@ -15,6 +15,7 @@ CodeMirror.prototype.openNotification=function(node,options){
 CodeMirror.commands.save = call('save');
 Vim.defineEx('run','ru',call('run'));
 Vim.defineEx('test','te',call('run'));
+Vim.defineEx('make','mak',call('run'));
 // There is no window to close: :q leaves the problem. The host guards unsaved text.
 Vim.defineEx('quit','q',call('quit'));
 // Leaving waits for the file; a save that fails keeps you here.
@@ -59,6 +60,43 @@ Vim.findKey=function(cm,key,origin) {
     }
   }
   return findKey.call(this,cm,key,origin);
+};
+// Every change made while typing, seen from the cursor: how much went on either side of it,
+// what came, and how far from its end the cursor stood after.
+const onChange=CodeMirror.prototype.onChange;
+CodeMirror.prototype.onChange=function(update) {
+  const old=this.curOp?.lastChange;
+  onChange.call(this,update);
+  if (!this.state.vim?.insertMode || this.state.overwrite) return;
+  let change=old ? old.next : this.curOp.change;
+  const {ranges,main}=update.startState.selection, head=main.to, spans=[];
+  update.changes.iterChanges((from,to,a,b)=>{ if (ranges.length===1 || from<=head && to>=head) spans.push([from,to,a,b]); },true);
+  if (this.unrecorded) { for (;change;change=change.next) change.near=0; return; }
+  // Ctrl+W selects back from the cursor before it deletes.
+  if (!change || !main.empty && !this.curOp.isVimOp || !spans.length) return;
+  const [from,,a]=spans[0], [,to,,b]=spans.at(-1);
+  // Something far off, such as an include a completion adds, is not part of the typing.
+  if (from>head || to<head && head-to>200 || head-from>400) return;
+  change.near=[head-from,to-head,update.state.sliceDoc(a,b),b-update.state.selection.main.head];
+  while (change=change.next) change.near=0;
+};
+Vim.typedKeys=()=>false;
+Vim.typeNear=(cm,[back,ahead,insert,after])=>{
+  const view=cm.cm6, {doc,selection}=view.state, at=selection.main.head;
+  const from=Math.max(0,at-back), to=Math.max(from,Math.min(doc.length,at+ahead));
+  const changes=view.state.changes({from,to,insert});
+  view.dispatch({changes,selection:{anchor:Math.max(0,Math.min(changes.newLength,from+insert.length-after))}});
+};
+// The "." register: what all that typing left behind.
+Vim.typedText=list=>{
+  let text='', at=0;
+  for (const c of list) {
+    const [back,ahead,insert,after]=c.near || (typeof c==='string' ? [0,0,c,0] : Array.isArray(c) ? [0,0,c[0],c[1] || 0] : [1,0,'',0]);
+    const from=Math.max(0,at-back);
+    text=text.slice(0,from)+insert+text.slice(Math.max(from,at+ahead));
+    at=Math.max(0,Math.min(text.length,from+insert.length-after));
+  }
+  return text;
 };
 export function bindings(view,handlers,steps) {
   actions.set(view,handlers);

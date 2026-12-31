@@ -202,7 +202,7 @@ export function mountEditor(node, options) {
 
 
   function sync() {
-    status.textContent = saving ? 'Saving…' : pending ? 'Working…' : failed ? 'Not saved' : changed ? 'Unsaved' : editor ? 'Saved' : '';
+    status.textContent = saving ? 'Saving…' : pending ? 'Working…' : failed ? 'Not saved' : changed ? 'Unsaved' : editor ? 'File saved' : '';
     status.classList.toggle('warn',failed);
     name.classList.toggle('modified',changed);
     reload.disabled = pending;

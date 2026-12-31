@@ -94,6 +94,9 @@ export function editorControls(toolbar, metadata, editor) {
     if (panel.hidden === !visible) return;
     panel.hidden = !visible;
     open.setAttribute('aria-expanded',String(visible));
+    panel.style.top = '';
+    // Under a statement the bar sits low: then it opens as far up as it needs.
+    if (visible) { const over = panel.getBoundingClientRect().bottom - innerHeight + 8; if (over > 0) panel.style.top = 42 - over + 'px'; }
     if (visible) panel.querySelector('button:enabled').focus();
     else if (focus) editor.focus();
   }
