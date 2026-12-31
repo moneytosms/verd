@@ -32,6 +32,9 @@ for (const ctx of ['normal','visual']) {
 // Ctrl+W h, j, k, l and w move between the statement, the code and the tests.
 Vim.defineAction('pane',(cm,{to})=>cm.cm6.dom.dispatchEvent(new CustomEvent('verd:pane',{detail:to,bubbles:true})));
 for (const to of 'hjklw') for (const keys of [to,'<C-'+to+'>']) Vim.mapCommand('<C-w>'+keys,'action','pane',{to},{context:'normal'});
+// :imap and its family belong in your vimrc, so they are still there tomorrow.
+for (const [name,short] of Object.entries({map:'map',nmap:'nm',imap:'im',vmap:'vm',noremap:'no',nnoremap:'nn',inoremap:'ino',vnoremap:'vn',unmap:'unm'}))
+  Vim.defineEx(name,short,(cm,params)=>actions.get(cm.cm6)?.map?.(name+' '+(params.argString || '').trim()));
 // Time to finish a mapping such as jk; the package's 200 ms is too quick for most.
 Vim.setOption('insertModeEscKeysTimeout',1000);
 // The user's own mappings. Only ours are taken back, so built-in commands stay.

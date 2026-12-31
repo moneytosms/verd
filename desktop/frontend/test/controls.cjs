@@ -187,6 +187,16 @@ module.exports = async (open,assert) => {
     assert.equal(await jk(),'INSERT');
     await press('Escape');
 
+    // Typed as a command, a mapping works at once and is written to the same box.
+    for (const [command,after,kept] of [[':imap jk <Esc>','NORMAL','imap jk <Esc>'],[':unmap jk','INSERT','']]) {
+      await page.focus('.cm-content');
+      await page.keyboard.type(command);
+      await press('Enter');
+      assert.equal(await jk(),after);
+      assert.equal(await page.inputValue('#vimrc'),kept);
+      await press('Escape');
+    }
+
     // The theme list takes j and k.
     const theme = () => page.getAttribute('html','data-theme');
     await page.click('#themes');

@@ -1,6 +1,7 @@
 import {editorControls} from './controls.js';
-import {$,change,button,copy,el,group,icon,persist,prefs,pressed} from './ui.js';
+import {$,change,button,copy,el,group,icon,persist,prefs,pressed,toast} from './ui.js';
 import {mountEditor} from './editor.js';
+import {withMapping} from './vimrc.js';
 import {crumb} from './catalog.js';
 import {setCoding} from './pages.js';
 import {testPanel,summary} from './cases.js';
@@ -221,6 +222,11 @@ export function workbench(state,ctx) {
     actions:$('operations'),autofocus,run:()=>$('run').click(),vim:prefs.vim,vimrc:prefs.vimrc,intelligence:prefs.intelligence,
     // Later, so Vim has finished its command before the editor goes.
     quit:()=>setTimeout(ctx.quit),
+    map:line => {
+      const [text,said] = withMapping(prefs.vimrc,line);
+      if (text !== undefined) change({vimrc:text});
+      toast(said);
+    },
     look:prefs,changed(){ if (state.result && state.editedAfter !== state.result) { state.editedAfter = state.result; panel.update(); verdict.classList.add('old'); ctx.edited?.(); } },autosave:prefs.autosave,reviewed:ctx.reviewed,request});
   const controls = editorControls(node.querySelector('.ve-toolbar'),metadata,state.editor);
   state.editor.onMode(controls.vimMode);

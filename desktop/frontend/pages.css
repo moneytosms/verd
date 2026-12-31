@@ -217,3 +217,9 @@
 .planLine { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; font-size:.88rem }
 #homePlan { grid-column:1/-1 }
 #homePlan:empty { display:none }
+.basics { display:grid; gap:10px; font-size:.86rem }
+.basics dl { margin:0 }
+.basics dt { padding-top:8px; border-top:1px solid var(--line); color:var(--quiet) }
+.basics dd { display:flex; align-items:start; justify-content:space-between; gap:8px; margin:0; padding:2px 0 6px }
+#basics { scroll-margin-top:56px }
+.basics pre { margin:0; font:inherit; font-family:var(--mono); white-space:pre; overflow-x:auto; color:var(--ink) }

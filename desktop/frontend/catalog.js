@@ -502,7 +502,7 @@ function select(id, label, options) {
   return wrap;
 }
 const presets = [['Easy',0,1200],['Medium',1300,1700],['Hard',1800,0]];
-const preset = s => presets.find(([,min,max]) => s.min === min && s.max === max)?.[0] || '';
+const preset = s => presets.find(([,min,max]) => s.min === min && s.max === max)?.[0] || (s.min === s.max && s.min ? String(s.min) : '');
 function filterControls() {
   const ratings = [['','Any']];
   for (let r = 800; r <= 3500; r += 100) ratings.push([r,r]);
@@ -521,8 +521,12 @@ function filterControls() {
   $('browse').append(
     quick('level','Difficulty',[['','Any difficulty'],...presets.map(([name,min,max]) => [name,name + (min ? max ? ' (' + min + '–' + max + ')' : ' (' + min + '+)' : ' (to ' + max + ')')])]),
     quick('topic','Topic',[['','Any topic']]));
+  const exact = el('optgroup');
+  exact.label = 'Exactly';
+  exact.append(...ratings.slice(1).map(([r]) => new Option(r,r)));
+  $('level').append(exact);
   $('level').onchange = () => {
-    const [,min,max] = presets.find(l => l[0] === $('level').value) || ['',0,0];
+    const [,min,max] = presets.find(l => l[0] === $('level').value) || ['',+$('level').value || 0,+$('level').value || 0];
     Object.assign(state,{min,max});
     controls();
     update();

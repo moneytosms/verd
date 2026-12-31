@@ -92,6 +92,12 @@ func main() {
 			app.listen(false)
 			app.bridgeMu.Unlock()
 		},
+		OnDomReady: func(context.Context) {
+			// A fresh page has nothing unsaved, whatever the one before it said.
+			dirty.Store(false)
+			asked.Store(false)
+			revivePage()
+		},
 		OnBeforeClose: func(ctx context.Context) bool {
 			if !dirty.Load() {
 				return false

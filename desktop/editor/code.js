@@ -58,7 +58,7 @@ function appearance({wrap,relative,brackets=true,indent='4'}) {
 // The current line's background would paint over the selection drawn behind it.
 const selecting=EditorView.editorAttributes.compute(['selection'],state=>
   state.selection.ranges.some(r=>!r.empty) ? {class:'cm-selecting'} : {});
-export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,onReview,onQuit,onMode,look={},line=1,left}) {
+export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,onReview,onQuit,onMap,onMode,look={},line=1,left}) {
   const looks = new Compartment();
   const mode = new Compartment();
   const intel = new Compartment();
@@ -153,7 +153,7 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
       if (seq!==toggle) return;
       keys=loaded;
       keys?.remap?.(maps);
-      view.dispatch({effects:mode.reconfigure(keys ? keys.bindings(view,{save:onSave,run:onRun,submit:onReview,quit:onQuit},steps) : [])});
+      view.dispatch({effects:mode.reconfigure(keys ? keys.bindings(view,{save:onSave,run:onRun,submit:onReview,quit:onQuit,map:onMap},steps) : [])});
       if (keys) {
         if (left?.vim) keys.recall(view,back ? left.vim : {registers:left.vim.registers});
         keys.watch(view,onMode || (() => {}));

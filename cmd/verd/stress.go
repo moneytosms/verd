@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -106,6 +107,54 @@ func withLarge(tmpl string) string {
 		"print(*[rng.randint(1, size)", "print(*[rng.randint(1, most)", "print(*[rng.randint(-size, size)", "print(*[rng.randint(-most, most)").Replace(tmpl)
 }
 
+// shaped fits the starter generator to the input the samples show: a number of tests first, and
+// a few numbers on one line where there is no list.
+func shaped(tmpl string, d *scrape.Detail) string {
+	many := severalTests(d.Statement)
+	if len(d.Samples) == 0 {
+		return tmpl
+	}
+	lines := strings.Split(strings.TrimSpace(d.Samples[0].Input), "\n")
+	if many {
+		if n, err := strconv.Atoi(strings.TrimSpace(lines[0])); err != nil || n < 1 {
+			return tmpl
+		} else if lines = lines[1:]; len(lines) != n {
+			lines = nil
+		}
+	} else if len(lines) != 1 {
+		lines = nil
+	}
+	few := 0
+	for i, line := range lines {
+		words := strings.Fields(line)
+		for _, w := range words {
+			if _, err := strconv.ParseInt(w, 10, 64); err != nil {
+				words = nil
+				break
+			}
+		}
+		if len(words) == 0 || len(words) > 6 || i > 0 && len(words) != few {
+			few = 0
+			break
+		}
+		few = len(words)
+	}
+	const first = "one test"
+	if few > 0 {
+		n := strconv.Itoa(few)
+		tmpl = strings.NewReplacer("    int n = rnd(1, size);\n", "    int n = "+n+"; // numbers on the line\n", "    cout << n << \"\\n\";\n", "",
+			"    int n = rand() % size + 1;\n", "    int n = "+n+"; // numbers on the line\n", "    printf(\"%d\\n\", n);\n", "",
+			"n = rng.randint(1, size)\n", "n = "+n+"  # numbers on the line\n", "print(n)\n", "").Replace(tmpl)
+	}
+	if many {
+		tmpl = strings.NewReplacer("    int n = ", "    cout << 1 << \"\\n\"; // "+first+"\n    int n = ", "\nn = ", "\nprint(1)  # "+first+"\nn = ").Replace(tmpl)
+		if strings.Contains(tmpl, "<stdio.h>") {
+			tmpl = strings.Replace(tmpl, "cout << 1 << \"\\n\";", "printf(\"1\\n\");", 1)
+		}
+	}
+	return tmpl
+}
+
 // buildStress creates the gen and brute helpers from Templates if missing and assembles the spec.
 // mode "" means the Problem's default Comparison Mode.
 func buildStress(cfg config.Config, cacheDir string, ref workspace.Ref, d *scrape.Detail, mode runner.Mode, iter int, limit time.Duration, jobs, batch, multi int) (stress.Spec, error) {
@@ -120,6 +169,9 @@ func buildStress(cfg config.Config, cacheDir string, ref workspace.Ref, d *scrap
 		}
 		if kind == "gen." && largeLimit(d.Statement) {
 			tmpl = withLarge(tmpl)
+		}
+		if kind == "gen." && multi <= 1 {
+			tmpl = shaped(tmpl, d)
 		}
 		p, err := ws.EnsureKind(ref.Contest, ref.Index, kind, l, tmpl)
 		if err != nil {

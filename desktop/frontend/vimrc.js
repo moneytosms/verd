@@ -50,3 +50,15 @@ export function parseVimrc(source = '') {
   });
   return {maps,bad};
 }
+
+// A mapping typed as a command, added to the file or taken out of it: [text, what to say].
+export function withMapping(source, line) {
+  const [,name,keys = '',rest = ''] = /^(\S+)\s*(\S*)\s*(.*)$/.exec(line);
+  if (!keys) return [undefined,'Your mappings are in Settings, under Vim keys.'];
+  const of = raw => { const m = /^\s*:?(\w+)\s+(?:<(?:silent|nowait)>\s*)*(\S+)/i.exec(raw); return m && Object.hasOwn(commands,m[1]) ? [String(commands[m[1]]),m[2]] : []; };
+  const kept = source.split('\n').filter(raw => { const [mode,from] = of(raw); return from !== keys || name !== 'unmap' && mode !== String(commands[name]); }).join('\n').trimEnd();
+  if (name === 'unmap') return kept === source.trimEnd() ? [undefined,'No mapping for ' + keys + '.'] : [kept,'Mapping for ' + keys + ' removed.'];
+  if (!rest || parseVimrc(line).bad.length) return [undefined,'Can’t read that mapping. Try imap jk <Esc>.'];
+  const text = (kept ? kept + '\n' : '') + line;
+  return fitsVimrc(text) ? [text,'Mapping kept. Change it in Settings, under Vim keys.'] : [undefined,'Too many mappings to keep.'];
+}

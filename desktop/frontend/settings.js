@@ -1,4 +1,5 @@
 import {$, all, el, group, request, message, mod, toast, copy, prefs, change} from './ui.js';
+import {basics} from './basics.js';
 import {parseVimrc, fitsVimrc} from './vimrc.js';
 import {setLanguages, dirty, workspaceChanged} from './reader.js';
 import {editorSettings} from './controls.js';
@@ -84,7 +85,10 @@ export function settings() {
   acknowledge();
   for (const [key,text] of keys) $('keys').append(el('dt'),el('dd','',text));
   all('#keys dt').forEach((dt,i) => dt.append(el('kbd','',keys[i][0])));
-  $('setup').onclick = () => $('guide').showModal();
+  $('setup').onclick = () => {
+    document.querySelector('#basics .basics').replaceWith(basics());
+    $('guide').showModal();
+  };
   $('check').onclick = doctor;
   for (const b of all('.openFolder,#openFolder')) b.onclick = () => {
     // The answer stays beside the button: a passing message is easy to miss.

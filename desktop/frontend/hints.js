@@ -1,3 +1,4 @@
+import {openBasics} from './basics.js';
 import {el, group, button, request, message, copy, prefs} from './ui.js';
 import {formatted} from './statement.js';
 import {meanings, recipes} from './topics.js';
@@ -86,6 +87,7 @@ export function hints(p) {
       tools.append(ask);
     }
     if (state.note) tools.append(el('span','quiet',state.note));
+    if (p.rating <= 1200) tools.append(button('How to read input',openBasics,'link'));
     if (state.link && !next) tools.append(button('Copy the link to it',() => copy(state.link),'link','copy'));
     body.replaceChildren(steps,tools);
     if (focus) tools.querySelector('button')?.focus({preventScroll:true});

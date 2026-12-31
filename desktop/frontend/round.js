@@ -78,7 +78,8 @@ export function paintRound(current = document.body.dataset.problem) {
   alarm = setTimeout(finishRound,Math.max(0,roundLeft(r)) + 50);
   // Away from the problems their clock is out of sight, so the round shows its own.
   const left = el('span','roundLeft num');
-  const count = () => { const s = Math.max(0,Math.ceil(roundLeft(r) / 1000)), two = n => String(n).padStart(2,'0'); left.textContent = (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + two(Math.floor(s / 60) % 60) + ':' + two(s % 60); };
+  left.title = 'Time left in this round';
+  const count = () => { left.hidden = document.body.dataset.page === 'problem' && r.ids.includes(document.body.dataset.problem); const s = Math.max(0,Math.ceil(roundLeft(r) / 1000)), two = n => String(n).padStart(2,'0'); left.textContent = (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + two(Math.floor(s / 60) % 60) + ':' + two(s % 60); };
   count();
   second = setInterval(count,1000);
   node.replaceChildren(left,...r.ids.map((id,i) => {

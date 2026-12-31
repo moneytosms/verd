@@ -237,7 +237,7 @@ export function mountEditor(node, options) {
       if (disposed) return;
       valid(file);
       if (before !== editor?.doc()) throw Error('Edited while reloading. Your draft has been kept.');
-      const next = cm.createView(pane,{source:file.source,path,line,look,left:left.get(path),onRun:options.run,onQuit:options.quit,onReview:() => { if (url) openReview(); },onMode:(...m) => onMode(...m),onPosition,onSave:save,onChange:doc=>{
+      const next = cm.createView(pane,{source:file.source,path,line,look,left:left.get(path),onRun:options.run,onQuit:options.quit,onMap:options.map,onReview:() => { if (url) openReview(); },onMode:(...m) => onMode(...m),onPosition,onSave:save,onChange:doc=>{
         mark(!doc.eq(clean));
         options.changed?.();
         clearTimeout(later);

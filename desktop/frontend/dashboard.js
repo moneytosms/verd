@@ -92,7 +92,7 @@ function nextUp() {
     const t = data.tags?.find(t => t.tag === tag);
     const go = button('Practise',() => practise(tag),'secondary');
     go.setAttribute('aria-label','Practise ' + tag);
-    rows.append(group('',el('b','',tag),el('span','quiet',t ? t.solved_in_band + ' of ' + t.in_band.toLocaleString() + ' problems in your range solved' : 'rarely solved'),go));
+    rows.append(group('',el('b','',tag),el('span','quiet',t ? t.solved_in_band + ' of ' + t.in_band.toLocaleString() + ' solved' + (data.band?.[0] ? ' of those rated ' + data.band.join(' to ') : ' in your range') : 'rarely solved'),go));
   }
   return section('Your weakest topics',rows);
 }

@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -130,6 +131,46 @@ func TestSeveralTests(t *testing.T) {
 	} {
 		if got := severalTests(text); got != want {
 			t.Errorf("%q: %v", text, got)
+		}
+	}
+}
+
+func TestShapedGenerator(t *testing.T) {
+	const several = "The first line contains t, the number of test cases."
+	for _, tc := range []struct{ name, statement, input, want string }{
+		{"three numbers", "", "3 4 5\n", `^-?\d+ -?\d+ -?\d+ ?\n$`},
+		{"tests of two numbers", several, "2\n3 7\n4 12\n", `^1\n-?\d+ -?\d+ ?\n$`},
+		{"tests with a list", several, "1\n3\n1 2 3\n", `^1\n\d+\n[-\d ]+\n$`},
+		{"a list", "", "3\n1 2 3\n", `^\d+\n[-\d ]+\n$`},
+	} {
+		for _, lang := range []string{"cpp", "c", "python"} {
+			cfg := config.Default()
+			starter, _ := workspace.LoadKindTemplate(t.TempDir(), "gen.", lang, cfg.Lang[lang])
+			dir := t.TempDir()
+			for _, tmpl := range []string{starter, withLarge(withNegatives(starter))} {
+				src, exe := filepath.Join(dir, "gen."+cfg.Lang[lang].Ext), filepath.Join(dir, "gen")
+				text := shaped(tmpl, &scrape.Detail{Statement: tc.statement, Samples: []scrape.Sample{{Input: tc.input}}})
+				if err := os.WriteFile(src, []byte(text), 0o600); err != nil {
+					t.Fatal(err)
+				}
+				run := exec.Command("python3", src, "5")
+				if lang != "python" {
+					cc := map[string]string{"cpp": "g++", "c": "gcc"}[lang]
+					if _, err := exec.LookPath(cc); err != nil {
+						continue
+					}
+					if out, err := exec.Command(cc, "-o", exe, src).CombinedOutput(); err != nil {
+						t.Fatalf("%s %s: %s\n%s", tc.name, lang, out, text)
+					}
+					run = exec.Command(exe, "5")
+				} else if _, err := exec.LookPath("python3"); err != nil {
+					continue
+				}
+				out, err := run.Output()
+				if err != nil || !regexp.MustCompile(tc.want).Match(out) {
+					t.Errorf("%s %s: %v %q\n%s", tc.name, lang, err, out, text)
+				}
+			}
 		}
 	}
 }

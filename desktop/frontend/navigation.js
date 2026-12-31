@@ -2,6 +2,7 @@
 import {$, all, el, pressed, prefs, mac, mod, request, message, toast} from './ui.js';
 import {focusSearch, listMove, step, recents, problemOption, reference, isReference, currentProblem, isSaved, setView, sync} from './catalog.js';
 import {askDrill} from './drill.js';
+import {openBasics} from './basics.js';
 import {limitTimer} from './timer.js';
 import {activeRound, finishRound, openInRound, stepRound} from './round.js';
 import {search, archive, lookup, pick, insights, setStatus, forgetInsights} from './archive.js';
@@ -71,7 +72,7 @@ function commands() {
     tool('Focus mode','panel','zen fullscreen hide sidebar distraction','F6'),
     ...(coding ? [15,30,45,60].map(m => ['Time limit: ' + m + ' minutes',() => limitTimer(m),'timer countdown clock interview set minute','',true]) : []),
     ['Stress test: find an input that breaks my code',stressTest,'random brute force generator compare counterexample','',coding],
-    ['Timed practice',askDrill,'timer interview mock contest clock countdown random','',true,true],
+    ['Timed practice',askDrill,'timer interview mock contest round clock countdown random virtual','',true,true],
     ['Next problem',next,'another continue forward skip','',Boolean(p) && coding],
     ...[...$('language').options].filter(o => o.value && o.value !== $('language').value && coding).map(o => ['Switch to ' + o.text,() => setSelect('language',o.value),'language lang ' + o.value,'',true]),
     ['Next problem in the list',() => step(1),'forward','Alt ↓',Boolean(p)],
@@ -92,6 +93,7 @@ function commands() {
     ...(activeRound() ? [['End this round',finishRound,'contest stop finish timed practice','',true]] : []),
     ['Change theme',() => ($('themes') || $('settings')).click(),'dark light appearance color colour mode dracula nord solarized gruvbox mint ocean dusk','',true,true],
     ['Help and setup',click('setup'),'keyboard shortcuts keys compiler doctor folder workspace extension','?',true],
+    ['How to read input',openBasics,'python c++ cpp basics split map int cin help learn','',true],
     ['Take the tour',click('tourStart'),'help introduction walkthrough guide','',true],
     ['Update the problem list',() => { toast('Updating the problem list…'); sync(); },'refresh download sync fetch new','',true],
     ['Open the offline lesson',() => openProblem('0First'),'first tutorial learn example help','',true],

@@ -64,7 +64,8 @@ function draw(list, n, taken) {
 }
 function choose() {
   const taken = new Set();
-  const range = (lo, hi) => archive().filter(p => p.status === 'unsolved' && p.rating >= lo && p.rating <= hi);
+  const passed = load('passed',{});
+  const range = (lo, hi) => archive().filter(p => p.status === 'unsolved' && !passed[p.id] && p.rating >= lo && p.rating <= hi);
   if (!history()) {
     // Someone passing 1400s here has outgrown the first problems.
     const top = passedLevel();
