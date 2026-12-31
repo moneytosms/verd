@@ -1,4 +1,4 @@
-import {$, load, el, group, button, root, request, message, prefs, ratingClass, toast} from './ui.js';
+import {$, load, save, el, group, button, root, request, message, prefs, ratingClass, toast} from './ui.js';
 import {show, page, onPage} from './pages.js';
 import {archive, pick, download, loadArchive, insights, forgetInsights, onArchive, lookup} from './archive.js';
 import {reference, browse, reveal} from './catalog.js';
@@ -154,6 +154,7 @@ export function begin(tag, min, max) {
   if (!p) [min,max] = [0,0];
   const found = p || pick({tags:[tag]});
   if (!found) return toast('No unsolved ' + tag + ' problems left on this computer. Update the problem list for new ones.');
+  save('planFor',{...load('planFor',{}),[found.id]:tag});
   browse({tag,min,max,status:'unsolved'});
   // The list shows which of its problems this one is.
   Promise.resolve(read(reference(found))).then(reveal);

@@ -71,12 +71,12 @@ module.exports = async (open, assert) => {
     assert.equal(await page.locator('.caseDetail pre').first().textContent(),hostile);
     await page.click('button:has-text("Run again with current code")');
     await page.waitForSelector('.caseDetail [role=status].good');
-    await page.click('[aria-label="Done: 1400A"]');
+    await page.click('[aria-label="Remove: 1400A"]');
     await page.click('.entry.removed button:has-text("Undo")');
-    await page.waitForSelector('[aria-label="Done: 1400A"]');
+    await page.waitForSelector('[aria-label="Remove: 1400A"]');
     assert.ok((await sent('redo')).every(a => a[0] !== 'done'));
     await page.clock.install();
-    await page.click('[aria-label="Done: 1400A"]');
+    await page.click('[aria-label="Remove: 1400A"]');
     await page.clock.fastForward(9000);
     await page.waitForFunction(() => calls.some(c => c[0] === 'redo' && c[1][0] === 'done'));
     await page.click('[aria-label^="Not today:"]');
@@ -187,6 +187,17 @@ module.exports = async (open, assert) => {
     await click('#stats');
     await click('.plan button');
     await page.waitForSelector('#detail h2');
+    // It counts for the topic it was picked for, and no other.
+    const picked = await page.evaluate(() => Object.entries(JSON.parse(localStorage.getItem('verd.planFor'))));
+    assert.equal(picked.length,1);
+    assert.equal(picked[0][1],'implementation');
+    // Authors who wrote only the answer do not cost you the steps before it.
+    await page.evaluate(() => window.editorial = {status:'ok',url:'https://codeforces.com/blog/entry/7',parts:[
+      {title:'Solution',hint:false,rich:[{kind:'p',children:[{kind:'text',text:'Sum the best pairs.'}]}]}]});
+    await click('.hints summary');
+    await click('.hintTools button:has-text("Get the authors")');
+    await page.waitForSelector('.hintTools:has-text("only the full explanation")');
+    assert.match(await page.textContent('.hintTools button'),/Another hint/);
     // Someone who never said which language they write is asked once.
     await page.evaluate(() => { for (const k of ['langs','started']) localStorage.removeItem('verd.' + k); });
     await click('#prepare');

@@ -395,7 +395,7 @@ const unspoken = () => !load('langs',{})[''] && !Object.keys(load('started',{}))
 function ask() {
   return new Promise(done => {
     const options = [...$('language').options];
-    offer($('prepare'),options.map(o => 'Write it in ' + o.textContent),options.findIndex(o => o.value === page.lang),i => done(options[i].value));
+    offer($('prepare'),options.map(o => 'Write it in ' + o.textContent),-1,i => done(options[i].value));
   });
 }
 async function prepare() {

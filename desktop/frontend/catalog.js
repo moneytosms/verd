@@ -604,12 +604,12 @@ export function copyList() {
   return list.length ? copy(list.join('\n'),(list.length === 1 ? '1 problem' : list.length + ' problems') + ' copied, with links. Paste them into an email or a document.') : toast('Nothing to copy yet.');
 }
 // From a list on another page: keeps or drops a problem without opening it.
-export function toggleSaved(p) {
+export function toggleSaved(p, quiet) {
   const before = collections.saved, had = isSaved(p.id);
   const {id,name,url,source,status,tags,rating} = {...p,...lookup(p.id)};
   const set = list => { collections.saved = list; save('saved',list); bookmarkState(); stale = true; };
   set(had ? before.filter(i => i.id !== id) : [{id,name,url,source,status,tags,rating,at:Date.now()},...before]);
-  toast(had ? 'Removed ' + id + ' from Saved.' : 'Saved ' + id + '.');
+  if (!quiet) toast(had ? 'Removed ' + id + ' from Saved.' : 'Saved ' + id + '.');
 }
 export const isSaved = id => collections.saved.some(item => item.id === id);
 export const currentProblem = () => current;

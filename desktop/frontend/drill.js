@@ -10,7 +10,7 @@ import {avoided} from './plan.js';
 export const levels = [['Easy',800,1200],['Medium',1300,1700],['Hard',1800,2400]];
 const minutes = [15,30,45,60,120];
 export const drills = () => load('drills',[]);
-const clock = ms => { const m = Math.round(ms / 60000); return m < 1 ? 'under a minute' : m === 1 ? '1 minute' : m + ' minutes'; };
+const clock = ms => { const m = Math.round(ms / 60000); return ms < 60000 ? 'under a minute' : m === 1 ? '1 minute' : m + ' minutes'; };
 // "inside your 30 minutes, on run 3"
 export function outcome(d) {
   if (!d) return '';

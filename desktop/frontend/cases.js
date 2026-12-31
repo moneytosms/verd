@@ -27,6 +27,9 @@ function rows(state) {
 }
 // One plain sentence for why this test failed.
 // Python's own last line, and where it happened: "SyntaxError: invalid syntax", 30.
+// Everything printed is the answer, so prints for yourself go to the other stream.
+const extra = code => 'You print more lines than the answer has. If some are for yourself, write them as ' + code + ' and verd shows them apart.';
+const debugging = {py:extra('print(…, file=sys.stderr)') + ' It needs import sys at the top.',cpp:extra('cerr << … << endl;'),c:extra('fprintf(stderr, …)'),java:extra('System.err.println(…)'),rs:extra('eprintln!(…)'),go:extra('println(…)'),js:extra('console.error(…)')};
 function fault(stderr = '') {
   const m = /^((?:\w+\.)*\w*(?:Error|Exception|Interrupt)): ?(.*)$/m.exec(stderr.trimEnd().split('\n').at(-1) || '');
   if (!m) return null;
@@ -302,7 +305,8 @@ export function testPanel(state, ctx) {
       box.append(group('tp-line',el('p','tp-why',text),spent));
       // Printing nothing at all is nearly always a print that was never reached.
       const silent = result.verdict === 'WA' && !(result.actual || '').trim() && expected.trim();
-      const hint = result.hint || (silent ? 'Your program finished without printing anything for this input. Check that the line that prints is reached, and is not inside an if or a loop that was skipped.' : '');
+      const hint = result.hint || (silent ? 'Your program finished without printing anything for this input. Check that the line that prints is reached, and is not inside an if or a loop that was skipped.' :
+        result.verdict === 'WA' && (result.actual || '').trim().split('\n').length > expected.trim().split('\n').length && debugging[(state.path || '').split('.').at(-1)] || '');
       if (hint) box.append(el('p','tp-hint',hint));
     }
     if (part && state.path) {

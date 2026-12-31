@@ -183,10 +183,11 @@ function renderNext() {
   const rest = (history() && stats.solved || load('lesson',false)) && !lastOpen() ? picks.slice(1) : picks;
   list.replaceChildren(...rest.map(c => {
     const p = lookup(c.id);
-    const keep = button('',() => { toggleSaved(p); paint(); },'keepRow','save');
+    const keep = button('Save',() => { toggleSaved(p,true); paint(); },'keepRow','save');
     const paint = () => {
       const on = isSaved(p.id);
       pressed(keep,on);
+      keep.lastChild.textContent = on ? 'Saved' : 'Save';
       keep.title = on ? 'Saved. Click to remove it.' : 'Save this problem for later';
       keep.setAttribute('aria-label',(on ? 'Remove from Saved: ' : 'Save for later: ') + p.name);
     };

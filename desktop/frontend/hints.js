@@ -54,7 +54,7 @@ function own(p) {
     list.push(['Topic: ' + t,el('p','',meanings[t] || 'One of the topics Codeforces files this under.')],...(recipes[t] ? [['How ' + t + ' usually goes',el('p','',recipes[t])]] : []));
   // The program is what your hands did.
   const s = p.samples?.[0], input = s?.input.trim(), lines = input?.split('\n').length;
-  if (s && (p.rating || 9999) <= 1300) list.splice(b ? 1 : 0,0,['Do one by hand',el('p','',(lines <= 3 && input.length < 60 ? 'Take the first sample, ' + input.replace(/\n/g,' / ') + ', with the answer ' + s.output.trim().replace(/\n/g,' / ').slice(0,40) + '.' : 'Take the smallest case in the sample.') +
+  if (s && (p.rating || 9999) <= 1300) list.splice(b ? 1 : 0,0,['Do one by hand',el('p','',(lines <= 3 && input.length < 60 ? 'Take the first sample.' : 'Take the smallest case in the sample.') +
     ' Cover the answer, get it on paper, and write down each step: what you looked at, what you counted, what you compared. Those steps, in that order, are the program.')]);
   return list;
 }
@@ -97,7 +97,12 @@ export function hints(p) {
       const {status,url,parts} = await request('editorial',[p.id]);
       state.link = url;
       // Asked for by name: what you skipped stays skipped.
-      if (parts.length) { state.parts = parts; state.skip = base.splice(state.shown).length; }
+      // With no steps of their own there is only the answer, so ours stay in front of it.
+      if (parts.length) {
+        state.parts = parts;
+        if (parts.some(part => part.hint)) state.skip = base.splice(state.shown).length;
+        else state.note = 'The authors wrote no hints, only the full explanation. It comes after the last hint.';
+      }
       else state.note = missing[status] || missing.none;
     } catch (err) { state.note = message(err); }
     state.busy = false;

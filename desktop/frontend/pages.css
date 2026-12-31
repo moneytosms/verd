@@ -197,7 +197,7 @@
 .getProblems .bad { color:var(--bad) }
 .keeping { display:grid; grid-template-columns:minmax(0,1fr) auto; border-bottom:1px solid var(--line) }
 .keeping .prow { border:0 }
-.keepRow { min-width:40px; justify-content:center; color:var(--quiet) }
+.keepRow { min-width:5.4rem; justify-content:center; color:var(--quiet) }
 .keepRow[aria-pressed=true] { color:var(--accent); background:none }
 .keepRow[aria-pressed=true] .icon { fill:currentColor }
 .sheetPage .head .link.timed .icon { width:15px; height:15px }

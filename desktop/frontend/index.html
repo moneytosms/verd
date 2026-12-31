@@ -151,6 +151,10 @@
       <label class="toggle"><input type="checkbox" id="showTimer"> Show a timer while solving</label>
       <label class="toggle"><input type="checkbox" id="autosave"> Save while you type</label>
     </section>
+    <section class="sheet"><h3>Your files</h3>
+      <small class="quiet">Every solution is an ordinary file in one folder on this computer.</small>
+      <div class="actions"><button class="openFolder secondary" data-icon="folder">Open folder</button><button class="copyFolder link" data-icon="copy">Copy its location</button></div>
+    </section>
     <section class="sheet"><h3>Editor</h3>
       <label class="field">Open solutions in<select id="after"><option value="stay">verd</option><option value="open">Your default app</option></select></label>
       <label class="field">New files start with<select id="starter"><option value="auto">A few lines, until I add my handle</option><option value="short">A few lines</option><option value="full">The full contest template</option></select></label>
@@ -171,7 +175,7 @@
     <section class="sheet"><h3>This computer</h3>
       <div id="checks" aria-live="polite"></div>
       <p id="workspace"></p>
-      <div class="actions"><button id="openFolder" class="secondary" data-icon="folder">Open folder</button><button id="choose" class="link">Change folder</button><button id="check" class="link">Check again</button></div>
+      <div class="actions"><button id="openFolder" class="secondary" data-icon="folder">Open folder</button><button class="copyFolder link" data-icon="copy">Copy its location</button><button id="choose" class="link">Change folder</button><button id="check" class="link">Check again</button></div>
     </section>
     <section class="sheet"><h3>Keyboard</h3>
       <dl id="keys"></dl>

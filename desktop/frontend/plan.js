@@ -16,10 +16,11 @@ export const myPlan = () => load('plan',null);
 export const avoided = () => myPlan()?.goal === 'interview' ? odd : [];
 const settings = () => ({goal:'contest',weeks:8,pace:2,...myPlan()});
 function count() {
-  const passed = load('passed',{}), done = {};
+  const passed = load('passed',{}), chosen = load('planFor',{}), done = {};
   for (const p of archive()) if (p.rating && (p.status === 'solved' || passed[p.id])) {
     const i = p.rating < levels[1][1] ? 0 : p.rating < levels[2][1] ? 1 : 2;
-    for (const t of p.tags) (done[t] ||= [0,0,0])[i]++;
+    // Picked for one topic, it is practice in that one, whatever else it is filed under.
+    for (const t of p.tags.includes(chosen[p.id]) ? [chosen[p.id]] : p.tags) (done[t] ||= [0,0,0])[i]++;
   }
   return done;
 }
@@ -63,7 +64,7 @@ export function planView(begin, redraw, rating) {
     group('planSet',goal,choose('How long',p.weeks,[2,3,4,5,6,8,10,12].map(n => [n,'in ' + n + ' weeks']),'weeks'),
       choose('Problems a day',p.pace,[[1,'1 problem a day'],[2,'2 problems a day'],[3,'3 problems a day'],[5,'5 problems a day']],'pace')),
     el('p','quiet','Basics first. Do ' + p.steps.map(i => p.each + ' ' + levels[i][0].toLowerCase()).join(' and ') + ' in each topic, then go on to the next. Click a box to practise it.' +
-      (p.goal === 'interview' ? ' Pure contest puzzles are left out.' : '') + ' A problem counts in each of its topics.'));
+      (p.goal === 'interview' ? ' Pure contest puzzles are left out.' : '') + ' A problem you start here counts for the topic you picked.'));
   const table = el('table','plan'), head = el('tr');
   head.append(...['When','Topic',...levels.map(l => l[0])].map(t => { const h = el('th','',t); h.scope = 'col'; return h; }));
   table.append(head);

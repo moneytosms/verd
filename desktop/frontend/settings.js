@@ -1,4 +1,4 @@
-import {$, all, el, group, request, message, mod, toast, prefs, change} from './ui.js';
+import {$, all, el, group, request, message, mod, toast, copy, prefs, change} from './ui.js';
 import {parseVimrc, fitsVimrc} from './vimrc.js';
 import {setLanguages, dirty, workspaceChanged} from './reader.js';
 import {editorSettings} from './controls.js';
@@ -94,6 +94,7 @@ export function settings() {
     says.textContent = 'Opening…';
     request('folder').then(({path}) => says.textContent = 'Opened in your file manager: ' + path).catch(err => says.textContent = message(err));
   };
+  for (const b of all('.copyFolder')) b.onclick = () => request('doctor').then(({workspace}) => copy(workspace,'Location copied.')).catch(err => toast(message(err)));
   $('choose').onclick = async () => {
     if (dirty()) { $('workspace').textContent = 'Save or reload your solution first.'; return; }
     try {

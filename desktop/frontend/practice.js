@@ -57,8 +57,8 @@ function review(item) {
   const p = problem(item);
   const later = button('Not today',() => act('redo',['later',item.path]),'link');
   later.title = 'Puts it off: by a day the first time, then 3, 7 and 14 days';
-  const done = button('Done',() => remove('redo','done',item),'link');
-  done.title = 'Remove from the queue';
+  const done = button('Remove',() => remove('redo','done',item),'link');
+  done.title = 'Done with it: it will not come back';
   for (const b of [later,done]) b.setAttribute('aria-label',b.textContent + ': ' + item.id);
   return group('entry',row(p,{note:item.note,open:() => read(reference(p))}),
     el('span',item.due <= Date.now() / 1000 ? 'when warn' : 'when quiet',until(item.due)),group('entryActions',later,done));
