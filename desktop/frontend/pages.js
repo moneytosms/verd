@@ -3,7 +3,7 @@ import {$, all, pressed} from './ui.js';
 // One page is visible at a time. The open solution stays mounted behind the
 // others, so looking at Progress never costs a draft, cursor or undo history.
 const views = {home:'home',problem:'reader',stats:'dashboard',practice:'review'};
-const titles = {home:'Home',problem:'',stats:'Progress',practice:'Practice'};
+const titles = {home:'Home',problem:'',stats:'Progress',practice:'Review'};
 const hooks = {};
 const body = document.body;
 let current = 'home', coding = false;

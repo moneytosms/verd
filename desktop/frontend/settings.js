@@ -28,7 +28,23 @@ const keys = [
   ['Alt ↑ ↓','Previous or next problem'],['E','Start solving, or go to the editor'],[mod + 'Enter','Run tests'],[mod + 'S','Save'],
   ['F4','Show or hide the statement'],['F6','Focus on the code'],['B','Save the problem for later'],[mod + ',','Settings'],['?','This page']
 ];
+// Every change applies at once, so the header says it was kept.
+function acknowledge() {
+  const note = el('output');
+  note.id = 'prefSaved';
+  $('prefTitle').after(note);
+  let timer;
+  const saved = e => {
+    if (e.type === 'click' && !e.target.closest('[data-surface],#reset')) return;
+    note.textContent = 'Saved';
+    clearTimeout(timer);
+    timer = setTimeout(() => note.textContent = '',1600);
+  };
+  $('prefs').addEventListener('change',saved);
+  $('prefs').addEventListener('click',saved);
+}
 export function settings() {
+  acknowledge();
   for (const [key,text] of keys) $('keys').append(el('dt'),el('dd','',text));
   all('#keys dt').forEach((dt,i) => dt.append(el('kbd','',keys[i][0])));
   $('setup').onclick = () => $('guide').showModal();

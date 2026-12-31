@@ -1,2 +1,233 @@
-import {$, el} from './ui.js';
-export function home() { $('home').append(el('h1','','Home')); }
+import {$, el, group, button, icon, load, request, message, prefs, pressed, ratingClass, toast} from './ui.js';
+import {show, page, onPage} from './pages.js';
+import {archive, lookup, ready, onArchive, loadArchive, insights} from './archive.js';
+import {reference} from './catalog.js';
+import {calendar, date} from './charts.js';
+
+// Swap this for problemRow from catalog.js once the list branch lands.
+function localRow(p, {note = '',open} = {}) {
+  const b = button('',open,'prow');
+  const mark = el('span','mark');
+  if (p.status === 'solved' || p.status === 'attempted') {
+    const sign = icon(p.status);
+    sign.setAttribute('class','icon ' + (p.status === 'solved' ? 'good' : 'warn'));
+    mark.append(sign);
+  }
+  const rating = !prefs.spoilers && p.rating ? el('span',ratingClass(p.rating),p.rating) : el('span');
+  const why = el('span','note cut',note);
+  if (note) why.title = note;
+  b.append(el('span','pid cut',p.id),el('span','pname cut',p.name || p.id),why,rating,mark);
+  b.setAttribute('aria-label',[p.id,p.name,note,rating.textContent && 'rated ' + rating.textContent,p.status !== 'unsolved' && p.status].filter(Boolean).join(', '));
+  return b;
+}
+export const row = localRow;
+
+export function ago(ms) {
+  const s = (Date.now() - ms) / 1000;
+  const unit = (n, word) => n + ' ' + word + (n === 1 ? '' : 's') + ' ago';
+  if (s < 90) return 'just now';
+  if (s < 3600) return unit(Math.round(s / 60),'minute');
+  if (s < 86400) return unit(Math.round(s / 3600),'hour');
+  if (s < 14 * 86400) return unit(Math.round(s / 86400),'day');
+  return 'on ' + date(new Date(ms),{day:'numeric',month:'short'});
+}
+export function until(sec) {
+  const s = sec - Date.now() / 1000;
+  if (s <= 0) return 'due now';
+  if (s < 3600) return 'in under an hour';
+  if (s < 86400) return 'in ' + Math.round(s / 3600) + ' hours';
+  const days = Math.round(s / 86400);
+  return days === 1 ? 'tomorrow' : 'in ' + days + ' days';
+}
+
+const modes = [['level','At my level'],['easier','Easier'],['harder','Harder'],['weak','Weak topics']];
+let read, stats, queue, mode = 'level', picks = [], pickKey = '', downloadError = '', downloading = false;
+
+const history = () => stats && (stats.solved || stats.attempted || stats.rating);
+
+// Two draws, keep the one more people solved: varied but not obscure.
+function draw(list, n, taken) {
+  const out = [];
+  for (let tries = 0; out.length < n && tries < n * 20 && list.length; tries++) {
+    const a = list[Math.random() * list.length | 0], b = list[Math.random() * list.length | 0];
+    const p = a.solves >= b.solves ? a : b;
+    if (!taken.has(p.id)) { taken.add(p.id); out.push(p); }
+  }
+  return out;
+}
+function choose() {
+  const taken = new Set();
+  const range = (lo, hi) => archive().filter(p => p.status === 'unsolved' && p.rating >= lo && p.rating <= hi);
+  if (!history()) {
+    const known = range(800,1000).sort((a,b) => b.solves - a.solves).slice(0,40);
+    return draw(known,5,taken).sort((a,b) => b.solves - a.solves).map(p => ({id:p.id}));
+  }
+  const [lo,hi] = stats.band?.[0] ? stats.band : [800,1200];
+  const span = mode === 'easier' ? [Math.max(800,lo - 300),Math.max(900,lo)] : mode === 'harder' ? [hi,hi + 300] : [lo,hi];
+  const pool = range(...span);
+  const weak = (stats.weaknesses || []).slice(0,3);
+  const chosen = [];
+  // Spread the weak picks over the weak topics instead of five of one.
+  const wanted = mode === 'weak' ? 5 : 3;
+  for (let i = 0; chosen.length < wanted && i < wanted * 3 && weak.length; i++) {
+    const tag = weak[i % weak.length];
+    for (const p of draw(pool.filter(p => p.tags.includes(tag)),1,taken)) chosen.push({id:p.id,tag});
+  }
+  if (mode !== 'weak') for (const p of draw(pool,5 - chosen.length,taken)) chosen.push({id:p.id});
+  return chosen.sort((a,b) => lookup(a.id).rating - lookup(b.id).rating);
+}
+function reason(pick, p) {
+  if (!history()) return p.solves ? 'solved by ' + p.solves.toLocaleString() + ' people' : 'a common first problem';
+  if (prefs.spoilers) return 'picked for your level';
+  if (pick.tag) return pick.tag + (pick.tag === stats.weaknesses[0] ? ', your least practised topic' : ', rarely solved');
+  const me = stats.rating, gap = p.rating - me;
+  if (!me) return 'inside your practice range';
+  return gap > 50 ? 'a step above your ' + me : gap < -50 ? 'a warm-up under your ' + me : 'right at your ' + me;
+}
+
+const slot = id => $('home' + id);
+const heading = (text, ...extra) => group('head',el('h2','',text),group('spacer'),...extra);
+
+async function download() {
+  downloading = true;
+  downloadError = '';
+  render();
+  try { await request('list',['--limit','1','--refresh']); await loadArchive(true); }
+  catch (err) { downloadError = message(err); }
+  downloading = false;
+  render();
+}
+function renderLead() {
+  const last = load('recent',[])[0];
+  const box = slot('Lead');
+  if (ready() && !archive().length) {
+    const get = button(downloading ? 'Downloading…' : 'Download the problem list',download,'primary','refresh');
+    get.disabled = downloading;
+    box.replaceChildren(group('leadText',el('h1','','No problems on this computer yet'),
+      el('p',downloadError ? 'bad' : '',downloadError || 'Download the list once while online. Browsing and every problem you open then work offline.')),get);
+    return;
+  }
+  if (!last) {
+    box.replaceChildren(group('leadText',el('h1','','First lesson: 3 tests, works offline'),
+      el('p','','verd runs your code against tests on this computer while you practise Codeforces and CSES problems.')),
+      button('Start the lesson',() => read('0First'),'primary','play'));
+    return;
+  }
+  const p = lookup(last.id) || last;
+  const meta = group('leadMeta',el('span','num',p.id));
+  if (!prefs.spoilers && p.rating) meta.append(el('span',ratingClass(p.rating),p.rating));
+  meta.append(el('span','quiet',last.at ? 'opened ' + ago(last.at) : 'opened last'));
+  if (p.status === 'solved') meta.append(el('span','good','Solved'));
+  else if (p.status === 'attempted') meta.append(el('span','warn','Tried, not solved'));
+  box.replaceChildren(group('leadText',meta,el('h1','',last.id === '0First' ? 'First lesson' : p.name || p.id)),
+    button('Continue',() => read(reference(last)),'primary','play'));
+}
+
+function renderNext() {
+  const box = slot('Next');
+  const list = box.querySelector('.rows');
+  box.querySelector('h2').textContent = history() ? 'Try next' : 'Good first problems';
+  box.querySelector('.segments').hidden = !history();
+  box.hidden = ready() && !archive().length;
+  if (!ready() || !archive().length || !stats) return;
+  const key = [mode,!!history(),stats.rating,stats.band,stats.weaknesses,archive().length].join();
+  const stale = picks.some(c => { const p = lookup(c.id); return !p || p.status === 'solved'; });
+  if (key !== pickKey || stale) { pickKey = key; picks = choose(); }
+  list.replaceChildren(...picks.map(c => {
+    const p = lookup(c.id);
+    return row(p,{note:reason(c,p),open:() => read(reference(p))});
+  }));
+  if (!picks.length) list.append(el('p','quiet','Nothing unsolved in this range. Try Easier or Harder.'));
+}
+
+function renderDue() {
+  const box = slot('Due').querySelector('.rows');
+  if (!queue) return;
+  const now = Date.now() / 1000;
+  const due = queue.filter(i => i.due <= now).sort((a,b) => a.due - b.due);
+  if (due.length) {
+    box.replaceChildren(...due.slice(0,3).map(i => {
+      const p = lookup(i.id) || {id:i.id,name:i.id,status:'attempted'};
+      return row(p,{note:i.note,open:() => read(reference(p))});
+    }));
+    if (due.length > 3) box.append(button(due.length - 3 + ' more due',() => show('practice'),'link'));
+  } else {
+    const next = queue.reduce((a,i) => Math.min(a,i.due),Infinity);
+    box.replaceChildren(el('p','quiet',next < Infinity ? 'Nothing due. Next one ' + until(next) + '.' : 'Nothing queued. While solving, choose Queue redo and the problem comes back here.'));
+  }
+}
+
+function renderOpen() {
+  const box = slot('Open').querySelector('.rows');
+  if (!stats) return;
+  const list = (stats.unsolved || []).filter(u => lookup(u.id)?.status !== 'solved').slice(0,3);
+  if (!list.length) return box.replaceChildren(el('p','quiet','No unfinished problems. Anything you try and do not solve lands here.'));
+  box.replaceChildren(...list.map(u => {
+    const p = lookup(u.id) || {...u,status:'attempted'};
+    return row(p,{note:u.attempts + (u.attempts === 1 ? ' try' : ' tries'),open:() => read(reference(p))});
+  }));
+}
+
+function renderActivity() {
+  const box = slot('Activity');
+  if (!stats) return;
+  // An empty grid tells a newcomer nothing.
+  box.hidden = !history() && !Object.keys(stats.days || {}).length;
+  if (box.hidden) return;
+  const streak = stats.streak ? stats.streak + ' day streak' : 'No current streak';
+  box.querySelector('.streak').textContent = streak + (stats.max_streak ? ', best ' + stats.max_streak : '');
+  const body = box.querySelector('.calBox');
+  body.replaceChildren(calendar(stats.days || {},{weeks:26,width:Math.min(body.clientWidth,500)}));
+}
+
+function render() {
+  if (page() !== 'home') return;
+  renderLead(); renderNext(); renderDue(); renderOpen(); renderActivity();
+}
+
+let seen = '';
+async function refresh() {
+  const [a,b] = await Promise.allSettled([insights(),request('redo',['list'])]);
+  if (a.status === 'fulfilled') stats = a.value;
+  else if (!stats) {
+    stats = {solved:0,attempted:0,days:{},unsolved:[],weaknesses:[],band:[800,1200]};
+    toast('Could not read your history: ' + message(a.reason));
+  }
+  if (b.status === 'fulfilled') queue = b.value.items || [];
+  else queue ||= [];
+  const next = JSON.stringify([stats,queue]);
+  if (next !== seen) { seen = next; render(); }
+}
+
+function section(id, title, ...extra) {
+  const node = el('section');
+  node.id = 'home' + id;
+  node.append(heading(title,...extra),group('rows'));
+  return node;
+}
+export function home(open) {
+  read = open;
+  const lead = el('div');
+  lead.id = 'homeLead';
+  const segments = group('segments');
+  segments.setAttribute('role','group');
+  segments.setAttribute('aria-label','Difficulty');
+  for (const [key,label] of modes) {
+    const b = button(label,() => {
+      mode = key;
+      for (const other of segments.children) pressed(other,other === b);
+      renderNext();
+    },'');
+    pressed(b,key === mode);
+    segments.append(b);
+  }
+  const next = section('Next','Try next',segments,button('Shuffle',() => { pickKey = ''; renderNext(); },'link'));
+  const due = section('Due','Due for review',button('Review',() => show('practice'),'link'));
+  const unfinished = section('Open','Unfinished');
+  const activity = section('Activity','Activity',el('span','quiet streak'),button('Progress',() => show('stats'),'link'));
+  activity.querySelector('.rows').className = 'calBox';
+  $('home').replaceChildren(group('sheetPage homeGrid',lead,next,group('homeSide',due,unfinished),activity));
+  onPage('home',() => { render(); refresh(); });
+  onArchive(render);
+  $('prefs').addEventListener('close',render);
+}
