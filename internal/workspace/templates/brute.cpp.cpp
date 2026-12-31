@@ -1,5 +1,11 @@
 // Slow but obviously correct Solution.
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <cmath>
+#include <iostream>
+#include <map>
+#include <set>
+#include <string>
+#include <vector>
 using namespace std;
 
 int main() {
