@@ -72,6 +72,10 @@ module.exports = async open => {
     // Running saves the edit first.
     await page.click('#run');
     await page.waitForSelector('#testOutput:has-text("Accepted, 3 of 3")');
+    // Home moves on from a finished lesson, and nothing keeps pointing back to it.
+    await page.click('[data-view=home], #homeOpen, nav button:has-text("Home")');
+    await page.waitForSelector('#homeLead:has-text("Lesson done")');
+    assert.equal(await page.isVisible('#running'),false);
     assert.deepEqual(failures,[]);
     assert.deepEqual(errors,[]);
   } finally { await close(); fs.rmSync(home,{recursive:true,force:true}); }

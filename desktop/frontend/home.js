@@ -98,11 +98,17 @@ async function download() {
   downloading = false;
   render();
 }
-function renderLead() {
+// What there is to continue. A finished lesson is not.
+function lastOpen() {
   const last = load('recent',[])[0];
+  return last?.id === '0First' && load('lesson',false) ? undefined : last;
+}
+function renderLead() {
+  const last = lastOpen();
   const box = slot('Lead');
   const empty = ready() && !archive().length;
-  const get = button(downloading ? 'Downloading…' : 'Download the problem list',download,last ? 'primary' : 'secondary','refresh');
+  box.classList.toggle('alone',empty);
+  const get = button(downloading ? 'Downloading…' : 'Download the problem list',download,last || load('lesson',false) ? 'primary' : 'secondary','refresh');
   get.disabled = downloading;
   if (empty && last) {
     box.replaceChildren(group('leadText',el('h1','','No problems on this computer yet'),
@@ -112,19 +118,20 @@ function renderLead() {
   if (!last) {
     // Wait for the history before choosing: a lesson is the wrong greeting for a regular.
     if (!stats && !empty) return;
-    const first = !empty && stats?.solved && picks[0];
+    const learnt = load('lesson',false);
+    const first = !empty && (stats?.solved || learnt) && picks[0];
     if (first) {
       const p = lookup(first.id);
-      const meta = group('leadMeta',el('span','num',p.id));
+      const meta = group('leadMeta',...(stats?.solved ? [] : [el('span','good','Lesson done. Next, a real problem:')]),el('span','num',p.id));
       if (!prefs.spoilers && p.rating) meta.append(el('span',ratingClass(p.rating),p.rating));
       meta.append(el('span','quiet',reason(first,p)));
       box.replaceChildren(group('leadText',meta,el('h1','',p.name)),button('Solve this next',() => read(reference(p)),'primary','play'));
       return;
     }
-    box.replaceChildren(group('leadText',el('h1','','Fix your first program'),
-      el('p','','Three small tests, no internet needed. verd runs your code on this computer and shows exactly where the output goes wrong.'),
+    box.replaceChildren(group('leadText',el('h1','',learnt ? 'Lesson done' : 'Fix your first program'),
+      el('p','',learnt ? 'You found the failing test and fixed it. Next, pick a real problem.' : 'Three small tests, no internet needed. verd runs your code on this computer and shows exactly where the output goes wrong.'),
       ...(empty ? [el('p',downloadError ? 'bad' : 'quiet',downloadError || 'To browse Codeforces and CSES problems, download the list once while online.')] : [])),
-      group('actions',...(empty ? [get] : []),button('Start the lesson',() => read('0First'),'primary','play')));
+      group('actions',...(empty ? [get] : []),button(learnt ? 'Do the lesson again' : 'Start the lesson',() => read('0First'),learnt ? 'secondary' : 'primary','play')));
     return;
   }
   const p = lookup(last.id) || last;
@@ -148,7 +155,7 @@ function renderNext() {
   const stale = picks.some(c => { const p = lookup(c.id); return !p || p.status === 'solved'; });
   if (key !== pickKey || stale) { pickKey = key; picks = choose(); }
   // The first pick leads the page when there is nothing to continue.
-  const rest = history() && stats.solved && !load('recent',[]).length ? picks.slice(1) : picks;
+  const rest = (history() && stats.solved || load('lesson',false)) && !lastOpen() ? picks.slice(1) : picks;
   list.replaceChildren(...rest.map(c => {
     const p = lookup(c.id);
     return row(p,{note:reason(c,p),open:() => read(reference(p))});

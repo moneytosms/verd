@@ -125,9 +125,10 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 .tp-seg.busy { animation:wait 1s ease-in-out infinite alternate }
 @keyframes fill { from { opacity:0; transform:translateX(-6px) } }
 @keyframes wait { to { opacity:.45 } }
-.tp.won .tp-seg { background:var(--good); box-shadow:none }
-.tp.won .tp-seg :is(b,small) { color:var(--bg) }
-.tp.won .tp-seg[aria-selected=true] { box-shadow:inset 0 -3px var(--ink) }
+/* Won: tinted, never filled, so Submit stays the only solid button. */
+.tp.won .tp-seg { background:color-mix(in srgb,var(--good) 16%,var(--panel)) }
+.tp.won .tp-seg[aria-selected=true] { background:var(--lift) }
+.tp.won .tp-seg[aria-selected=true] b { color:var(--ink) }
 .tp-body { min-width:0; margin-top:4px }
 .tp-line { display:flex; align-items:baseline; gap:12px; padding:2px 12px 6px }
 .tp-why { flex:1; min-width:0; font-weight:600; color:var(--ink); overflow-wrap:anywhere }
@@ -202,6 +203,7 @@ body.coding.browsing main::after { content:''; position:absolute; inset:0; z-ind
 #reviewLater[aria-pressed=true] { color:var(--accent); background:var(--tint) }
 /* A short window keeps its lines for code: find on one row, results lower. */
 @media (max-height:650px) {
+  .tp-tools { position:sticky; bottom:0; background:var(--surface); border-top:1px solid var(--line) }
   .results,.results.failed { height:min(max(var(--share),13rem),44%) }
   .solution:has(.cm-find) .results { height:min(var(--share),30%) }
 }

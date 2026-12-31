@@ -69,9 +69,8 @@ export function testPanel(state, ctx) {
       if (old) head.append(el('span','tp-old','You changed the code since this run'));
       else if (state.solvedIn) head.append(el('span','quiet num','in ' + state.solvedIn));
       head.append(el('div','spacer'));
-      if (state.p.id === '0First') head.append(el('span','quiet','This was practice, so there is nothing to submit. Real problems get a Submit button here.'));
+      if (state.p.id === '0First') head.append(el('span','quiet','Practice only, nothing to submit.'));
       else if (state.p.url) head.append(button('Submit',ctx.submit,(state.draft || old ? 'secondary' : 'primary') + ' tp-submit'));
-      if (old) head.append(button('Run again',ctx.run,'primary tp-again'));
       head.append(button('Next problem',ctx.next,'secondary tp-next'));
     } else if (result) {
       title.textContent = (names[result.verdict] || result.verdict || 'Run ended') + (result.total ? ', ' + result.passed + ' of ' + result.total + ' passed' : '');

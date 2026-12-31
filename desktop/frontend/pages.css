@@ -27,6 +27,7 @@
 .homeGrid { display:grid; grid-template-columns:minmax(0,1fr); gap:28px 40px; align-content:start }
 .homeGrid>* { min-width:0 }
 #homeLead { display:flex; align-items:flex-end; flex-wrap:wrap; gap:16px 32px; min-height:96px; padding-bottom:20px; border-bottom:1px solid var(--outline) }
+#homeLead.alone { border:0 }
 #homeLead .leadText { flex:1 1 20rem; min-width:0; display:grid; gap:6px }
 #homeLead h1 { font-size:1.75rem; letter-spacing:-.02em; overflow-wrap:anywhere }
 #homeLead p { max-width:60ch; color:var(--text); font-size:.9rem }
@@ -159,7 +160,7 @@
 #prefSaved { margin-left:auto; margin-right:8px; font-size:.82rem; color:var(--good) }
 .sheetEnd { border-top:1px solid var(--line); padding-top:16px }
 #handle { flex:1; max-width:18rem }
-.check { display:grid; grid-template-columns:4.5rem 8rem minmax(0,1fr); gap:12px; align-items:baseline; padding:5px 0; font-size:.84rem }
+.check { display:grid; grid-template-columns:8rem minmax(0,1fr) auto; gap:12px; align-items:baseline; padding:5px 0; font-size:.84rem }
 #workspace,#pairing { font-family:var(--mono); font-size:.8rem; color:var(--quiet); white-space:pre-wrap; overflow-wrap:anywhere }
 #keys { display:grid; grid-template-columns:7rem minmax(0,1fr); gap:6px 12px; margin:0; font-size:.86rem }
 #keys dd { margin:0 }

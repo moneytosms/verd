@@ -16,8 +16,8 @@ export async function doctor() {
     optional.append(el('summary','','Terminal checks (optional)'));
     $('checks').replaceChildren();
     for (const check of checks || []) {
-      const row = group('check',el('span',{ok:'good',fail:'bad',warn:'warn'}[check.level],{ok:'Ready',fail:'Missing',warn:'Check'}[check.level] || check.level),
-        el('strong','',names[check.name] || check.name),el('span','quiet',check.detail || ''));
+      const row = group('check',el('strong','',names[check.name] || check.name),el('span','quiet',check.detail || ''),
+        el('span',{ok:'good',fail:'bad',warn:'warn'}[check.level],{ok:'Ready',fail:'Missing',warn:'Check'}[check.level] || check.level));
       (['config','workspace',...(languages || [])].includes(check.name) || checks.length < 4 ? $('checks') : optional).append(row);
     }
     if (optional.children.length > 1) $('checks').append(optional);

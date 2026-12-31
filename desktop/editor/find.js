@@ -8,7 +8,7 @@ const mac=/Mac/.test(navigator.platform);
 const LIMIT=1000;
 let replacing=false; // Kept while the window is open.
 const replacers=new WeakMap();
-export function openReplace(view){ openSearchPanel(view); replacers.get(view)?.(); }
+export function openReplace(view,focus=true){ openSearchPanel(view); replacers.get(view)?.(focus); }
 function make(tag,attrs={},...children){
   const node=document.createElement(tag);
   for (const [k,v] of Object.entries(attrs)) if (k in node) node[k]=v; else node.setAttribute(k,v);
@@ -66,7 +66,7 @@ function panel(view){
       act('↑','Previous match (Shift+Enter)',findPrevious),act('↓','Next match (Enter)',findNext),act('✕','Close (Esc)',v=>{closeSearchPanel(v);v.focus();})),
     second);
   expand(replacing);
-  replacers.set(view,()=>expand(true,true));
+  replacers.set(view,focus=>expand(true,focus));
   what.oninput=swap.oninput=commit;
   dom.onkeydown=e=>{
     if (mac ? e.metaKey && e.altKey && e.code==='KeyF' : e.ctrlKey && e.key.toLowerCase()==='h') { e.preventDefault(); e.stopPropagation(); return expand(true,true); }

@@ -128,7 +128,7 @@ function render() {
   else if (!queue.length) {
     const last = load('recent',[]).find(p => p.id !== '0First');
     redo.append(el('p','empty','Nothing here yet. When a problem was hard, choose Review later beside its name. It comes back the next day so you can solve it again from memory.'),
-      group('actions',last ? button('Open ' + (last.name || last.id),() => read(reference(last)),'secondary') : button('Browse problems',() => document.querySelector('nav [data-view=library]').click(),'secondary')));
+      group('actions',last ? button('Open your last problem, ' + (last.name || last.id),() => read(reference(last)),'secondary') : button('Browse problems',() => document.querySelector('nav [data-view=library]').click(),'secondary')));
   }
   else redo.append(el('p','quiet','Solve these again without looking at your old code. Later asks again after 1, 3, 7, then 14 days.'),
     ...[...queue].sort((a,b) => a.due - b.due).map(review));

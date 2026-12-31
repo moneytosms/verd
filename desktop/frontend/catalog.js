@@ -297,6 +297,9 @@ function update({keep = false} = {}) {
   note.textContent = corrected ? 'Showing results for “' + corrected + '”' : '';
   if (!syncing) $('count').textContent = archive().length || view !== 'library' ? hits.length.toLocaleString() : '';
   $('count').title = hits.length.toLocaleString() + ' of ' + archive().length.toLocaleString() + ' problems';
+  const none = ready() && !archive().length;
+  $('blank').querySelector('h2').textContent = none ? 'Problems open here' : 'Pick a problem from the list';
+  $('blank').querySelector('p').textContent = none ? 'Download the list to start, or paste a Codeforces or CSES link into the search box.' : 'Use the arrow keys and Enter, or paste a Codeforces or CSES link into the search box.';
   const list = $('results');
   version++;
   if (!items.length) {

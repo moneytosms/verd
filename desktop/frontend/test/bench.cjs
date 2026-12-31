@@ -203,7 +203,7 @@ module.exports = async (open,assert) => {
     await click('.cm-content');
     await page.keyboard.type(' ');
     await page.waitForSelector('.tp-submit.secondary');
-    await click('.tp-again');
+    await click('#run.primary');
     await page.waitForSelector('.tp-submit.primary');
     assert.equal(await page.isVisible('#reviewSolution'),false,'one Submit at a time');
     // Submission: nothing leaves until the one primary button.

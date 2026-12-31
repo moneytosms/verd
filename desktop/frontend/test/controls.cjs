@@ -66,7 +66,8 @@ module.exports = async (open,assert) => {
     assert.equal(await text('#vimMode'),'Vim off');
 
     // Find, count, replace.
-    await page.click('#findInCode');
+    await page.focus('.cm-content');
+    await press('Control+f');
     await page.keyboard.type('zzz');
     assert.equal(await text('.cm-find-count'),'No matches');
     await page.fill('.cm-find input >> nth=0','int');
@@ -86,6 +87,8 @@ module.exports = async (open,assert) => {
     assert.match(await text('.cm-find-count'),/match|of/);
     await press('Escape');
     assert.equal(await page.locator('.cm-find').count(),0);
+    await page.click('#findInCode');
+    assert.equal(await page.isVisible('.cm-find-second'),true);
     assert.deepEqual(errors,[]);
   } finally { await close(); }
 };

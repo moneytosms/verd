@@ -99,7 +99,7 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
     type(text){view.dispatch(view.state.replaceSelection(text),{userEvent:'input.type',scrollIntoView:true});},
     find(){
       if (searchPanelOpen(view.state)) { closeSearchPanel(view); view.focus(); }
-      else openSearchPanel(view);
+      else openReplace(view,false); // The button promises replace; Ctrl+F stays one row.
     },
     // Compiler messages; brings the first error into view.
     diagnostics(items){

@@ -1,4 +1,4 @@
-import {$, el, group, button, block, icon, pressed, copy, message, request, prefs, toast, ratingClass} from './ui.js';
+import {$, save, el, group, button, block, icon, pressed, copy, message, request, prefs, toast, ratingClass} from './ui.js';
 import {formatted,clearDiagrams} from './statement.js';
 import {workbench} from './workbench.js';
 import {testPanel} from './cases.js';
@@ -135,7 +135,7 @@ function next() {
   if (!found) return toast('No unsolved problem near this one. Pick from the list.');
   read(found.url || found.id);
 }
-const context = {heading,story,queue,request,reviewed,next,run:() => run(),submit:() => $('reviewSolution')?.click()};
+const context = {heading,story,queue,request,reviewed,next,run:() => run(),submit:() => $('reviewSolution')?.click(),edited:() => actionBar()};
 
 function renderTab() {
   if (!page) return;
@@ -168,7 +168,9 @@ function actionBar() {
   reviewState();
   $('reviewLater').hidden = !page?.path || page.p.id === '0First';
   $('bookmark').hidden = !page;
-  $('running').hidden = !lastRun || (page === lastRun && !page.running);
+  // A way back to a run. A pass you have already seen needs none.
+  if (lastRun && page === lastRun && !page.running) lastRun.seen = true;
+  $('running').hidden = !lastRun || (!lastRun.running && (page === lastRun || (lastRun.seen && lastRun.result?.verdict === 'AC')));
   if (!page) return;
   const {p,path,pending,running,lang} = page;
   $('language').value = lang;
@@ -178,9 +180,10 @@ function actionBar() {
   $('open').hidden = !path || prefs.after !== 'open';
   $('run').disabled = !path || p.interactive || Boolean(lastRun?.running);
   $('run').hidden = !path || Boolean(running);
-  // After an accepted run the next step is in the panel, not here.
-  $('run').classList.toggle('primary',page.result?.verdict !== 'AC');
-  $('run').classList.toggle('secondary',page.result?.verdict === 'AC');
+  // After an accepted run the next step is in the panel, unless the code has changed since.
+  const passed = page.result?.verdict === 'AC' && page.editedAfter !== page.result;
+  $('run').classList.toggle('primary',!passed);
+  $('run').classList.toggle('secondary',passed);
   $('prepare').className = path ? 'secondary' : 'primary';
   $('cancel').hidden = !running;
   if (page.bench) return;
@@ -397,9 +400,10 @@ async function run() {
   finally {
     clearInterval(timer);
     state.running = false;
-    $('running').textContent = state.p.id + ' · ' + (state.result?.verdict || 'Run ended');
+    $('running').textContent = 'Back to ' + (state.p.name || state.p.id) + (!state.result ? '' : state.result.verdict === 'AC' ? ': passed' : ': not passed yet');
     if (state.result?.verdict === 'AC') {
       state.solvedIn = prefs.showTimer ? stopTimer(state.p.id) : '';
+      if (state.p.id === '0First') save('lesson',true);
       forgetInsights();
     }
     if (page === state) {

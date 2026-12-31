@@ -178,7 +178,7 @@ export function workbench(state,ctx) {
   state.editor = mountEditor(node,{path,id:p.id,url:p.url,lang,line,metadata,copyPath:()=>copy(path),
     actions:$('operations'),autofocus,run:()=>$('run').click(),vim:prefs.vim,intelligence:prefs.intelligence,
     quit:()=>toast('verd stays open. Turn off Vim keys?',['Turn off',() => change({vim:false})]),
-    look:prefs,changed(){ if (state.result && state.editedAfter !== state.result) { state.editedAfter = state.result; panel.update(); verdict.classList.add('old'); } },autosave:prefs.autosave,reviewed:ctx.reviewed,request});
+    look:prefs,changed(){ if (state.result && state.editedAfter !== state.result) { state.editedAfter = state.result; panel.update(); verdict.classList.add('old'); ctx.edited?.(); } },autosave:prefs.autosave,reviewed:ctx.reviewed,request});
   const controls = editorControls(node.querySelector('.ve-toolbar'),metadata,state.editor);
   state.editor.onMode(controls.vimMode);
   if (state.result) state.editor.diagnostics(state.result.diagnostics);
