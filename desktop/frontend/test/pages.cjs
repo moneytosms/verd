@@ -97,6 +97,8 @@ module.exports = async (open, assert) => {
     await page.waitForFunction(() => /fixture-secret/.test(document.querySelector('#pairing').textContent));
     await click('#extension summary');
     await page.waitForSelector('#pairing:empty',{state:'attached'});
+    await page.keyboard.press('Escape');
+    await click('#settings');
     await page.fill('#handle','someone');
     await click('#saveHandle');
     await page.waitForFunction(() => /Synced/.test(document.querySelector('#accountStatus').textContent));

@@ -1,5 +1,5 @@
 /* Home, Progress, Review, Settings and Help: one well-set page each, ruled. */
-.sheetPage { max-width:1280px; padding:20px 32px 48px }
+.sheetPage { width:100%; max-width:1280px; margin-inline:auto; padding:20px 32px 48px }
 @media (max-width:1040px) { .sheetPage { padding:16px 24px 40px } }
 #home,#dashboard,#review { container-type:inline-size }
 .sheetPage .head { display:flex; align-items:center; gap:12px; min-height:40px; border-bottom:1px solid var(--line) }
@@ -32,7 +32,8 @@
 #homeLead p { max-width:60ch; color:var(--text); font-size:.9rem }
 #homeLead p.bad { color:var(--bad) }
 .leadMeta { display:flex; gap:14px; align-items:baseline; flex-wrap:wrap; font-size:.84rem }
-#homeLead>.primary { min-height:40px; padding-inline:20px; font-size:.9rem }
+#homeLead .actions { gap:10px }
+#homeLead button { min-height:40px; padding-inline:20px; font-size:.9rem }
 /* Hold the space until data arrives, so nothing below jumps. */
 #homeNext .rows:empty { min-height:200px }
 .homeSide { display:grid; gap:28px; align-content:start }
@@ -164,3 +165,6 @@
 #keys dd { margin:0 }
 #extension p { font-size:.86rem; color:var(--text) }
 @media (max-width:640px) { .sheet { grid-template-columns:minmax(0,1fr) } .sheet>h3 { grid-row:auto } .sheet>:not(h3) { grid-column:1 } }
+
+.prow .mark .warn { fill:currentColor }
+.homeSide[hidden] { display:none }

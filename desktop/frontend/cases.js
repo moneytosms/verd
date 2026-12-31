@@ -1,4 +1,4 @@
-import {button, copy, el, group, message, request, toast} from './ui.js';
+import {button, copy, el, group, message, mod, request, toast} from './ui.js';
 import {compare, pane, reveal, sentence} from './diff.js';
 
 // The test panel: a strip with one segment per test, and the selected test.
@@ -11,7 +11,8 @@ const megabytes = n => Number(n.toFixed(1)) + ' MB';
 
 // Saved tests first, then anything the runner reported that is not listed.
 function rows(state) {
-  const saved = state.cases || (state.p.samples || []).map((s,i) => ({name:'sample-' + (i+1),input:s.input,expected:s.output}));
+  const number = c => Number(/\d+$/.exec(c.name)?.[0]) || 0;
+  const saved = state.cases?.slice().sort((a,b) => (a.custom ? 1 : 0) - (b.custom ? 1 : 0) || number(a) - number(b)) || (state.p.samples || []).map((s,i) => ({name:'sample-' + (i+1),input:s.input,expected:s.output}));
   const ran = new Map((state.result?.tests || []).map(t => [key(t.name),t]));
   const list = saved.map(c => {
     const result = ran.get(key(c.name));
@@ -24,11 +25,11 @@ function rows(state) {
 // One plain sentence for why this test failed.
 function why(result, diff, p) {
   const v = result.verdict;
-  if (v === 'WA') return 'Wrong answer: ' + (diff ? sentence(diff.first) : result.detail || 'the output differs') + '.';
+  if (v === 'WA') return (diff ? sentence(diff.first) : result.detail || 'The output differs') + '.';
   if (v === 'TLE') return 'Too slow: stopped after ' + (result.time_ms ?? '?') + ' ms' + (p.time_limit_ms ? ', the limit is ' + p.time_limit_ms + ' ms' : '') + '.';
   if (v === 'MLE') return 'Out of memory: used ' + megabytes(result.memory_mb || 0) + (p.memory_limit_mb ? ', the limit is ' + p.memory_limit_mb + ' MB' : '') + '.';
-  if (v === 'RE') return 'Runtime error: your program crashed' + (result.detail ? ' (' + result.detail + ')' : '') + '.';
-  if (v === '??') return 'Not judged: this test has no expected output.';
+  if (v === 'RE') return 'Your program crashed' + (result.detail ? ' (' + result.detail + ')' : '') + '.';
+  if (v === '??') return 'This test has no expected output to compare with.';
   return '';
 }
 function column(label, text, pre) {
@@ -53,6 +54,7 @@ export function testPanel(state, ctx) {
     if (result.memory_mb) out.push(megabytes(result.memory_mb) + (state.p.memory_limit_mb ? ' of ' + state.p.memory_limit_mb : ''));
     return out.join(' · ');
   }
+  const outdated = () => Boolean(state.result && state.editedAfter === state.result);
   function headline(list) {
     const head = group('tp-head');
     const title = el('h3','tp-verdict');
@@ -65,7 +67,8 @@ export function testPanel(state, ctx) {
       title.classList.add('good','accepted');
       if (state.solvedIn) head.append(el('span','quiet num','in ' + state.solvedIn));
       head.append(el('div','spacer'));
-      if (state.p.url) head.append(button('Submit',ctx.submit,'primary tp-submit'));
+      if (state.p.id === '0First') head.append(el('span','quiet','This was practice, so there is nothing to submit. Real problems get a Submit button here.'));
+      else if (state.p.url) head.append(button('Submit',ctx.submit,(state.draft ? 'secondary' : 'primary') + ' tp-submit'));
       head.append(button('Next problem',ctx.next,'secondary tp-next'));
     } else if (result) {
       title.textContent = (names[result.verdict] || result.verdict || 'Run ended') + (result.total ? ', ' + result.passed + ' of ' + result.total + ' passed' : '');
@@ -75,6 +78,8 @@ export function testPanel(state, ctx) {
       title.textContent = 'Tests';
       head.append(el('span','quiet',given + (given === 1 ? ' sample' : ' samples') + (mine ? ', ' + mine + ' yours' : '')));
     }
+    // The verdict describes the code that ran, not the code on screen.
+    if (outdated()) head.append(el('span','tp-old','You changed the code since this run'));
     return head;
   }
   function strip(list) {
@@ -90,6 +95,7 @@ export function testPanel(state, ctx) {
       tab.setAttribute('aria-selected',String(row.key === state.selected && !state.draft));
       tab.tabIndex = row.key === state.selected ? 0 : -1;
       tab.dataset.key = row.key;
+      if (v) tab.title = names[v] || v;
       tab.append(el('b','',pretty(row.key)),el('small','num',v ? [v === 'AC' ? '' : v,row.result.time_ms != null ? row.result.time_ms + ' ms' : ''].filter(Boolean).join(' ') : ''));
       // The strip fills test by test, never taking more than a quarter second.
       if (fresh) { tab.classList.add('fill'); tab.style.animationDelay = Math.round(i * Math.min(50,130 / list.length)) + 'ms'; }
@@ -134,12 +140,18 @@ export function testPanel(state, ctx) {
     if (!dead) update();
   }
   async function remove(test) {
+    const ran = state.result?.tests?.find(t => key(t.name) === key(test.name));
     try {
       const data = await request('cases',['delete',state.path,test.name]);
       state.cases = data.tests;
       state.selected = undefined;
       forget(key(test.name));
-      toast('Deleted ' + pretty(test.name).toLowerCase() + '.',['Undo',() => write({...test},false)]);
+      toast('Deleted ' + pretty(test.name).toLowerCase() + '.',['Undo',async () => {
+        await write({...test},false);
+        // Back exactly as it was: same place, same result.
+        if (ran && state.result?.tests) state.result.tests.push(ran);
+        if (!dead) update();
+      }]);
     } catch (err) { toast(message(err)); }
     if (!dead) update();
   }
@@ -158,8 +170,9 @@ export function testPanel(state, ctx) {
       name.htmlFor = area.id;
       return group('tp-col',group('tp-label',name),area);
     });
-    const submit = el('button','secondary',draft.name ? 'Save test' : 'Add and run');
+    const submit = el('button','primary',draft.name ? 'Save test' : 'Add and run');
     submit.type = 'submit';
+    if (!draft.name) submit.append(el('kbd','',mod + 'Enter'));
     const cancel = button('Cancel',() => { state.draft = null; update(); },'link');
     cancel.type = 'button';
     box.append(group('tp-cols two',...fields),group('tp-tools',submit,cancel));
@@ -224,6 +237,7 @@ export function testPanel(state, ctx) {
     return box;
   }
   function update() {
+    const held = node.contains(document.activeElement);
     const list = rows(state);
     if (state.result && state.judged !== state.result) {
       // A finished run lands on the first failure.
@@ -242,7 +256,10 @@ export function testPanel(state, ctx) {
     if (result?.truncated) body.append(el('p','quiet','Long output was shortened here. Totals include every test.'));
     if (result) body.append(el('p','quiet tp-note','These are local results. Nothing was sent to the judge.'));
     node.classList.toggle('won',result?.verdict === 'AC' && !state.running);
-    node.replaceChildren(headline(list),...(list.length || state.path ? [strip(list)] : []),body);
+    node.replaceChildren(headline(list),...((list.length || state.path) && !(result?.compile_error && !draft) ? [strip(list)] : []),body);
+    node.classList.toggle('outdated',outdated());
+    // Redrawing must not drop the keyboard out of the panel.
+    if (held && !draft && !node.contains(document.activeElement)) (node.querySelector('.tp-seg[aria-selected=true]') || node.querySelector('.tp-add'))?.focus();
     // A failure shows its first difference without any scrolling by hand.
     if (node.offsetParent) for (const pre of node.querySelectorAll('pre')) reveal(pre);
   }

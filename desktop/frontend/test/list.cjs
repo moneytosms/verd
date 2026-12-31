@@ -60,10 +60,17 @@ module.exports = async (open, assert) => {
     await search('trian');
     assert.match(await text('#corrected'),/Showing results for “train”/);
     assert.equal(await text('#results [aria-selected=true] mark'),'Train');
+    // Difficulty words survive typos, on their own and beside one.
+    await search('eazy graf');
+    assert.match(await text('#corrected'),/easy/);
+    for (const r of await page.locator('#results .problem:visible .num').allTextContents()) if (r) assert.ok(+r <= 1200,'rating ' + r);
+    assert.ok(await page.locator('#results .ptitle:visible').count() > 1);
     await search('cses1070');
     assert.equal(await text('#results [aria-selected=true] .ptitle'),'Open cses:1070');
     await press('Enter');
-    assert.equal(await text('#results [aria-current=true] .ptitle'),'Open cses:1070','selected before the statement arrives');
+    assert.equal(await text('#results [aria-current=true] .ptitle'),'The Last Train','selected before the statement arrives');
+    assert.equal(await page.inputValue('#search'),'','an ID jumps; it does not leave the list filtered to one row');
+    assert.ok(await page.locator('#results [role=option]:visible').count() > 5);
     await page.waitForSelector('#detail h2:has-text("The Last Train")');
 
     // Filters, chips and the one button that fixes an empty result.
@@ -72,7 +79,9 @@ module.exports = async (open, assert) => {
     await page.selectOption('#from','800');
     await page.selectOption('#to','900');
     await page.selectOption('#status','solved');
+    await page.click('#filters');
     assert.match(await text('#chips'),/Solved ×800–900 ×/);
+    await page.click('#filters');
     assert.equal(await page.getAttribute('#filters','data-count'),'2');
     await search('extra');
     assert.match(await text('#results'),/filters hide all of them/);

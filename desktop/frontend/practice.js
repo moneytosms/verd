@@ -1,4 +1,4 @@
-import {$, el, group, button, block, request, message, toast} from './ui.js';
+import {$, el, load, group, button, block, request, message, toast} from './ui.js';
 import {show, page, onPage} from './pages.js';
 import {lookup} from './archive.js';
 import {reference} from './catalog.js';
@@ -123,15 +123,19 @@ function render() {
   if (failure) wrap.append(el('p','bad',failure),group('actions',button('Try again',refresh,'secondary')));
   const redo = el('section');
   const due = (queue || []).filter(i => i.due <= Date.now() / 1000).length;
-  redo.append(group('head',el('h1','','Redo queue'),el('span','quiet',due ? due + ' due now' : '')));
+  redo.append(group('head',el('h1','','Solve again'),el('span','quiet',due ? due + ' due now' : '')));
   if (!queue) redo.append(el('p','quiet',failure ? '' : 'Loading…'));
-  else if (!queue.length) redo.append(el('p','empty','Nothing queued. While solving a problem, choose Queue redo to solve it again later from memory.'));
+  else if (!queue.length) {
+    const last = load('recent',[]).find(p => p.id !== '0First');
+    redo.append(el('p','empty','Nothing here yet. When a problem was hard, choose Review later beside its name. It comes back after a few days so you can solve it again from memory.'),
+      group('actions',last ? button('Open ' + (last.name || last.id),() => read(reference(last)),'secondary') : button('Browse problems',() => document.querySelector('nav [data-view=library]').click(),'secondary')));
+  }
   else redo.append(el('p','quiet','Solve these again without looking at your old code. Later asks again after 1, 3, 7, then 14 days.'),
     ...[...queue].sort((a,b) => a.due - b.due).map(review));
   const failed = el('section');
-  failed.append(group('head',el('h2','','Saved failing cases')));
+  failed.append(group('head',el('h2','','Inputs that broke your code')));
   if (!cases) failed.append(el('p','quiet',failure ? '' : 'Loading…'));
-  else if (!cases.length) failed.append(el('p','empty','No saved cases. When a test or stress run fails, the input that broke your code is kept here.'));
+  else if (!cases.length) failed.append(el('p','empty','Nothing here yet. When a test fails, its input is kept here so you can run your fixed code on it again.'));
   else failed.append(el('p','quiet','The last input that broke each solution. Open one to see what went wrong.'),...cases.map(saved));
   wrap.append(redo,failed);
   node.replaceChildren(wrap);

@@ -17,13 +17,15 @@ cat >> frontend/app.js <<'JS'
   try {
     const health = await request('doctor');
     if (!health.languages.includes('python')) throw Error('doctor failed');
-    document.getElementById('start').click();
-    for (let i=0; i<150 && document.querySelectorAll('#content .samples .case').length !== 3; i++) await wait();
-    if (document.querySelectorAll('#content .samples .case').length !== 3) throw Error('lesson unavailable');
+    const lesson = () => [...document.querySelectorAll('button')].find(b => b.textContent.includes('Start the lesson'));
+    for (let i=0; i<50 && !lesson(); i++) await wait();
+    lesson().click();
+    for (let i=0; i<150 && document.querySelectorAll('#detail .samples .case').length !== 3; i++) await wait();
+    if (document.querySelectorAll('#detail .samples .case').length !== 3) throw Error('lesson unavailable');
     const {formatted} = await import('./statement.js');
     const probe = formatted([{kind:'strong',children:[{kind:'text',text:'math'}]},
       {kind:'text',text:'$$$\\frac{1}{2}$$$'}]);
-    document.getElementById('content').append(probe);
+    document.getElementById('detail').append(probe);
     for (let i=0; i<50 && !probe.querySelector('math mfrac'); i++) await wait();
     if (!probe.querySelector('strong') || !probe.querySelector('math mfrac')) throw Error('MathML unavailable');
     await request('edit', ['0First','--lang','python']);

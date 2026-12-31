@@ -4,7 +4,7 @@ import {workbench} from './workbench.js';
 import {testPanel} from './cases.js';
 import {startTimer, parkTimer, stopTimer, refreshTimer} from './timer.js';
 import {lookup, pick, setStatus, forgetInsights} from './archive.js';
-import {sourceName, reference, mark} from './catalog.js';
+import {crumb, sourceName, reference, mark} from './catalog.js';
 import {show} from './pages.js';
 
 let sequence = 0, page, lastRun;
@@ -165,6 +165,7 @@ function renderTab() {
 function actionBar() {
   $('operations').hidden = !page;
   $('copyLink').hidden = !page?.p.url;
+  $('reviewLater').hidden = !page?.path || page.p.id === '0First';
   $('bookmark').hidden = !page;
   $('running').hidden = !lastRun || (page === lastRun && !page.running);
   if (!page) return;
@@ -188,9 +189,9 @@ export function redraw() {
   refreshTimer();
   if (!page) return;
   const {p} = page;
-  $('crumb').textContent = sourceName(p) + '  /  ' + p.id;
-  $('crumb').title = p.name || p.id;
+  crumb(p);
   page.editor?.updateVim(prefs.vim);
+  page.editor?.updateLook(prefs);
   page.editor?.updateIntelligence(prefs.intelligence);
   page.editor?.updateAutosave(prefs.autosave);
   if (page.bench) {
@@ -213,7 +214,7 @@ export function redraw() {
       b.id = key;
       tabs.append(b);
     }
-    tabs.append(group('spacer'),button('Queue redo',queue,'link'));
+    tabs.append(group('spacer'),button('Review later',queue,'link'));
     detail.append(tabs);
   }
   const content = group('');
@@ -223,7 +224,7 @@ export function redraw() {
   actionBar();
 }
 async function queue() {
-  try { await request('redo',['add',page.path]); toast('Added to your redo queue.'); }
+  try { await request('redo',['add',page.path]); toast('Added to Review. It comes back in a few days.'); }
   catch (err) { toast(message(err)); }
 }
 // Never discard a local draft as a side effect of changing problems, workspace,
@@ -293,8 +294,7 @@ async function reopen(target, id) {
   if (cached) return settle(cached);
   // What the archive already knows appears at once; the text follows.
   const row = lookup(id);
-  $('crumb').title = '';
-  $('crumb').textContent = row ? sourceName(row) + '  /  ' + row.id : 'Opening problem…';
+  if (row) crumb(row); else $('crumb').textContent = 'Opening problem…';
   $('detail').replaceChildren(...(row ? heading(row) : [el('h2','',id.startsWith('http') ? 'Opening problem' : id)]));
   $('reader').scrollTop = 0;
   const slow = setTimeout(() => {
@@ -412,6 +412,7 @@ export function setLanguages(languages, lang) {
 export function reader() {
   $('language').append(new Option('Default',''));
   $('bookmark').onclick = () => mark(page.p,true);
+  $('reviewLater').onclick = queue;
   $('copyLink').onclick = () => copy(page.p.url);
   $('prepare').onclick = prepare;
   $('open').onclick = openFile;

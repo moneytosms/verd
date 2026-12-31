@@ -14,6 +14,9 @@ import (
 
 const maxPreferences = 2048
 
+// Whole numbers and their limits.
+var ranges = map[string][2]float64{"statementWidth": {24, 50}, "testHeight": {20, 65}, "codeSize": {11, 26}}
+
 var choices = map[string][]string{
 	"statementView": {"auto", "visible", "hidden"},
 	"theme":         {"system", "dark", "night", "ocean", "dusk", "tokyo-night", "dracula", "catppuccin", "gruvbox", "nord", "one-dark", "solarized", "day", "latte", "gruvbox-light", "solarized-light"},
@@ -22,6 +25,7 @@ var choices = map[string][]string{
 	"size":          {"14", "16", "18", "20"},
 	"density":       {"regular", "compact"},
 	"after":         {"stay", "open"},
+	"indent":        {"2", "4", "tab"},
 	"intelligence":  {"off", "manual", "auto"},
 }
 
@@ -35,16 +39,12 @@ func decodePreferences(data []byte) (payload, error) {
 	}
 	for key, value := range settings {
 		switch key {
-		case "statementWidth", "testHeight":
+		case "statementWidth", "testHeight", "codeSize":
 			n, ok := value.(float64)
-			lo, hi := 24.0, 50.0
-			if key == "testHeight" {
-				lo, hi = 20, 65
-			}
-			if !ok || n < lo || n > hi || n != float64(int(n)) {
+			if !ok || n < ranges[key][0] || n > ranges[key][1] || n != float64(int(n)) {
 				return nil, invalid
 			}
-		case "spoilers", "vim", "reduce", "autosave", "showTimer":
+		case "spoilers", "vim", "reduce", "autosave", "showTimer", "wrap", "relative", "brackets":
 			if _, ok := value.(bool); !ok {
 				return nil, invalid
 			}

@@ -23,6 +23,7 @@
   <link rel="modulepreload" href="workbench.js">
   <link rel="modulepreload" href="editor.js">
   <link rel="modulepreload" href="charts.js">
+  <link rel="modulepreload" href="controls.js">
   <link rel="modulepreload" href="cases.js">
   <link rel="modulepreload" href="diff.js">
   <link rel="modulepreload" href="timer.js">
@@ -93,13 +94,14 @@
     <header id="toolbar" class="row toolbar">
       <strong id="pageTitle">Home</strong>
       <button data-icon="expand" id="panel" class="problemOnly" aria-label="Focus mode" aria-pressed="false" title="Toggle focus mode (F6)"></button>
-      <button id="statementToggle" class="problemOnly" aria-keyshortcuts="F4" aria-controls="task" title="Toggle statement" data-icon="panel" hidden></button>
+      <button id="statementToggle" class="problemOnly" aria-keyshortcuts="F4" aria-controls="task" title="Toggle statement" data-icon="panel" hidden><span>Statement</span></button>
       <span id="crumb" class="problemOnly"></span>
       <div class="spacer"></div>
       <button class="link" id="browserTarget" hidden></button>
       <button class="link" id="running" hidden></button>
       <span id="timer" class="problemOnly" hidden></span>
       <button data-icon="save" id="bookmark" class="problemOnly" aria-label="Save problem" aria-pressed="false" title="Save problem (B)" hidden></button>
+      <button data-icon="redo" id="reviewLater" class="problemOnly" aria-label="Review later" title="Review later: solve this again from memory in a few days" hidden></button>
       <button data-icon="copy" id="copyLink" class="problemOnly" aria-label="Copy problem URL" title="Copy problem URL" hidden></button>
       <button id="commands" aria-label="Search everything" title="Search problems and commands (Ctrl/Cmd + K)" data-icon="search"><span>Search</span><kbd>⌘K</kbd></button>
       <div id="operations" class="row problemOnly" hidden>
@@ -126,7 +128,7 @@
     <header class="row"><h2 id="prefTitle">Settings</h2><button data-icon="close" aria-label="Close settings"></button></header>
     <section class="sheet"><h3>Appearance</h3>
       <div class="field"><span>Theme</span><div class="actions"><button id="themeOpen" class="secondary"></button></div></div>
-      <div class="field"><span>Surface</span>
+      <div class="field"><span>Windows</span>
         <div class="segments" id="surfaces">
           <button data-surface="matte">Plain</button>
           <button data-surface="glass" title="Dialogs let the page show through">Frosted</button>
@@ -136,6 +138,10 @@
       <label class="field">Statement font<select id="font"><option value="sans">Atkinson</option><option value="serif">Serif</option><option value="mono">Monospace</option></select></label>
       <label class="field">Problem list<select id="density"><option value="regular">Two lines, with topics</option><option value="compact">One line</option></select></label>
       <label class="toggle"><input type="checkbox" id="reduce"> Reduce motion</label>
+    </section>
+    <section class="sheet"><h3>Codeforces account</h3>
+      <form id="accountForm" class="row"><input type="text" id="handle" maxlength="24" aria-label="Codeforces handle" placeholder="Your handle" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="saveHandle" class="secondary">Save and sync</button></form>
+      <p id="accountStatus" class="quiet" role="status">Your handle is public. verd reads your submissions with it to mark solved problems. No password needed.</p>
     </section>
     <section class="sheet"><h3>Solving</h3>
       <label class="toggle"><input type="checkbox" id="spoilers"> Hide ratings and topics <small class="quiet">Topics often give the idea away</small></label>
@@ -152,10 +158,6 @@
   </dialog>
   <dialog id="guide" aria-labelledby="guideTitle">
     <header class="row"><h2 id="guideTitle">Help and setup</h2><button data-icon="close" aria-label="Close help"></button></header>
-    <section class="sheet"><h3>Codeforces account</h3>
-      <form id="accountForm" class="row"><input type="text" id="handle" maxlength="24" aria-label="Codeforces handle" placeholder="Your handle" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="saveHandle" class="secondary">Save and sync</button></form>
-      <p id="accountStatus" class="quiet" role="status">Your handle is public. verd reads your submissions with it to mark solved problems. No password needed.</p>
-    </section>
     <section class="sheet"><h3>This computer</h3>
       <div id="checks" aria-live="polite"></div>
       <p id="workspace"></p>

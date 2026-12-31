@@ -16,12 +16,11 @@
 .ve-pane .cm-activeLine,.ve-pane .cm-activeLineGutter { background:var(--lift) }
 .ve-pane .cm-activeLineGutter { color:var(--accent) }
 .ve-pane .cm-cursor { border-color:var(--accent) }
-.ve-pane .cm-editor .cm-selectionBackground,.ve-pane .cm-focused .cm-selectionBackground,
-.ve-pane .cm-searchMatch,.ve-pane .cm-selectionMatch { background:var(--blue); opacity:.35 }
+.ve-pane .cm-editor .cm-selectionBackground,.ve-pane .cm-focused .cm-selectionBackground { background:var(--blue); opacity:.35 }
+/* These wrap the letters themselves, so tint them and leave the text alone. */
+.ve-pane .cm-searchMatch,.ve-pane .cm-selectionMatch { background:color-mix(in srgb,var(--blue) 30%,transparent) }
 .ve-pane .cm-editor .cm-content .cm-matchingBracket { background:var(--tint); outline:1px solid var(--accent) }
 .ve-pane .cm-panels { background:var(--panel); color:var(--ink); border-color:var(--line); overflow-wrap:anywhere }
-.ve-pane .cm-panel.cm-search { padding:.45rem }
-.ve-pane .cm-panel.cm-search input,.ve-pane .cm-panel.cm-search button { background:var(--lift); color:var(--text); border-color:var(--outline); padding:4px }
 .ve-pane .cm-vim-panel { font:.84rem var(--mono); color:var(--accent); padding:6px 8px }
 .ve-pane .cm-vim-panel input { color:var(--ink) }
 .ve-dialog { width:min(680px,93vw); padding-top:18px; font-size:.92rem }
@@ -50,3 +49,18 @@
 .ve-pane div.cm-diag { font:.82rem/1.45 var(--sans); white-space:pre-wrap; overflow-wrap:anywhere; padding:3px 12px 5px; background:var(--panel); user-select:text; -webkit-user-select:text }
 .ve-pane div.cm-diag-error { color:var(--bad) }
 .ve-pane div.cm-diag-warning { color:var(--warm) }
+
+/* Find and replace. */
+.ve-pane .cm-find { display:grid; gap:6px; padding:8px 12px; font:.82rem var(--sans); background:var(--panel) }
+.ve-pane .cm-find-row { display:flex; align-items:center; gap:4px }
+.ve-pane .cm-find-field { display:flex; align-items:center; flex:0 1 300px; min-width:0; height:30px; padding-right:3px; background:var(--bg); border:1px solid var(--outline); border-radius:var(--radius) }
+.ve-pane .cm-find-field:focus-within { border-color:var(--accent) }
+.ve-pane .cm-find input { flex:1; min-width:0; height:100%; padding:0 9px; background:none; border:0; outline:none; color:var(--ink); font:.84rem var(--mono) }
+.ve-pane .cm-find button { min-height:28px; padding:2px 9px; border-radius:var(--radius); color:var(--text); font:500 .82rem var(--sans); white-space:nowrap }
+.ve-pane .cm-find button:hover { background:var(--lift); color:var(--ink) }
+.ve-pane .cm-find .cm-find-flag { min-height:22px; padding:0 6px; color:var(--quiet); font:500 .76rem var(--mono) }
+.ve-pane .cm-find-flag[aria-pressed=true] { background:var(--tint); color:var(--accent) }
+.ve-pane .cm-find-count { min-width:6.2em; padding-left:8px; color:var(--quiet); font-variant-numeric:tabular-nums }
+.ve-pane .cm-find-none .cm-find-count { color:var(--bad) }
+.ve-pane .cm-searchMatch-selected { background:var(--warm) }
+.ve-pane .cm-searchMatch-selected,.ve-pane .cm-searchMatch-selected * { color:var(--bg) }

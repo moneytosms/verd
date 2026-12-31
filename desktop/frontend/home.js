@@ -13,6 +13,7 @@ export function row(p, {note = '',open} = {}) {
     const sign = icon(p.status);
     sign.setAttribute('class','icon ' + (p.status === 'solved' ? 'good' : 'warn'));
     mark.append(sign);
+    mark.title = p.status === 'solved' ? 'Solved' : 'Tried, not solved yet';
   }
   const rating = !prefs.spoilers && p.rating ? el('span',ratingClass(p.rating),p.rating) : el('span');
   const why = el('span','note cut',note);
@@ -100,17 +101,30 @@ async function download() {
 function renderLead() {
   const last = load('recent',[])[0];
   const box = slot('Lead');
-  if (ready() && !archive().length) {
-    const get = button(downloading ? 'Downloading…' : 'Download the problem list',download,'primary','refresh');
-    get.disabled = downloading;
+  const empty = ready() && !archive().length;
+  const get = button(downloading ? 'Downloading…' : 'Download the problem list',download,last ? 'primary' : 'secondary','refresh');
+  get.disabled = downloading;
+  if (empty && last) {
     box.replaceChildren(group('leadText',el('h1','','No problems on this computer yet'),
       el('p',downloadError ? 'bad' : '',downloadError || 'Download the list once while online. Browsing and every problem you open then work offline.')),get);
     return;
   }
   if (!last) {
-    box.replaceChildren(group('leadText',el('h1','','First lesson: 3 tests, works offline'),
-      el('p','','verd runs your code against tests on this computer while you practise Codeforces and CSES problems.')),
-      button('Start the lesson',() => read('0First'),'primary','play'));
+    // Wait for the history before choosing: a lesson is the wrong greeting for a regular.
+    if (!stats && !empty) return;
+    const first = !empty && stats?.solved && picks[0];
+    if (first) {
+      const p = lookup(first.id);
+      const meta = group('leadMeta',el('span','num',p.id));
+      if (!prefs.spoilers && p.rating) meta.append(el('span',ratingClass(p.rating),p.rating));
+      meta.append(el('span','quiet',reason(first,p)));
+      box.replaceChildren(group('leadText',meta,el('h1','',p.name)),button('Solve this next',() => read(reference(p)),'primary','play'));
+      return;
+    }
+    box.replaceChildren(group('leadText',el('h1','','Fix your first program'),
+      el('p','','Three small tests, no internet needed. verd runs your code on this computer and shows exactly where the output goes wrong.'),
+      ...(empty ? [el('p',downloadError ? 'bad' : 'quiet',downloadError || 'To browse Codeforces and CSES problems, download the list once while online.')] : [])),
+      group('actions',...(empty ? [get] : []),button('Start the lesson',() => read('0First'),'primary','play')));
     return;
   }
   const p = lookup(last.id) || last;
@@ -133,7 +147,9 @@ function renderNext() {
   const key = [mode,!!history(),stats.rating,stats.band,stats.weaknesses,archive().length].join();
   const stale = picks.some(c => { const p = lookup(c.id); return !p || p.status === 'solved'; });
   if (key !== pickKey || stale) { pickKey = key; picks = choose(); }
-  list.replaceChildren(...picks.map(c => {
+  // The first pick leads the page when there is nothing to continue.
+  const rest = history() && stats.solved && !load('recent',[]).length ? picks.slice(1) : picks;
+  list.replaceChildren(...rest.map(c => {
     const p = lookup(c.id);
     return row(p,{note:reason(c,p),open:() => read(reference(p))});
   }));
@@ -153,7 +169,7 @@ function renderDue() {
     if (due.length > 3) box.append(button(due.length - 3 + ' more due',() => show('practice'),'link'));
   } else {
     const next = queue.reduce((a,i) => Math.min(a,i.due),Infinity);
-    box.replaceChildren(el('p','quiet',next < Infinity ? 'Nothing due. Next one ' + until(next) + '.' : 'Nothing queued. While solving, choose Queue redo and the problem comes back here.'));
+    box.replaceChildren(el('p','quiet',next < Infinity ? 'Nothing due. Next one ' + until(next) + '.' : 'Nothing queued. While solving, choose Review later and the problem comes back here.'));
   }
 }
 
@@ -180,9 +196,15 @@ function renderActivity() {
   body.replaceChildren(calendar(stats.days || {},{weeks:26,width:Math.min(body.clientWidth,500)}));
 }
 
+// Two empty headings tell a newcomer nothing.
+function renderSide() {
+  $('home').querySelector('.homeSide').hidden = !history() && !queue?.length && ready();
+}
+
 function render() {
   if (page() !== 'home') return;
-  renderLead(); renderNext(); renderDue(); renderOpen(); renderActivity();
+  renderSide();
+  renderNext(); renderLead(); renderDue(); renderOpen(); renderActivity();
 }
 
 let seen = '';
@@ -216,12 +238,12 @@ export function home(open) {
     const b = button(label,() => {
       mode = key;
       for (const other of segments.children) pressed(other,other === b);
-      renderNext();
+      renderNext(); renderLead();
     },'');
     pressed(b,key === mode);
     segments.append(b);
   }
-  const next = section('Next','Try next',segments,button('Shuffle',() => { pickKey = ''; renderNext(); },'link'));
+  const next = section('Next','Try next',segments,button('Shuffle',() => { pickKey = ''; renderNext(); renderLead(); },'link'));
   const due = section('Due','Due for review',button('Review',() => show('practice'),'link'));
   const unfinished = section('Open','Unfinished');
   const activity = section('Activity','Activity',el('span','quiet streak'),button('Progress',() => show('stats'),'link'));

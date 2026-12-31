@@ -12,7 +12,7 @@ export function tour() {
     ['commands','problem','Go anywhere','This finds problems and commands from any screen, including the editor.'],
     ['practice','practice','Come back to hard ones','Problems you queue show up here when they are due, with any failing cases verd saved.'],
     ['stats','stats','See what to work on','Your rating, active days and the topics you solve least.'],
-    ['setup','home','When you need help','Add your Codeforces handle, check your compilers and look up shortcuts.']
+    ['setup','home','When you need help','Check your compilers and look up shortcuts. Your Codeforces handle goes in Settings, just below.']
   ];
   let index, fromSettings, original, before;
   function position() {

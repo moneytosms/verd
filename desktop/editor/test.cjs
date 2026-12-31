@@ -89,8 +89,8 @@ async function test() {
     await page.click('.ve-discard');
     await page.waitForFunction(()=>!app.dirty());
     assert.equal(await page.locator('.cm-content img').count(),0);
-    await page.evaluate(()=>app.updateVim(true));
-    await page.waitForSelector('.cm-vim-panel');
+    // Resolves once Vim reports its mode.
+    assert.equal(await page.evaluate(()=>new Promise(r=>{app.onMode(r);app.updateVim(true);})),'normal');
     await page.focus('.cm-content');
     await page.keyboard.type('gg0dw');
     await page.keyboard.type(':w');

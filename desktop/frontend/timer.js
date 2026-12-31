@@ -1,4 +1,4 @@
-import {$, button, load, save, prefs} from './ui.js';
+import {$, el, button, load, save, prefs} from './ui.js';
 
 // Time spent solving, per problem. It stops counting when you leave the window.
 const AWAY = 60000;
@@ -21,11 +21,12 @@ function paint() {
   node.hidden = !id || !prefs.showTimer;
   if (node.hidden) return;
   if (!face) {
-    face = button('',toggle,'num');
+    face = button('',toggle,'num','clock');
+    face.append(el('span'));
     node.replaceChildren(face);
   }
   const text = clock(elapsed());
-  face.textContent = text;
+  face.lastChild.textContent = text;
   face.classList.toggle('paused',!since);
   face.classList.toggle('done',done);
   face.title = done ? 'Solved in ' + text : since ? 'Time on this problem. Click to pause.' : 'Paused. Click to resume.';

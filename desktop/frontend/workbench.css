@@ -52,14 +52,14 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
   background:var(--bg); border-right:1px solid var(--line); box-shadow:inset 0 2px var(--accent) }
 .workbench .ve-name .icon,.ve-save:enabled { color:var(--accent) }
 .ve-name.modified::after { content:''; display:block; height:7px; width:7px; background:var(--warm); border-radius:50% }
-.workbench .ve-toolbar button:not(.ve-name) { padding:6px; color:var(--quiet) }
+.workbench .ve-toolbar button:not(.ve-name) { min-width:30px; min-height:30px; justify-content:center; padding:6px; color:var(--quiet) }
 .workbench .ve-toolbar button:disabled { opacity:.55 }
 .workbench .ve-toolbar .ve-save:enabled { color:var(--accent) }
 .workbench .editorTab:has(.ve-warning:not(:empty)) .ve-reload { color:var(--warm); background:var(--lift) }
 .coding #reviewSolution { background:var(--lift); color:var(--text); border:1px solid var(--line) }
 .coding #reviewSolution:hover { border-color:var(--outline); color:var(--accent) }
 .workbench .ve-pane { flex:1; min-height:0; border:0; border-radius:0 }
-.workbench .ve-pane .cm-editor { height:100%; font-size:.96rem }
+.workbench .ve-pane .cm-editor { height:100%; font-size:var(--code-size) }
 .workbench .ve-pane .cm-scroller { line-height:1.54 }
 .workbench .ve-pane .cm-lineNumbers .cm-gutterElement { min-width:3.5em; padding-inline:10px 13px }
 .workbench .ve-pane .cm-gutters { background:var(--bg); border-right:0; color:var(--quiet) }
@@ -103,7 +103,7 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 
 /* Tests: one segment per test, then the selected one, side by side. */
 .results { flex:none; height:var(--share); overflow:auto; background:var(--surface); border-top:1px solid var(--line); container-type:inline-size }
-.results.failed { height:max(var(--share),min(15rem,58%)) }
+.results.failed { height:max(var(--share),min(15rem,50%)) }
 .tp { min-width:0; padding-bottom:10px; font-size:.84rem }
 .tp-head { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; min-height:38px; padding:4px 12px }
 .tp-head .tp-verdict { font-size:1.06rem }
@@ -138,7 +138,7 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 .tp-cols.two { grid-template-columns:repeat(2,minmax(0,1fr)) }
 .tp-col { min-width:0; background:var(--bg); padding:2px 12px 6px }
 .tp-label { display:flex; align-items:center; justify-content:space-between; min-height:26px; font-size:.78rem; color:var(--quiet) }
-.tp-label button { min-height:24px; color:var(--quiet) }
+.tp-label button { min-height:28px; min-width:30px; justify-content:center; color:var(--quiet) }
 .tp-label .icon { width:14px; height:14px }
 .tp-text { margin:0; position:relative; max-height:9.4em; overflow:auto; font:.86rem/1.55 var(--mono); color:var(--text); white-space:pre; user-select:text; -webkit-user-select:text }
 .tp-text mark { background:color-mix(in srgb,var(--bad) 22%,transparent); color:var(--ink); border-radius:2px }
@@ -158,3 +158,33 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 .tp-compile .tp-text { max-height:12em }
 .tp>.tp-body>.report,.tp>.tp-body>.quiet { padding:4px 12px; margin:0 }
 @container (max-width:520px) { .tp-cols,.tp-cols.two { grid-template-columns:minmax(0,1fr) } }
+
+/* A verdict for code that has since changed steps back. */
+.tp.outdated .tp-verdict,.tp.outdated .tp-strip { opacity:.55 }
+.tp-old { color:var(--warm); font-size:.82rem }
+.verdict.old { opacity:.55 }
+/* The accepted panel has its own Submit; one is enough. */
+.coding .toolbar:has(~ #reader .results:not([hidden]) .tp-submit) #reviewSolution { display:none }
+.tp-form kbd { margin-left:4px; color:inherit; border-color:currentColor; opacity:.75 }
+/* Only a small window hides the statement by itself, so only there is it named. */
+#statementToggle span { display:none }
+@media (max-width:999px) { #statementToggle span { display:inline } }
+/* The list slides over the code, which dims to show it is still there. */
+body.coding.browsing main::after { content:''; position:absolute; inset:0; z-index:9; background:#0006; animation:enter .13s var(--ease) }
+
+/* Editor options hang from their button, over the code they change. */
+.editorTab { position:relative }
+.editorPanel { position:absolute; top:42px; right:8px; z-index:400; width:min(310px,calc(100% - 16px)); max-height:calc(100% - 54px); overflow:auto; padding:8px 16px 12px; background:var(--panel); border:1px solid var(--outline); border-radius:var(--radius); box-shadow:0 10px 28px #0006 }
+.editorPanel .field { grid-template-columns:5.2rem minmax(0,1fr) }
+.editorPanel hr { border:0; border-top:1px solid var(--line); margin:8px 0 }
+.editorPanel .segments { border:0 }
+#editorOptions[aria-expanded=true] { background:var(--lift); color:var(--ink) }
+.stepper { display:flex; align-items:center; gap:4px }
+.stepper button { width:30px; min-height:28px; padding:0; justify-content:center; font-size:1rem }
+.stepper output { min-width:2.4em; text-align:center }
+/* Fixed width, so changing mode never moves the rest of the line. */
+.testDock .vimMode { min-width:5.4em; justify-content:center; padding:3px 6px; font:600 11.5px var(--mono); color:var(--quiet) }
+.testDock .vimMode[aria-pressed=true] { background:var(--lift); color:var(--blue) }
+.testDock .vimMode[data-mode=insert] { color:var(--good) }
+.testDock .vimMode[data-mode=visual] { color:var(--warm) }
+.testDock .vimMode[data-mode=replace] { color:var(--bad) }

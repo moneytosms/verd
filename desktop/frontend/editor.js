@@ -39,6 +39,7 @@ async function copy(source) {
 // verd never presses Submit.
 const languageNames = {cpp:'C++',c:'C',python:'Python',go:'Go',java:'Java',rust:'Rust',kotlin:'Kotlin',javascript:'JavaScript',typescript:'TypeScript'};
 function review(parent,{request,id,url,lang,reviewed},source) {
+  if ($('toast')) $('toast').hidden = true; // Its actions would sit unreachable behind this dialog.
   const judge = url.includes('cses.fi') ? 'CSES' : 'Codeforces';
   const language = languageNames[lang] || lang || 'your language';
   const dialog = modal(parent,'Submit to ' + judge);
@@ -52,7 +53,7 @@ function review(parent,{request,id,url,lang,reviewed},source) {
   const label = element(dialog,'label','ve-session');
   const remember = element(label,'input');
   remember.type = 'checkbox';
-  label.append('Remember sign-in in the judge window');
+  label.append('Stay signed in to '+judge+' in verd');
   const result = element(dialog,'p','ve-feedback','');
   result.setAttribute('role','status');
   const row = element(dialog,'div','ve-actions');
@@ -79,7 +80,7 @@ function review(parent,{request,id,url,lang,reviewed},source) {
     return 'Code copied. Choose '+language+', paste, and submit on '+judge+'.';
   }
   const primary = action('primary ve-compact','Copy code and open '+judge,()=>send([url,remember.checked?'remember':'compact']));
-  action('link ve-browser','Use my browser',()=>send([url]));
+  action('link ve-browser','Use my own browser instead',()=>send([url]));
   action('link ve-copy','Copy only',async()=>{
     await copy(source);
     return 'Copied. Nothing has been submitted.';
@@ -92,7 +93,7 @@ function review(parent,{request,id,url,lang,reviewed},source) {
 
 export function mountEditor(node, options) {
   const {request,path,url,line} = options;
-  let vim = Boolean(options.vim);
+  let vim = Boolean(options.vim), look = options.look || {}, onMode = () => {};
   let intelligence = options.intelligence || "off";
   let editor, clean, revision, eol;
   let changed = false, disposed = false, pending = false;
@@ -212,8 +213,9 @@ export function mountEditor(node, options) {
       if (disposed) return;
       valid(file);
       if (before !== editor?.doc()) throw Error('Edited while reloading. Your draft has been kept.');
-      const next = cm.createView(pane,{source:file.source,path,line,onPosition,onSave:save,onChange:doc=>{
+      const next = cm.createView(pane,{source:file.source,path,line,look,onRun:options.run,onQuit:options.quit,onReview:() => { if (url) openReview(); },onMode:(...m) => onMode(...m),onPosition,onSave:save,onChange:doc=>{
         mark(!doc.eq(clean));
+        options.changed?.();
         clearTimeout(later);
         schedule();
       }});
@@ -222,7 +224,7 @@ export function mountEditor(node, options) {
       clean = editor.doc();
       revision = file.revision;
       eol = file.source.includes('\r\n') ? '\r\n' : '\n';
-      ending.textContent = eol.length === 2 ? 'CRLF' : 'LF';
+      ending.textContent = eol.length === 2 ? 'CRLF' : ''; // Only worth saying when unusual.
       failed = false;
       mark(false);
       if (marks.length) editor.diagnostics(marks);
@@ -311,6 +313,12 @@ export function mountEditor(node, options) {
     diagnostics(items) {
       marks = items || [];
       editor?.diagnostics(marks);
+    },
+    find:()=>editor?.find(),
+    onMode(fn) { onMode = fn; },
+    updateLook(next) {
+      look = next;
+      editor?.look(look);
     },
     updateAutosave(enabled) {
       if (autosave === Boolean(enabled)) return;

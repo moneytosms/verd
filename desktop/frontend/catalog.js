@@ -9,6 +9,11 @@ const labels = {library:'Problems', saved:'Saved', recent:'Recent'};
 const collections = {saved:load('saved',[]), recent:load('recent',[])};
 export const sourceName = p => p.id === '0First' ? 'Offline lesson' : p.source === 'cses' ? 'CSES' : 'Codeforces';
 export const reference = p => p.id === '0First' ? p.id : p.url || p.id;
+// Source, ID, then the name when the statement is not on screen. Narrow bars drop the source first.
+export function crumb(p, named) {
+  $('crumb').replaceChildren(el('span','crumbSource',sourceName(p) + '  /  '),el('strong','',p.id === '0First' ? 'Lesson' : p.id),named && p.name ? '  /  ' + p.name : '');
+  $('crumb').title = (p.name || p.id) + ' (back to the list)';
+}
 export const isReference = q => /^(?:\d+[a-z]\d*|cses:?\d+|0first|https?:\/\/\S+)$/i.test(q);
 const idOf = q => q.replace(/^cses:?(\d+)$/i,'cses:$1').replace(/^(\d+)([a-z]\d*)$/i,(_,n,l) => n + l.toUpperCase());
 // Collections keep a snapshot; the archive knows the live status and rating.
@@ -270,7 +275,8 @@ function chips() {
   if (s.tag) off(s.tag,{tag:''});
   const n = list.length;
   $('chips').replaceChildren(...list);
-  $('chips').hidden = !n;
+  $('chips').hidden = !n || !$('filterbar').hidden;
+  $('clear').hidden = !n && !s.source;
   $('filters').classList.toggle('on',n > 0);
   $('filters').dataset.count = n || '';
   $('filters').title = n ? 'Filter problems (' + n + ' active)' : 'Filter problems';
@@ -372,6 +378,13 @@ export function openItem(item) {
   const blocked = reading.dirty();
   openProblem(item.open || reference(p));
   if (blocked) return;
+  // An ID was a way to jump, not a search: put the whole list back around it.
+  if (item.open && isReference(state.query.trim())) {
+    state.query = $('search').value = '';
+    active = p?.id || item.open;
+    update();
+    return reveal();
+  }
   // Selected at once, before the statement arrives.
   active = p?.id || item.open;
   render();
@@ -412,6 +425,7 @@ function reveal() {
 export function setView(name) {
   flush();
   state.top = scrolled;
+  if (name !== view) { $('filterbar').hidden = true; $('filters').setAttribute('aria-expanded','false'); }
   view = name;
   state = states[view];
   for (const b of all('nav [data-view]')) pressed(b,b.dataset.view === name);
@@ -591,6 +605,7 @@ export function catalog(open) {
   for (const b of all('[data-source]')) b.onclick = () => { state.source = b.dataset.source; controls(); update(); };
   $('filters').onclick = () => {
     $('filterbar').hidden = !$('filterbar').hidden;
+    chips();
     $('filters').setAttribute('aria-expanded',String(!$('filterbar').hidden));
   };
   $('closeCatalog').onclick = closeDrawer;

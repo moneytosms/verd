@@ -60,7 +60,8 @@ function header() {
   now.disabled = syncing;
   const note = el('p','quiet',syncNote || (data.synced_at ? 'Synced ' + ago(data.synced_at * 1000) : 'Not synced yet'));
   note.setAttribute('role','status');
-  box.append(rating,group('statsSync',note,now));
+  const edit = button('Change handle',() => { $('settings').click(); $('handle').focus(); $('handle').select(); },'link');
+  box.append(rating,group('statsSync',note,edit,now));
   return box;
 }
 

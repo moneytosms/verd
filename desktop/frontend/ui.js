@@ -129,20 +129,22 @@ export function decorate() {
 const defaults = {
   theme:'system', surface:'matte', font:'sans', size:'16', density:'regular',
   spoilers:false, vim:false, reduce:false, after:'stay', intelligence:'off',
-  statementView:'auto', statementWidth:30, testHeight:40, autosave:true, showTimer:true
+  statementView:'auto', statementWidth:30, testHeight:40, autosave:true, showTimer:true,
+  codeSize:15, indent:'4', wrap:false, relative:false, brackets:true
 };
 export const prefs = {...defaults};
 const options = {
   statementView:['auto','visible','hidden'],
   theme:['system',...themes.map(([id]) => id)], surface:['matte','glass','solid'], font:['sans','serif','mono'],
-  size:['14','16','18','20'], density:['regular','compact'], after:['stay','open'], intelligence:['off','manual','auto']
+  size:['14','16','18','20'], density:['regular','compact'], after:['stay','open'], intelligence:['off','manual','auto'], indent:['2','4','tab']
 };
+const ranges = {statementWidth:[24,50],testHeight:[20,65],codeSize:[11,26]};
 function knownSettings(values) {
   const safe = {};
   for (const key of Object.keys(defaults)) {
     const value = values?.[key];
-    if (key === 'statementWidth' || key === 'testHeight') {
-      const [min,max] = key === 'statementWidth' ? [24,50] : [20,65];
+    if (ranges[key]) {
+      const [min,max] = ranges[key];
       if (Number.isInteger(value) && value >= min && value <= max) safe[key] = value;
     } else if (options[key]?.includes(value) || (!options[key] && typeof value === 'boolean')) safe[key] = value;
   }
@@ -190,11 +192,13 @@ function apply() {
   root.dataset.theme = prefs.theme === 'system' ? (light.matches ? 'day' : 'dark') : prefs.theme;
   for (const key of ['surface','font','density','reduce']) root.dataset[key] = prefs[key];
   root.style.fontSize = prefs.size + 'px';
+  root.style.setProperty('--code-size',prefs.codeSize + 'px');
   save('boot',[root.dataset.theme,prefs.size]);
   for (const key of ['font','size','density','after','intelligence']) $(key).value = prefs[key];
   for (const key of ['spoilers','vim','reduce','autosave','showTimer']) $(key).checked = prefs[key];
   $('themeOpen').textContent = themeName(prefs.theme);
   for (const b of all('button[data-surface]')) pressed(b,b.dataset.surface === prefs.surface);
+  document.dispatchEvent(new Event('verd:prefs'));
 }
 export let change;
 export function appearance(onChange) {
@@ -208,7 +212,7 @@ export function appearance(onChange) {
     onChange();
   };
   for (const b of all('button[data-surface]')) b.onclick = () => change({surface:b.dataset.surface});
-  for (const input of all('#prefs input,#prefs select')) {
+  for (const input of all('#prefs input[id],#prefs select[id]')) {
     input.onchange = () => change({[input.id]:input.type === 'checkbox' ? input.checked : input.value});
   }
   $('reset').onclick = () => change(defaults);

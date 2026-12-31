@@ -70,6 +70,8 @@ function near(a, b, max) {
   }
   return prev[b.length] <= max;
 }
+// A typo, or the spelling a word sounds like: "graf" for "graphs".
+const alike = (typed, word) => near(typed,word,typed.length > 6 ? 2 : 1) || typed.includes('f') && word.startsWith(typed.replace(/f/g,'ph'));
 const levels = {easy:[1,1200],medium:[1300,1700],hard:[1800,4000]};
 // "dp 1200-1500 unsolved" narrows as you would say it out loud.
 function parse(query) {
@@ -80,6 +82,8 @@ function parse(query) {
     else if (m = /^(<=?|>=?)(\d{3,4})$/.exec(word)) q[m[1][0] === '<' ? 'max' : 'min'] = +m[2];
     else if (statuses.includes(word)) q.status = word;
     else if (levels[word]) { q.level = levels[word]; q.levelWord = word; }
+    // "eazy" is a level too, unless some problem really uses the word.
+    else if (word.length > 3 && !words.some(w => w.includes(word)) && (m = Object.keys(levels).find(l => near(word,l,1)))) { q.level = levels[m]; q.levelWord = m; q.fixed = true; }
     else q.terms.push(word);
   }
   return q;
@@ -118,12 +122,13 @@ export function search({query = '',source = '',status = '',min = 0,max = 0,tag =
     hits = all(terms).filter(p => p.rating >= q.level[0] && p.rating <= q.level[1]);
   }
   if (!hits.length && terms.length) {
-    const close = terms.map(t => words.some(w => w.includes(t)) || t.length < 4 ? [t] : words.filter(w => near(t,w,t.length > 6 ? 2 : 1)));
+    const close = terms.map(t => words.some(w => w.includes(t)) || t.length < 4 ? [t] : words.filter(w => alike(t,w)));
     if (close.every(c => c.length)) {
-      hits = rows.filter(p => close.every(c => c.some(w => p.hay.includes(w))) && facets(p));
-      corrected = close.map(c => c[0]).join(' ');
+      hits = rows.filter(p => close.every(c => c.some(w => p.hay.includes(w))) && facets(p) && (!q.level || p.rating >= q.level[0] && p.rating <= q.level[1]));
+      corrected = [...close.map(c => c[0]),...(q.level ? [q.levelWord] : [])].join(' ');
     }
   }
+  if (q.fixed && !corrected) corrected = [...q.terms,q.levelWord].join(' ');
   const phrase = terms.join(' ');
   if (sort === 'rating') hits.sort((a,b) => (a.rating || 9999) - (b.rating || 9999) || a.order - b.order);
   else if (sort === '-rating') hits.sort((a,b) => b.rating - a.rating || a.order - b.order);

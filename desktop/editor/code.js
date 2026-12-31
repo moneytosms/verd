@@ -3,7 +3,7 @@ import {
   EditorView, keymap, lineNumbers, drawSelection, highlightActiveLine, highlightActiveLineGutter
 } from '@codemirror/view';
 import {defaultKeymap, history, historyKeymap, indentWithTab} from '@codemirror/commands';
-import {searchKeymap, highlightSelectionMatches} from '@codemirror/search';
+import {searchKeymap, highlightSelectionMatches, openSearchPanel, closeSearchPanel, searchPanelOpen} from '@codemirror/search';
 import {closeBrackets, closeBracketsKeymap} from '@codemirror/autocomplete';
 import {
   bracketMatching, HighlightStyle, indentOnInput, indentUnit, StreamLanguage, syntaxHighlighting
@@ -12,6 +12,7 @@ import {tags as t} from '@lezer/highlight';
 import {c, csharp, kotlin} from '@codemirror/legacy-modes/mode/clike';
 import {typescript} from '@codemirror/legacy-modes/mode/javascript';
 import {entryPoint} from './caret.js';
+import {finder} from './find.js';
 import {diagnostics, mark} from './diagnostics.js';
 
 // Real grammars load per language. The rest use the small stream modes.
@@ -38,7 +39,22 @@ const colors = HighlightStyle.define([
   {tag:[t.variableName,t.propertyName],color:'var(--ink)'}
 ]);
 
-export function createView(parent,{source,path,onChange,onSave,onPosition,line=1}) {
+// Everything the editor options popover can change without rebuilding the view.
+function appearance({wrap,relative,brackets=true,indent='4'}) {
+  const tab = indent === 'tab';
+  return [
+    lineNumbers(relative ? {formatNumber:(n,state)=>{
+      if (n>state.doc.lines) return String(n);
+      const here=state.doc.lineAt(state.selection.main.head).number;
+      return String(n===here ? n : Math.abs(n-here));
+    }} : {}),
+    wrap ? EditorView.lineWrapping : [], brackets ? closeBrackets() : [],
+    indentUnit.of(tab ? '\t' : ' '.repeat(Number(indent))), EditorState.tabSize.of(tab ? 4 : Number(indent))
+  ];
+}
+
+export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,onReview,onQuit,onMode,look={},line=1}) {
+  const looks = new Compartment();
   const mode = new Compartment();
   const intel = new Compartment();
   const syntax = new Compartment();
@@ -46,9 +62,8 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,line=1
   const legacy = () => modes[extension] ? StreamLanguage.define(modes[extension]) : [];
   const doc = source.replace(/\r\n?/g,'\n');
   const state = EditorState.create({doc,extensions:[
-    mode.of([]), intel.of([]), lineNumbers(), highlightActiveLineGutter(), highlightActiveLine(),
-    history(), drawSelection(), highlightSelectionMatches(), bracketMatching(), closeBrackets(), indentOnInput(),
-    indentUnit.of('    '),EditorState.tabSize.of(4),
+    mode.of([]), intel.of([]), looks.of(appearance(look)), finder, highlightActiveLineGutter(), highlightActiveLine(),
+    history(), drawSelection(), highlightSelectionMatches(), bracketMatching(), indentOnInput(),
     syntax.of(grammars[extension] ? [] : legacy()), syntaxHighlighting(colors), diagnostics,
     keymap.of([...closeBracketsKeymap,...defaultKeymap,...historyKeymap,...searchKeymap,indentWithTab]),
     EditorView.contentAttributes.of({
@@ -78,6 +93,11 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,line=1
   return {
     doc:()=>view.state.doc,
     focus:()=>view.focus(),
+    look(next){view.dispatch({effects:looks.reconfigure(appearance(next))});view.requestMeasure();},
+    find(){
+      if (searchPanelOpen(view.state)) { closeSearchPanel(view); view.focus(); }
+      else openSearchPanel(view);
+    },
     // Compiler messages; brings the first error into view.
     diagnostics(items){
       const {effect,first}=mark(view.state,items || []);
@@ -92,8 +112,10 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,line=1
     },
     async vim(enabled){
       const seq=++toggle;
-      const extensions = enabled ? (await import('./vim.js')).bindings(view,onSave) : [];
-      if (seq===toggle) view.dispatch({effects:mode.reconfigure(extensions)});
+      const keys = enabled && await import('./vim.js');
+      if (seq!==toggle) return;
+      view.dispatch({effects:mode.reconfigure(keys ? keys.bindings(view,{save:onSave,run:onRun,submit:onReview,quit:onQuit}) : [])});
+      if (keys) keys.watch(view,onMode || (() => {}));
     },
     async intelligence(options){
       const id=++generation;

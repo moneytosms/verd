@@ -1,5 +1,6 @@
 import {$, all, el, group, request, message, mod, toast} from './ui.js';
 import {setLanguages, dirty, workspaceChanged} from './reader.js';
+import {editorSettings} from './controls.js';
 import {loadArchive, forgetInsights} from './archive.js';
 
 const names = {config:'Settings file',workspace:'Solutions folder'};
@@ -26,6 +27,7 @@ export async function doctor() {
 const keys = [
   [mod + 'K','Search problems and commands, anywhere'],['/','Search the problem list'],['↑ ↓ Enter','Move through a list and open'],
   ['Alt ↑ ↓','Previous or next problem'],['E','Start solving, or go to the editor'],[mod + 'Enter','Run tests'],[mod + 'S','Save'],
+  [mod + 'F','Find and replace in your code'],[mod + '= −','Larger or smaller code'],
   ['F4','Show or hide the statement'],['F6','Focus on the code'],['B','Save the problem for later'],[mod + ',','Settings'],['?','This page']
 ];
 // Every change applies at once, so the header says it was kept.
@@ -44,6 +46,7 @@ function acknowledge() {
   $('prefs').addEventListener('click',saved);
 }
 export function settings() {
+  editorSettings();
   acknowledge();
   for (const [key,text] of keys) $('keys').append(el('dt'),el('dd','',text));
   all('#keys dt').forEach((dt,i) => dt.append(el('kbd','',keys[i][0])));

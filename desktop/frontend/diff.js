@@ -42,10 +42,10 @@ export function compare(expected, actual) {
 }
 const short = s => s.length > 40 ? s.slice(0,39) + '…' : s;
 export function sentence(first) {
-  if (!first) return 'the numbers match, only spacing or line breaks differ';
-  if (!first.got) return 'expected ' + short(first.want) + ' at line ' + first.line + ', but your output ended';
-  if (!first.want) return 'extra output ' + short(first.got) + ' at line ' + first.line;
-  return 'expected ' + short(first.want) + ', got ' + short(first.got) + ' at line ' + first.line;
+  if (!first) return 'The values match, only spacing or line breaks differ';
+  if (!first.got) return 'Output line ' + first.line + ': expected ' + short(first.want) + ', but your output ended';
+  if (!first.want) return 'Output line ' + first.line + ': extra ' + short(first.got);
+  return 'Output line ' + first.line + ': expected ' + short(first.want) + ', yours is ' + short(first.got);
 }
 // A <pre> of `text` with the given [index,length] ranges marked. `missing`
 // shows where output stopped short.

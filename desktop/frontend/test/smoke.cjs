@@ -4,7 +4,7 @@
 const assert = require('node:assert/strict');
 const {open} = require('./drive.cjs');
 
-const names = process.env.VERD_UI_CLI ? ['offline'] : process.argv.length > 2 ? process.argv.slice(2) : ['shell','list','pages','bench'];
+const names = process.env.VERD_UI_CLI ? ['offline'] : process.argv.length > 2 ? process.argv.slice(2) : ['shell','list','pages','bench','controls'];
 Promise.all(names.map(async name => {
   const start = performance.now();
   try {

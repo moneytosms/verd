@@ -143,7 +143,7 @@ module.exports = async (open,assert) => {
     await page.setViewportSize({width:840,height:570});
     await press('Control+Enter');
     await page.waitForSelector('.tp-why');
-    assert.equal(await page.textContent('.tp-why'),'Wrong answer: expected 1, got 2 at line 1.');
+    assert.equal(await page.textContent('.tp-why'),'Output line 1: expected 1, yours is 2.');
     assert.equal(await page.textContent('.tp-seg[aria-selected=true] b'),'Custom 1');
     assert.equal(await page.textContent('.tp-col:nth-child(3) mark.first'),'2');
     for (const s of ['.tp-col:nth-child(2) mark.first','.tp-col:nth-child(3) mark.first']) {
@@ -153,6 +153,15 @@ module.exports = async (open,assert) => {
     for (const s of ['body','main','#toolbar','.results'])
       assert.ok(await page.locator(s).evaluate(n => n.scrollWidth <= n.clientWidth + 1),s + ' overflows');
     await page.setViewportSize({width:1260,height:804});
+    // Editing after a run marks the verdict as old.
+    assert.equal(await page.locator('.tp.outdated').count(),0);
+    await click('.cm-content');
+    await page.keyboard.type(' ');
+    await page.waitForSelector('.tp.outdated .tp-old');
+    // Escape leaves the form and keeps the keyboard in the panel.
+    await click('.tp-add');
+    await press('Escape');
+    assert.ok(await page.evaluate(() => document.activeElement.classList.contains('tp-seg')));
     // Add a test, then delete it and take that back.
     await click('.tp-add');
     await page.keyboard.type('1 2');
@@ -190,6 +199,7 @@ module.exports = async (open,assert) => {
     await page.waitForSelector('#timer button.done');
     assert.match(await page.textContent('.tp-head'),/in \d\d:\d\d/);
 
+    assert.equal(await page.isVisible('#reviewSolution'),false,'one Submit at a time');
     // Submission: nothing leaves until the one primary button.
     await click('.tp-submit');
     await page.waitForSelector('.ve-source');

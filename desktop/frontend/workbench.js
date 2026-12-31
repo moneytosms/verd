@@ -1,5 +1,7 @@
-import {$,button,copy,el,group,icon,persist,prefs,pressed} from './ui.js';
+import {editorControls} from './controls.js';
+import {$,change,toast,button,copy,el,group,icon,persist,prefs,pressed} from './ui.js';
 import {mountEditor} from './editor.js';
+import {crumb} from './catalog.js';
 import {setCoding} from './pages.js';
 import {testPanel,summary} from './cases.js';
 
@@ -53,7 +55,6 @@ function splitter(pane, label, key, min, max, collapse) {
 export function workbench(state,ctx) {
   const {heading,story,queue,request} = ctx;
   const {p,path,lang,line} = state;
-  const source = $('crumb').textContent;
   const body = document.body;
   const narrow = matchMedia('(max-width:999px)');
   const toggle = $('statementToggle');
@@ -68,9 +69,7 @@ export function workbench(state,ctx) {
   dismiss.title = 'Back to code (Esc)';
   dismiss.setAttribute('aria-label',dismiss.title);
   const title = group('taskHeading');
-  const redo = button('Queue redo',queue,'link','redo');
-  redo.title = 'Add to your review queue, to solve again later';
-  const label = group('taskBar',el('span','','Statement'),group('spacer'),redo,dismiss);
+  const label = group('taskBar',el('span','','Statement'),group('spacer'),dismiss);
   task.append(label,title,story(p));
   const node = group('editorTab');
   const metadata = group('metadata');
@@ -116,7 +115,7 @@ export function workbench(state,ctx) {
     toggle.setAttribute('aria-expanded',String(!task.hidden));
     toggle.title = task.hidden ? 'Show statement (F4)' : 'Hide statement (F4)';
     toggle.setAttribute('aria-label',toggle.title);
-    $('crumb').textContent = source + (task.hidden && p.name ? '  /  ' + p.name : '');
+    crumb(p,task.hidden);
     row.refresh();
     col.refresh();
   }
@@ -178,11 +177,15 @@ export function workbench(state,ctx) {
   state.focus = false;
   state.editor = mountEditor(node,{path,id:p.id,url:p.url,lang,line,metadata,copyPath:()=>copy(path),
     actions:$('operations'),autofocus,run:()=>$('run').click(),vim:prefs.vim,intelligence:prefs.intelligence,
-    autosave:prefs.autosave,reviewed:ctx.reviewed,request});
+    quit:()=>toast('verd stays open. Turn off Vim keys?',['Turn off',() => change({vim:false})]),
+    look:prefs,changed(){ if (state.result && state.editedAfter !== state.result) { state.editedAfter = state.result; panel.update(); verdict.classList.add('old'); } },autosave:prefs.autosave,reviewed:ctx.reviewed,request});
+  const controls = editorControls(node.querySelector('.ve-toolbar'),metadata,state.editor);
+  state.editor.onMode(controls.vimMode);
   if (state.result) state.editor.diagnostics(state.result.diagnostics);
   return {
     refresh,updateTests,
     dispose() {
+      controls.dispose();
       panel.dispose();
       narrow.removeEventListener('change',layout);
       $('panel').removeEventListener('click',focusMode);
