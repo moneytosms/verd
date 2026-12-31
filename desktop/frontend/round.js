@@ -1,0 +1,62 @@
+import {$, el, group, button, load, save, pressed, toast} from './ui.js';
+import {lookup} from './archive.js';
+
+// A contest of your own: a few problems, one clock that never pauses, and the
+// ICPC way of scoring. It is over when the time is, or when everything passes.
+let open = () => {}, ended = () => {}, alarm;
+export const PENALTY = 20;
+export const rounds = () => load('rounds',[]);
+const put = r => save('rounds',[r,...rounds().filter(o => o.at !== r.at)].slice(0,50));
+export const roundLeft = r => r.at + r.minutes * 60000 - Date.now();
+export function activeRound() {
+  const r = rounds()[0];
+  return r && !r.over && roundLeft(r) > 0 ? r : undefined;
+}
+export const inRound = id => { const r = activeRound(); return r?.ids.includes(id) ? r : undefined; };
+export const solvedIn = r => r.ids.filter(id => r.passed[id]).length;
+export const penalty = r => r.ids.reduce((sum,id) => sum + (r.passed[id] ? Math.floor(r.passed[id] / 60000) + PENALTY * ((r.runs[id] || 1) - 1) : 0),0);
+export function describe(r) {
+  const n = solvedIn(r), tries = Object.values(r.runs).reduce((a,b) => a + b,0);
+  return n + ' of ' + r.ids.length + ' passed, ' + r.minutes + ' minute round' + (n ? ', penalty ' + penalty(r) : tries ? ', ' + tries + (tries === 1 ? ' run' : ' runs') : '');
+}
+export function rounder(solve, done) { open = solve; ended = done; paintRound(); }
+export function startRound(ids, minutes, name) {
+  const old = activeRound();
+  if (old) put({...old,over:true});
+  put({at:Date.now(),minutes,name,ids,runs:{},passed:{}});
+  paintRound();
+  return open(ids[0]);
+}
+export function ranRound(id, passed) {
+  const r = inRound(id);
+  if (!r || r.passed[id]) return;
+  r.runs[id] = (r.runs[id] || 0) + 1;
+  if (passed) r.passed[id] = Date.now() - r.at;
+  put(r);
+  if (solvedIn(r) === r.ids.length) return finishRound();
+  paintRound();
+}
+export function finishRound() {
+  const r = rounds()[0];
+  if (!r || r.over) return;
+  put({...r,over:true});
+  paintRound();
+  toast('Round over: ' + describe(r) + '.',['See it in Progress',ended]);
+}
+// The problems as A, B, C beside the clock, in reach from any of them.
+export function paintRound(current = document.body.dataset.problem) {
+  const node = $('round'), r = activeRound();
+  clearTimeout(alarm);
+  const last = rounds()[0];
+  if (!r && last && !last.over) return finishRound();
+  node.hidden = !r;
+  if (!r) return node.replaceChildren();
+  alarm = setTimeout(finishRound,Math.max(0,roundLeft(r)) + 50);
+  node.replaceChildren(...r.ids.map((id,i) => {
+    const p = lookup(id), b = button(String.fromCharCode(65 + i),() => open(id),r.passed[id] ? 'passed' : r.runs[id] ? 'tried' : '');
+    b.title = (p?.name || id) + (r.passed[id] ? ', passed' : r.runs[id] ? ', not passed yet' : '');
+    b.setAttribute('aria-label','Problem ' + b.title);
+    pressed(b,id === current);
+    return b;
+  }));
+}

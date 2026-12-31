@@ -91,6 +91,12 @@ function fixture() {
           }
           return ok({name:saved,tests:structuredClone(cases)});
         }
+        case 'editorial':
+          if (args[0].startsWith('cses:')) return ok({status:'unsupported',parts:[]});
+          return ok(window.editorial || {status:'ok',url:'https://codeforces.com/blog/entry/7',parts:[
+            {title:'Hint 1',hint:true,rich:[{kind:'p',children:[{kind:'text',text:'Look at the pairs.'}]}]},
+            {title:'Solution',hint:false,rich:[{kind:'p',children:[{kind:'text',text:'Sum the best pairs.'}]}]}]});
+        case 'folder':return ok({path:'/work'});
         case 'stress': {
           const dir = args[1].replace(/[^/]*$/,'');
           if (args[0] === 'files') return ok({files:[{kind:'brute',path:dir + 'brute.cpp',untouched:true},{kind:'gen',path:dir + 'gen.cpp',untouched:true}]});
@@ -121,7 +127,7 @@ function fixture() {
         }
         case 'problem': {
           const p = problems.find(p => p.url === args[0] || p.id === args[0]);
-          const statement = 'You are given a sequence of integers and a target sum. Find two distinct positions whose values add up to the target.\n\nIf several pairs work, return any one of them.\nInput\nThe first line contains two integers n and x. The next line contains n integers.\nOutput\nPrint the two positions, or IMPOSSIBLE if there is no such pair.';
+          const statement = 'You are given a sequence of integers and a target sum. Find two distinct positions whose values add up to the target.\n\nIf several pairs work, return any one of them.\nInput\nThe first line contains two integers n and x (1 ≤ n ≤ 2·10⁵). The next line contains n integers.\nOutput\nPrint the two positions, or IMPOSSIBLE if there is no such pair.';
           if (!p && args[0] !== '0First') return fail('Problem unavailable');
           const text = text => ({kind:'text',text});
           const tag = (kind,...children) => ({kind,children});
@@ -142,7 +148,9 @@ function fixture() {
             samples:[{input:'4 8\n2 7 5 1\n',output:'2 4\n'}]});
         }
         case 'edit':return ok({path:'/tmp/verd/1400/A/main.cpp'});
-        case 'read':return ok({path:args[0],revision,source});
+        case 'read':
+          source = sessionStorage.getItem('fixture.source') ?? source;
+          return ok({path:args[0],revision,source});
         case 'save':
           if (args[1] !== revision) return fail('File changed.');
           source = args[2]; revision = '2'.repeat(64);

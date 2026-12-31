@@ -4,6 +4,7 @@ package stats
 import (
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/moneytosms/verd/internal/cf"
@@ -317,7 +318,8 @@ func tagStat(t string, a *tagAgg, inBand, solvedInBand map[string]int) TagStat {
 func pickTags(all []TagStat) (strengths, weaknesses []TagStat) {
 	var eligible []TagStat
 	for _, t := range all {
-		if t.InBand >= minBandTag {
+		// "*special" marks a contest's rules, not a skill.
+		if t.InBand >= minBandTag && !strings.HasPrefix(t.Tag, "*") {
 			eligible = append(eligible, t)
 		}
 	}

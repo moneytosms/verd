@@ -66,11 +66,83 @@ var specificHints = []struct {
 		return "The text on this line has an opening quote but no closing one."
 	}},
 	{regexp.MustCompile(`TypeError: can only concatenate str`), func([]string) string {
-		return "This joins text and a number with +. input() gives you text: use int(input()) for a number, or str(x) to join a number to text."
+		return joinHint
 	}},
 	{regexp.MustCompile(`TypeError: .*?('str' and '(int|float)'|'(int|float)' and 'str'|'str' object cannot be interpreted as an integer|not all arguments converted during string formatting)`), func([]string) string {
-		return "One value here is text where a number is needed. input() gives you text, so wrap it: int(input()), or map(int, input().split()) for several numbers."
+		return textHint
 	}},
+	{regexp.MustCompile(`TypeError: (int|float)\(\) argument must be .*? not 'list'`), func(m []string) string {
+		return m[1] + "() turns one piece of text into a number, but this is a list of them. Convert each one: a, b = map(" + m[1] + ", input().split())."
+	}},
+	{regexp.MustCompile(`ValueError: invalid literal for int\(\) with base 10: '([^']*)'`), func(m []string) string {
+		switch {
+		case strings.TrimSpace(m[1]) == "":
+			return "This line of input is empty, so there is no number to convert."
+		case strings.Contains(strings.TrimSpace(m[1]), " "):
+			return "The input line holds several values: '" + m[1] + "'. Split it and convert each one: a, b = map(int, input().split())."
+		case strings.Contains(m[1], "."):
+			return "'" + m[1] + "' has a decimal point. Use float() instead of int()."
+		}
+		return "'" + m[1] + "' is not a whole number, so int() cannot convert it. Check which line of the input this reads."
+	}},
+	{regexp.MustCompile(`ValueError: not enough values to unpack \(expected (?:at least )?(\d+), got (\d+)\)`), func(m []string) string {
+		return "There are " + m[1] + " names on the left but only " + m[2] + " on the right. If they come from input(), check how many values that line has."
+	}},
+	{regexp.MustCompile(`ValueError: too many values to unpack \(expected (\d+)`), func(m []string) string {
+		return "There are only " + m[1] + " names on the left and more values than that on the right. For a whole line of numbers, use one name: a = list(map(int, input().split()))."
+	}},
+	{regexp.MustCompile(`NameError: name '(\w+)' is not defined`), func(m []string) string {
+		return "Nothing called " + m[1] + " exists yet. Check the spelling, and that it gets a value before this line."
+	}},
+	{regexp.MustCompile(`TypeError: 'int' object is not iterable`), func([]string) string {
+		return "This goes through a single number as if it were a list. To count up to n, use range(n)."
+	}},
+	{regexp.MustCompile(`TypeError: '(\w+)' object is not (subscriptable|callable)`), func(m []string) string {
+		if m[2] == "callable" {
+			return "The brackets () here try to call a value of type " + m[1] + " like a function. Use [] to pick an item, or check that no variable shares a function's name."
+		}
+		return "This is a value of type " + m[1] + ", so [ ] cannot pick an item from it."
+	}},
+}
+
+const joinHint = "This joins text and a number with +. input() gives you text: use int(input()) for a number, or str(x) to join a number to text."
+const textHint = "One value here is text where a number is needed. input() gives you text, so wrap it: int(input()), or map(int, input().split()) for several numbers."
+
+var plainInput = regexp.MustCompile(`^\s*(\w+(?:\s*,\s*\w+)*)\s*=\s*input\(\)(\.split\(\))?\s*(?:#.*)?$`)
+
+// unconverted finds the line that read a number as text, often far above the one that failed,
+// and says what to write there. "" when no single line stands out.
+func unconverted(loc string) string {
+	i := strings.LastIndexByte(loc, ':')
+	if i < 0 {
+		return ""
+	}
+	b, err := os.ReadFile(loc[:i])
+	if err != nil {
+		return ""
+	}
+	last, _ := strconv.Atoi(loc[i+1:])
+	hint := ""
+	for n, line := range strings.Split(string(b), "\n") {
+		m := plainInput.FindStringSubmatch(line)
+		if m == nil || n+1 > last {
+			continue
+		}
+		if hint != "" {
+			return ""
+		}
+		fix := "int(input())"
+		if m[2] != "" {
+			fix = "map(int, input().split())"
+			if !strings.Contains(m[1], ",") {
+				fix = "list(" + fix + ")"
+			}
+		} else if strings.Contains(m[1], ",") {
+			fix = "map(int, input().split())"
+		}
+		hint = fmt.Sprintf("Line %d reads text, not numbers. If they are numbers, write: %s = %s", n+1, m[1], fix)
+	}
+	return hint
 }
 
 // stderrHints are checked in order against stderr; the first match wins, so specific rules come first.
@@ -124,7 +196,7 @@ var stderrHints = []struct{ match, hint string }{
 	{"ValueError: invalid literal", "Converting a non-number to int. Check how the input line is split."},
 	{"MemoryError", "Out of memory: a structure is far bigger than the limit."},
 	{"NameError", "Used a variable that was never defined (typo or wrong scope)."},
-	{"TypeError", "An operation got the wrong type (e.g. mixing str and int)."},
+	{"TypeError", "A value here has the wrong type for what the line does with it. The message above names the type."},
 }
 
 var signalHints = map[string]string{
@@ -164,6 +236,11 @@ func Explain(r Result) Explanation {
 	for _, h := range specificHints {
 		if m := h.re.FindStringSubmatch(flat); m != nil {
 			if e.Hint = h.fn(m); e.Hint != "" {
+				if e.Hint == textHint || e.Hint == joinHint {
+					if at := unconverted(e.Loc); at != "" {
+						e.Hint = at
+					}
+				}
 				return e
 			}
 		}

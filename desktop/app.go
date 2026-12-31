@@ -176,6 +176,28 @@ func (a *App) Cancel() bool {
 	return true
 }
 
+// showFolder opens the workspace in the file manager.
+func (a *App) showFolder() payload {
+	cfg, err := config.Load(configPath())
+	if err != nil {
+		return failure("folder", err.Error())
+	}
+	dir := workspace.New(cfg.Workspace).Root
+	if stat, err := os.Stat(dir); err != nil || !stat.IsDir() {
+		return failure("folder", "The folder does not exist yet. It is made with your first solution.")
+	}
+	opener := "xdg-open"
+	if runtime.GOOS == "darwin" {
+		opener = "/usr/bin/open"
+	}
+	cmd := exec.Command(opener, dir)
+	if err := cmd.Start(); err != nil {
+		return failure("folder", err.Error())
+	}
+	go cmd.Wait()
+	return success(payload{"path": dir})
+}
+
 func (a *App) workspace() payload {
 	if !a.settings.TryLock() {
 		return failure("busy", "Wait for the current operation to finish.")
@@ -290,6 +312,8 @@ func (a *App) Request(action string, args []string) payload {
 			}
 		case "pair", "enableBrowser":
 			return a.browser(action)
+		case "folder":
+			return a.showFolder()
 		case "workspace":
 			return a.workspace()
 		}
@@ -382,7 +406,7 @@ func (a *App) run(action string, args []string) payload {
 		return executeRaw(ctx, a.path, argv)
 	}
 	response := execute(ctx, a.path, argv)
-	if action == "problem" && response["ok"] == true {
+	if (action == "problem" || action == "editorial") && response["ok"] == true {
 		a.diagrams.register(response)
 	}
 	if response["ok"] == true && action == "stress" && args[0] == "files" {

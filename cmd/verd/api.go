@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/moneytosms/verd/internal/cf"
 	"github.com/moneytosms/verd/internal/stats"
 	"github.com/moneytosms/verd/internal/workspace"
 )
@@ -123,6 +124,8 @@ func dispatchAPI(ctx context.Context, path string, args []string) (any, error) {
 		return apiCaseAction(cfg, s, rest, os.Stdin)
 	case "stress":
 		return apiStress(ctx, cfg, s, rest)
+	case "editorial":
+		return apiEditorialFor(ctx, cfg, s, cf.New(cf.BaseURL), rest)
 	case "mark":
 		return apiMark(ctx, s, rest)
 	case "sync":

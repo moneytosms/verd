@@ -3,6 +3,7 @@ import {$, all, el, pressed, prefs, mod, request, message, toast} from './ui.js'
 import {focusSearch, listMove, step, recents, problemOption, reference, isReference, currentProblem, isSaved, setView, sync} from './catalog.js';
 import {askDrill} from './drill.js';
 import {limitTimer} from './timer.js';
+import {activeRound, finishRound} from './round.js';
 import {search, archive, lookup, pick, insights, setStatus, forgetInsights} from './archive.js';
 import {show, page} from './pages.js';
 import {focusEditor, reviewLater, stressTest} from './reader.js';
@@ -85,6 +86,7 @@ function commands() {
     ['Recent problems',goto('recent'),'history last opened','',true],
     ['Settings',click('settings'),'preferences options',mod + ',',true,true],
     ['Codeforces handle and sync',() => { $('settings').click(); $('handle').scrollIntoView({block:'center'}); $('handle').focus(); },'account username login import history solved submissions settings','',true],
+    ...(activeRound() ? [['End this round',finishRound,'contest stop finish timed practice','',true]] : []),
     ['Change theme',() => ($('themes') || $('settings')).click(),'dark light appearance color colour mode dracula nord solarized gruvbox mint ocean dusk','',true,true],
     ['Help and setup',click('setup'),'keyboard shortcuts keys compiler doctor folder workspace extension','?',true],
     ['Take the tour',click('tourStart'),'help introduction walkthrough guide','',true],
@@ -165,11 +167,13 @@ function fill() {
   } else {
     const found = known.map(c => [rank(c,q),c]).filter(c => c[0]).sort((a,b) => b[0] - a[0]);
     const result = search({query:q});
-    const hits = result.hits.slice(0,8);
+    // Something you opened before beats a stranger with the same words.
+    const terms = q.split(/\s+/), mine = recents().filter(p => terms.every(t => ((p.name || '') + ' ' + p.id).toLowerCase().includes(t))).slice(0,3);
+    const hits = [...mine,...result.hits.filter(p => !mine.some(m => m.id === p.id))].slice(0,8);
     const exact = isReference(typed);
     const showCommands = () => { if (found.length) { heading('Commands'); for (const [,c] of found) command(c); } };
     const showProblems = () => {
-      if (exact && !hits.some(p => p.key.startsWith(q.replace(/^cses:?/,'cses:')))) command(['Open ' + typed,() => openProblem(typed)]);
+      if (exact && !hits.some(p => (p.key || p.id.toLowerCase()).startsWith(q.replace(/^cses:?/,'cses:')))) command(['Open ' + typed,() => openProblem(typed)]);
       if (!hits.length) return;
       heading(result.corrected ? 'Problems for “' + result.corrected + '”' : 'Problems');
       problems(hits,(result.corrected || q).split(/\s+/));
@@ -277,6 +281,7 @@ export function shortcuts(open) {
     }
     if (key === '?') { e.preventDefault(); $('setup').click(); return; }
     if (page() !== 'problem') return;
+    if (key === 'enter' && usable('prepare') && !e.target.closest('button,a,summary,aside,dialog')) { e.preventDefault(); $('prepare').click(); return; }
     if (key === 'e') {
       const editor = document.querySelector('.cm-content');
       if (usable('open')) $('open').click();

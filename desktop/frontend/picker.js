@@ -38,7 +38,7 @@ function place() {
   menu.style.bottom = up ? innerHeight - r.top + 4 + 'px' : '';
 }
 // texts: what to list; chosen: the index ticked now; run(i) is told the choice.
-export function offer(anchor, texts, chosen, run) {
+export function offer(anchor, texts, chosen, run, headings = {}) {
   const again = owner === anchor;
   close(again);
   if (again) return;
@@ -54,6 +54,7 @@ export function offer(anchor, texts, chosen, run) {
     const node = el('div',i === chosen ? 'chosen' : '',text);
     node.id = 'pick' + i;
     node.setAttribute('role','option');
+    if (headings[i]) node.dataset.heading = headings[i];
     menu.append(node);
   });
   menu.onpointermove = e => { const i = [...menu.children].indexOf(e.target); if (i >= 0 && i !== at) point(i); };
@@ -74,7 +75,7 @@ function open(select) {
     if (select.selectedIndex === i) return;
     select.selectedIndex = i;
     for (const type of ['input','change']) select.dispatchEvent(new Event(type,{bubbles:true}));
-  });
+  },Object.fromEntries([...select.querySelectorAll('optgroup')].map(g => [g.firstElementChild.index,g.label])));
 }
 function keys(e) {
   if (e.ctrlKey || e.metaKey) return;

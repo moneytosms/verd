@@ -73,7 +73,7 @@
       <h1 id="view">Problems</h1>
       <output id="count" aria-live="polite"></output>
       <div class="spacer"></div>
-      <button data-icon="copy" id="copyList" title="Copy these problems, with links" aria-label="Copy these problems, with links" hidden></button>
+      <button data-icon="copy" id="copyList" class="link" title="Copy these problems, with links, to paste anywhere" hidden>Copy list</button>
       <button data-icon="refresh" id="refresh" title="Update the problem list" aria-label="Update the problem list"></button>
       <button data-icon="filter" id="filters" title="Filter problems" aria-label="Filter problems" aria-expanded="false" aria-controls="filterbar"></button>
       <button data-icon="close" id="closeCatalog" title="Back to your code (Esc)" aria-label="Back to your code"></button>
@@ -102,6 +102,7 @@
       <div class="spacer"></div>
       <button class="link" id="browserTarget" hidden></button>
       <button class="link" id="running" hidden></button>
+      <span id="round" role="group" aria-label="Problems of this round" hidden></span>
       <span id="timer" class="problemOnly" hidden></span>
       <button data-icon="save" id="bookmark" class="problemOnly" aria-pressed="false" title="Save problem (B)" hidden><span>Save</span></button>
       <button data-icon="copy" id="copyLink" class="problemOnly" aria-label="Copy problem URL" title="Copy problem URL" hidden></button>
@@ -170,7 +171,7 @@
     <section class="sheet"><h3>This computer</h3>
       <div id="checks" aria-live="polite"></div>
       <p id="workspace"></p>
-      <div class="actions"><button id="choose" class="secondary" data-icon="folder">Change folder</button><button id="check" class="link">Check again</button></div>
+      <div class="actions"><button id="openFolder" class="secondary" data-icon="folder">Open folder</button><button id="choose" class="link">Change folder</button><button id="check" class="link">Check again</button></div>
     </section>
     <section class="sheet"><h3>Keyboard</h3>
       <dl id="keys"></dl>

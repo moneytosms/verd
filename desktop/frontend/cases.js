@@ -127,6 +127,8 @@ export function testPanel(state, ctx) {
       title.textContent = 'Tests';
       head.append(el('span','quiet',given + (given === 1 ? ' sample' : ' samples') + (mine ? ', ' + mine + ' yours' : '')));
     }
+    const waiting = result?.tests && !result.truncated && !result.compile_error ? list.filter(r => !r.result).length : 0;
+    if (waiting) title.after(el('span','tp-old',waiting + ' not run yet'));
     // The verdict describes the code that ran, not the code on screen.
     if (outdated() && result.verdict !== 'AC') head.append(el('span','tp-old','You changed the code since this run'));
     return head;
@@ -192,7 +194,18 @@ export function testPanel(state, ctx) {
   }
   // An edited or removed test has not been run.
   function forget(k) {
-    if (state.result?.tests) state.result.tests = state.result.tests.filter(t => key(t.name) !== k);
+    if (!state.result?.tests) return;
+    state.result.tests = state.result.tests.filter(t => key(t.name) !== k);
+    tally();
+  }
+  // The verdict only counts tests that still exist.
+  function tally() {
+    const r = state.result;
+    if (r.truncated || r.compile_error) return;
+    if (!r.tests.length) return void (state.result = null);
+    r.total = r.tests.length;
+    r.passed = r.tests.filter(t => t.verdict === 'AC').length;
+    r.verdict = r.tests.find(t => t.verdict !== 'AC')?.verdict || 'AC';
   }
   async function write(draft, thenRun) {
     try {
@@ -206,7 +219,7 @@ export function testPanel(state, ctx) {
     if (!dead) update();
   }
   async function remove(test) {
-    const ran = state.result?.tests?.find(t => key(t.name) === key(test.name));
+    const whole = state.result, ran = whole?.tests?.find(t => key(t.name) === key(test.name));
     try {
       const data = await request('cases',['delete',state.path,test.name]);
       state.cases = data.tests;
@@ -215,7 +228,8 @@ export function testPanel(state, ctx) {
       toast('Deleted ' + pretty(test.name).toLowerCase() + '.',['Undo',async () => {
         await write({...test},false);
         // Back exactly as it was: same place, same result.
-        if (ran && state.result?.tests) state.result.tests.push(ran);
+        if (ran && state.result?.tests) { state.result.tests.push(ran); tally(); }
+        else if (ran) { state.result = {...whole,tests:[ran]}; tally(); }
         if (!dead) update();
       }]);
     } catch (err) { toast(message(err)); }

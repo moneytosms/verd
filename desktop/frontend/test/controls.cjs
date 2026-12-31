@@ -243,6 +243,29 @@ module.exports = async (open,assert) => {
     await ex(':wq');
     await gone();
     assert.match(await file(),/^last/);
+    // Marks, registers, caret and undo outlive the app, like Vim's own files.
+    await back();
+    await page.focus('.cm-content');
+    await page.keyboard.type('ggjma"cyyggOmore');
+    await press('Escape');
+    await ex(':w');
+    await page.waitForTimeout(1700);
+    const kept = await file();
+    assert.match(kept,/^more/);
+    await page.evaluate(text => sessionStorage.setItem('fixture.source',text),kept);
+    await page.reload();
+    // Continue goes straight back to the code.
+    await page.click('#goHome');
+    await page.click('#homeLead .primary');
+    await page.waitForSelector('.cm-fat-cursor');
+    await page.focus('.cm-content');
+    assert.match(await page.textContent('.cm-content'),/^more/);
+    await page.keyboard.type('u');
+    assert.doesNotMatch(await page.textContent('.cm-content'),/more/);
+    const line = await page.locator('.cm-line >> nth=1').textContent();
+    await page.keyboard.type("gg'a");
+    await page.keyboard.type('"cp');
+    assert.equal(await page.locator('.cm-line >> nth=2').textContent(),line);
     assert.deepEqual(errors,[]);
   } finally { await close(); }
 };

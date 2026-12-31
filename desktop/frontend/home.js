@@ -1,8 +1,9 @@
 import {$, el, group, button, icon, load, request, message, prefs, pressed, ratingClass, ratingHelp, save, toast} from './ui.js';
 import {show, page, onPage} from './pages.js';
 import {archive, lookup, ready, onArchive, download as fetchLists, insights} from './archive.js';
+import {solveIn as resume} from './reader.js';
 import {reference, prefetch, isSaved, toggleSaved} from './catalog.js';
-import {askDrill} from './drill.js';
+import {askDrill, passedLevel} from './drill.js';
 import {calendar, date} from './charts.js';
 
 // A page is wide enough to set the note beside the name, unlike the list's problemRow.
@@ -62,7 +63,9 @@ function choose() {
   const taken = new Set();
   const range = (lo, hi) => archive().filter(p => p.status === 'unsolved' && p.rating >= lo && p.rating <= hi);
   if (!history()) {
-    const known = range(800,1000).sort((a,b) => b.solves - a.solves).slice(0,40);
+    // Someone passing 1400s here has outgrown the first problems.
+    const top = passedLevel();
+    const known = (top > 900 ? range(top - 100,top + 200) : range(800,1000)).sort((a,b) => b.solves - a.solves).slice(0,40);
     return draw(known,5,taken).sort((a,b) => b.solves - a.solves).map(p => ({id:p.id}));
   }
   const [lo,hi] = stats.band?.[0] ? stats.band : [800,1200];
@@ -106,8 +109,8 @@ function lastOpen() {
   // The problem you are in the middle of, not the last one you glanced at.
   const done = load('passed',{});
   const [working] = Object.entries(load('started',{})).filter(([id]) => !done[id] && lookup(id)?.status !== 'solved').sort((a,b) => b[1] - a[1]);
-  const last = recent.find(p => p.id === working?.[0] && p.id !== '0First') || recent[0];
-  return last?.id === '0First' && load('lesson',false) ? undefined : last;
+  const open = p => p.id === '0First' ? !load('lesson',false) : !done[p.id] && lookup(p.id)?.status !== 'solved';
+  return recent.find(p => p.id === working?.[0] && p.id !== '0First') || recent.find(open);
 }
 function renderLead() {
   const last = lastOpen();
@@ -116,11 +119,11 @@ function renderLead() {
   if (!last) {
     // Wait for the history before choosing: a lesson is the wrong greeting for a regular.
     if (!stats && !empty) return;
-    const learnt = load('lesson',false);
+    const learnt = load('lesson',false) || passedLevel() > 0;
     const first = !empty && (stats?.solved || learnt) && picks[0];
     if (first) {
       const p = lookup(first.id);
-      const meta = group('leadMeta',...(stats?.solved ? [] : [el('span','good','Lesson done. Next, a real problem:')]),el('span','num',p.id));
+      const meta = group('leadMeta',...(stats?.solved ? [] : [el('span','good',passedLevel() ? 'Next:' : 'Lesson done. Next, a real problem:')]),el('span','num',p.id));
       if (!prefs.spoilers && p.rating) meta.append(el('span',ratingClass(p.rating),p.rating));
       meta.append(el('span','quiet',reason(first,p)));
       box.replaceChildren(group('leadText',meta,el('h1','',p.name)),button('Solve this next',() => read(reference(p)),'primary','play'));
@@ -141,14 +144,14 @@ function renderLead() {
   if (p.status === 'solved') meta.append(el('span','good','Solved'));
   else if (p.status === 'attempted') meta.append(el('span','warn','Tried, not solved'));
   box.replaceChildren(group('leadText',meta,el('h1','',last.id === '0First' ? 'First lesson' : p.name || p.id)),
-    button('Continue',() => read(reference(last)),'primary','play'));
+    button('Continue',() => (load('started',{})[last.id] ? resume : read)(reference(last)),'primary','play'));
 }
 
 function renderNext() {
   const box = slot('Next');
   const list = box.querySelector('.rows');
   const empty = ready() && !archive().length;
-  box.querySelector('h2').textContent = empty ? 'Problems to practise' : history() ? 'Try next' : 'Good first problems';
+  box.querySelector('h2').textContent = empty ? 'Problems to practise' : history() ? 'Try next' : passedLevel() > 900 ? 'Try next, near what you pass' : 'Good first problems';
   for (const b of box.querySelectorAll('.head .link')) b.hidden = empty;
   const about = box.querySelector('.about');
   about.hidden = empty || !ready() || history() || prefs.spoilers;

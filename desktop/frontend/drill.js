@@ -1,11 +1,12 @@
 import {$, el, group, button, load, save, prefs, pressed, toast} from './ui.js';
-import {pick, archive} from './archive.js';
+import {pick, archive, insights, lookup} from './archive.js';
+import {startRound, activeRound} from './round.js';
 import {reference} from './catalog.js';
 
 // Timed practice: a problem, a limit and what came of it, newest first.
 // The timer writes these; this file starts them and tells how they went.
 export const levels = [['Easy',800,1200],['Medium',1300,1700],['Hard',1800,2400]];
-const minutes = [15,30,45,60];
+const minutes = [15,30,45,60,120];
 export const drills = () => load('drills',[]);
 const clock = ms => { const m = Math.round(ms / 60000); return m < 1 ? 'under a minute' : m === 1 ? '1 minute' : m + ' minutes'; };
 // "inside your 30 minutes, on run 3"
@@ -21,14 +22,28 @@ export function record(d) {
 
 let solve;
 export function drill(start) { solve = start; }
-export function askDrill() {
-  const dialog = $('drill'), last = {level:'Medium',topic:'',minutes:30,...load('drill',{})};
-  const row = (name, label, options, value) => {
+// Your own range: from your rating or, without a handle, from what you pass here.
+export function ownLevel(stats) {
+  const top = passedLevel();
+  if (stats?.rating || stats?.solved) return stats.band?.[0] ? ['My level',stats.band[0],stats.band[1]] : undefined;
+  return top ? ['My level',Math.max(800,top - 100),top + 200] : undefined;
+}
+// The middle of the last few ratings passed on this computer.
+export function passedLevel() {
+  const list = Object.entries(load('passed',{})).sort((a,b) => b[1] - a[1]).map(([id]) => lookup(id)?.rating).filter(Boolean).slice(0,7).sort((a,b) => a - b);
+  return list[Math.floor(list.length / 2)] || 0;
+}
+export async function askDrill() {
+  const mine = ownLevel(await insights().catch(() => undefined));
+  const choices = mine ? [mine,...levels] : levels;
+  const dialog = $('drill'), last = {level:mine ? 'My level' : 'Medium',topic:'',minutes:30,count:1,...load('drill',{})};
+  if (!choices.some(l => l[0] === last.level)) last.level = 'Medium';
+  const row = (name, label, options, value, changed) => {
     const box = group('segments');
     box.setAttribute('role','group');
     box.setAttribute('aria-label',label);
     for (const [key,text,title] of options) {
-      const b = button(text,() => { last[name] = key; for (const o of box.children) pressed(o,o === b); },'');
+      const b = button(text,() => { last[name] = key; for (const o of box.children) pressed(o,o === b); changed?.(); },'');
       if (title) b.title = title;
       pressed(b,key === value);
       box.append(b);
@@ -37,12 +52,27 @@ export function askDrill() {
   };
   const topic = el('select');
   topic.setAttribute('aria-label','Topic');
-  const tags = [...new Set(archive().flatMap(p => p.tags))].sort();
+  const tags = [...new Set(archive().flatMap(p => p.source === 'cses' ? [] : p.tags))].filter(t => !t.startsWith('*')).sort();
   topic.append(new Option('Any topic',''),...tags.map(t => new Option(t,t)));
   topic.value = tags.includes(last.topic) ? last.topic : '';
   const go = button('Start the clock',() => {
-    const [,min,max] = levels.find(l => l[0] === last.level);
+    const [,min,max] = choices.find(l => l[0] === last.level);
     last.topic = topic.value;
+    if (last.count > 1) {
+      // Easier first, like a real contest: one problem from each step up the range.
+      const step = Math.max(100,(max - min) / last.count), ids = [];
+      for (let i = 0; i < last.count; i++) {
+        const lo = Math.ceil((min + i * step) / 100) * 100;
+        const p = [[lo,lo + step],[min,max + 200]].map(([a,b]) => pick({min:a,max:b,tags:last.topic ? [last.topic] : [],avoid:ids})).find(Boolean);
+        if (p) ids.push(p.id);
+      }
+      if (ids.length < last.count) return void (note.textContent = 'There are not enough unsolved problems for this. Try another topic or difficulty.');
+      ids.sort((a,b) => lookup(a).rating - lookup(b).rating);
+      save('drill',last);
+      dialog.close();
+      startRound(ids,last.minutes,last.level + (last.topic ? ', ' + last.topic : ''));
+      return;
+    }
     const p = pick({min,max,tags:last.topic ? [last.topic] : []});
     if (!p) return void (note.textContent = archive().length ? 'You have solved every ' + last.level.toLowerCase() + ' problem on ' + (last.topic || 'this list') + '. Pick another topic.' : 'Download the problem list on Home first.');
     save('drill',last);
@@ -51,10 +81,15 @@ export function askDrill() {
   },'primary','timer');
   const note = el('p','quiet','verd picks a problem you have not solved and opens the editor. Your time, runs and result are kept in Progress.');
   note.setAttribute('role','status');
+  const describeChoice = () => note.textContent = last.count > 1 ? 'One clock for all ' + last.count + ', and it does not pause. Every failed run on a problem you pass adds 20 minutes of penalty.' :
+    'verd picks a problem you have not solved and opens the editor. Your time, runs and result are kept in Progress.';
+  describeChoice();
+  if (activeRound()) note.textContent = 'Starting this ends the round you are in.';
   $('drillForm').replaceChildren(
-    row('level','Difficulty',levels.map(([name,min,max]) => [name,name,'Rated ' + min + ' to ' + max]),last.level),
+    row('count','Problems',[[1,'One'],[3,'Three'],[5,'Five']],last.count,() => { describeChoice(); }),
+    row('level','Difficulty',choices.map(([name,min,max]) => [name,name,'Rated ' + min + ' to ' + max]),last.level),
     group('field',el('span','','Topic'),topic),
-    row('minutes','Time',minutes.map(m => [m,m + ' min']),last.minutes),note,group('actions',go));
+    row('minutes','Time',minutes.map(m => [m,m < 120 ? m + ' min' : '2 hours']),last.minutes),note,group('actions',go));
   dialog.showModal();
   go.focus();
 }

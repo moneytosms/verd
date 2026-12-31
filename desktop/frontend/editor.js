@@ -1,4 +1,4 @@
-import {$,icon,toast} from './ui.js';
+import {$,icon,toast,save as store,load as stored} from './ui.js';
 import {parseVimrc} from './vimrc.js';
 
 // Keep source out of localStorage, URLs and the working directory of the webview.
@@ -92,7 +92,21 @@ function review(parent,{request,id,url,lang,reviewed},source) {
   primary.focus();
 }
 
-const left = new Map();
+const left = new Map(stored('places',[]));
+// Where you were in each file, with its undo, marks and registers: kept on this
+// computer, like Vim's own undo files. Long histories give way to the caret.
+const ROOM = 200000, FILES = 12;
+function place(path, memory, keep) {
+  left.delete(path);
+  left.set(path,memory);
+  if (!keep) return;
+  const list = [...left].slice(-FILES).map(([p,m]) => {
+    if (JSON.stringify(m).length < ROOM) return [p,m];
+    const {history,...state} = m.state;
+    return state.doc.length < ROOM ? [p,{...m,state,steps:[]}] : undefined;
+  }).filter(Boolean);
+  store('places',list);
+}
 export function mountEditor(node, options) {
   const {request,path,url,line} = options;
   let vim = Boolean(options.vim), look = options.look || {}, onMode = () => {};
@@ -100,6 +114,11 @@ export function mountEditor(node, options) {
   let intelligence = options.intelligence || "off";
   let editor, clean, revision, eol;
   let changed = false, disposed = false, pending = false;
+  let noting;
+  // Written when the hands rest, not on every key.
+  const note = () => { clearTimeout(noting); if (editor && !disposed && !options.helper) place(path,editor.leave(),true); };
+  const noteSoon = () => { clearTimeout(noting); noting = setTimeout(note,1500); };
+  window.addEventListener('pagehide',note);
   let autosave = Boolean(options.autosave), later, saving, failed = false, marks = [];
   const top = element(node,'div','ve-toolbar');
   const name = button(top,'ve-name',path.split('/').pop(),()=>editor?.focus());
@@ -110,7 +129,7 @@ export function mountEditor(node, options) {
   const status = element(meta,'span','ve-status');
   const caret = element(meta,'span','ve-caret');
   const ending = element(meta,'span','ve-eol');
-  function onPosition(line,column) { caret.textContent = 'Ln ' + line + ', Col ' + column; }
+  function onPosition(line,column) { noteSoon(); caret.textContent = 'Ln ' + line + ', Col ' + column; }
   status.setAttribute('role','status');
   if (options.copyPath) {
     const copyPath = button(top,'ve-path','',options.copyPath);
@@ -355,7 +374,9 @@ export function mountEditor(node, options) {
       clearTimeout(later);
       window.removeEventListener('blur',flush);
       // In memory only: undo should outlive a look at another problem, not the app.
-      if (editor) left.set(path,editor.leave());
+      clearTimeout(noting);
+      window.removeEventListener('pagehide',note);
+      if (editor) place(path,editor.leave(),!options.helper);
       editor?.destroy();
       submit.remove();
       node.removeEventListener('keydown',shortcut,true);

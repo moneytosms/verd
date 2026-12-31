@@ -9,7 +9,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/moneytosms/verd/internal/config"
 	"github.com/moneytosms/verd/internal/scrape"
+	"github.com/moneytosms/verd/internal/workspace"
 )
 
 // The desktop's stress test: helpers are created once, the slow answer must be written,
@@ -80,6 +82,27 @@ func TestSingleTestTemplate(t *testing.T) {
 		}
 		if got := strings.Contains(string(b), "while (T--)"); got != c.loop || !strings.Contains(string(b), "    return 0;\n}") {
 			t.Errorf("%d: loop %v\n%s", id, got, b[len(b)-200:])
+		}
+	}
+}
+
+func TestNegativeGenerator(t *testing.T) {
+	for text, want := range map[string]bool{
+		"(<span>1 ≤ <i>n</i> ≤ 10<sup>5</sup></span>)":                 false,
+		"integers ($$$-10^9 \\le a_i \\le 10^9$$$)":                    true,
+		"integers ($$$-2 \\cdot 10^5 \\le a_i$$$)":                     true,
+		"<span>( - 10<sup>9</sup> ≤ <i>a</i> ≤ 10<sup>9</sup>)</span>": true,
+		"index ($$$1 \\le i \\le n - 1$$$) with n - 1 ≤ m":             false,
+	} {
+		if got := negativeLimit(text); got != want {
+			t.Errorf("%q: %v", text, got)
+		}
+	}
+	for _, lang := range []string{"cpp", "c", "python"} {
+		cfg := config.Default()
+		starter, _ := workspace.LoadKindTemplate(t.TempDir(), "gen.", lang, cfg.Lang[lang])
+		if changed := withNegatives(starter); starter == "" || changed == starter || !strings.Contains(changed, "size") {
+			t.Errorf("%s generator is unchanged", lang)
 		}
 	}
 }

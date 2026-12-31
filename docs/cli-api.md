@@ -114,6 +114,10 @@ not a verdict. Use `verd help api` for human-readable usage.
   iterations, time_ms, seed, input, expected, actual, detail, truncated}`.
   `kind` is `limit` (no difference found), `mismatch`, `solution-re`,
   `solution-tle` or `error` (a helper failed).
+- **editorial ID** (network, then cached) returns `{status, url, parts:
+  [{title, hint, rich}]}` in the order to reveal them. `status` is `ok`,
+  `none`, `not-english`, `unsupported`, or `unsplit` when the post covers the
+  whole contest and has nothing for this problem alone.
 - **mark ID solved|clear** sets or removes a manual mark and returns
   `{id, status}`. An accepted submission stays solved after `clear`.
 - **account HANDLE** saves the Codeforces handle to the config; `""` clears it.

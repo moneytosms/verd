@@ -45,7 +45,9 @@ For an online problem, select **Submit**. verd copies your saved solution and op
 
 ## Practise against the clock
 
-**Timed practice** on **Home** picks an unsolved problem and starts a limit of 15 to 60 minutes. **Progress** keeps your time, runs and result for each one.
+**Timed practice** on **Home** picks an unsolved problem and starts a limit of 15 to 60 minutes. Choose three or five problems for a round with one clock and penalties. **Progress** keeps your time, runs and result for each one.
+
+Stuck? **Hints** under the problem's name gives one nudge at a time, starting with what the input limits allow.
 
 ## Track progress
 

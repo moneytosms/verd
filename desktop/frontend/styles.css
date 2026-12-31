@@ -133,9 +133,6 @@ main { position:relative; background:var(--surface); container:main/inline-size 
 .limits,.tags { display:flex; gap:4px 16px; align-items:center; flex-wrap:wrap; font-size:.84rem; color:var(--quiet); margin:10px 0 20px }
 .limits .row { gap:5px }
 .limits summary { padding:0 }
-.limits dl.tags { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:baseline; gap:4px 14px; margin:6px 0 }
-.tags dt { color:var(--ink); font-weight:500 }
-.tags dd { margin:0; color:var(--text) }
 .story { font:1.03rem/1.65 var(--reader); color:var(--text); white-space:pre-wrap }
 .story h3,.samples h3 { font:650 1.02rem/1.4 var(--sans); margin:24px 0 6px; color:var(--ink) }
 .samples { display:grid; gap:12px; min-width:0 }
@@ -216,3 +213,6 @@ progress::-webkit-progress-value { background:var(--accent) }
 /* Select-all picks up reading matter, never the buttons and headings around it. */
 body { -webkit-user-select:none; user-select:none }
 .story,.samples,.caseDetail,#task h2,#detail h2,.tp-text,.tp-why,.tp-hint,.tp-diag,pre,code,output,#workspace,#pairing,#accountStatus,input,textarea,.cm-editor { -webkit-user-select:text; user-select:text }
+
+.pickMenu [data-heading] { margin-top:26px; position:relative }
+.pickMenu [data-heading]::before { content:attr(data-heading); position:absolute; left:10px; top:-20px; font-size:.76rem; font-weight:650; color:var(--quiet); pointer-events:none }

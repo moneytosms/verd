@@ -167,6 +167,8 @@ func Sections(content string, contest int, index string) (blocks []Block, whole 
 		}
 		if n, _ := strconv.Atoi(g[1]); n == contest {
 			marks[i] = strings.ToUpper(g[2])
+		} else {
+			marks[i] = "" // the other division's problem also ends this one's section
 		}
 	})
 	from, to := 0, kids.Length()

@@ -61,12 +61,12 @@ export const ratingHelp = 'Difficulty rating. 800 is the easiest, 3500 the harde
 export const ratingClass = n => 'num r' + (n < 1200 ? 0 : n < 1400 ? 1 : n < 1600 ? 2 : n < 1900 ? 3 : n < 2100 ? 4 : n < 2400 ? 5 : 6);
 export const mac = /Mac/.test(navigator.platform);
 export const mod = mac ? '⌘' : 'Ctrl ';
-export async function copy(text) {
+export async function copy(text, says = 'Copied.') {
   try {
     if (window.runtime?.ClipboardSetText) {
       if (!await window.runtime.ClipboardSetText(text)) throw Error('Clipboard unavailable');
     } else await navigator.clipboard.writeText(text);
-    toast('Copied.');
+    toast(says);
   } catch { toast('Clipboard unavailable. Select and copy the text manually.'); }
 }
 export function block(label, text = '') {

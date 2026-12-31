@@ -211,6 +211,20 @@ module.exports = async (open,assert) => {
     await press('Shift+Home');
     assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cm-activeLine')).backgroundColor),'rgba(0, 0, 0, 0)');
     await press('End');
+    // Deleting a test takes it out of the verdict too; undo puts both back.
+    const custom = await page.getAttribute('.tp-seg:has-text("Custom")','data-key');
+    await page.evaluate(name => window.toggles.result = {verdict:'WA',passed:1,total:2,diagnostics:[],
+      tests:[{name:'sample-1',verdict:'AC',input:'1',expected:'2',actual:'2',time_ms:1},{name,verdict:'WA',input:'1',expected:'2',actual:'3',time_ms:1}]},custom);
+    await click('#run');
+    await page.waitForSelector('.tp-verdict:has-text("1 of 2")');
+    await click('.tp-tools button:has-text("Delete")');
+    await page.waitForSelector('.tp-verdict:has-text("All tests passed, 1 of 1")');
+    await click('#toast button');
+    await page.waitForSelector('.tp-verdict:has-text("Wrong answer, 1 of 2")');
+    await page.evaluate(() => window.toggles.result = {verdict:'AC',passed:1,total:1,diagnostics:[],
+      tests:[{name:'sample-1',verdict:'AC',input:'1',expected:'2',actual:'2',time_ms:1}]});
+    await click('#run');
+    await page.waitForSelector('.tp-submit.primary');
     // Stress test: the helpers open as tabs, and what it finds becomes a test.
     await click('.tp-openStress');
     await page.waitForSelector('.tp-stress');

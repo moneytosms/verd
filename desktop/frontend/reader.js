@@ -4,7 +4,8 @@ import {workbench} from './workbench.js';
 import {testPanel} from './cases.js';
 import {startTimer, parkTimer, stopTimer, refreshTimer, limitTimer, ranTimer} from './timer.js';
 import {outcome} from './drill.js';
-import {meanings} from './topics.js';
+import {hints} from './hints.js';
+import {ranRound, paintRound, inRound} from './round.js';
 import {archive, insights, lookup, pick, setStatus, forgetInsights} from './archive.js';
 import {crumb, sourceName, reference, mark, backToList} from './catalog.js';
 import {show} from './pages.js';
@@ -104,13 +105,7 @@ function heading(p) {
     later.title = queued.has(p.id) ? 'In your review list. Click to take it out.' : 'Too hard today, or worth repeating: it comes back tomorrow';
     limits.append(b,later);
   }
-  if (!prefs.spoilers && p.tags?.length) {
-    const tags = el('details','topics');
-    const list = el('dl','tags');
-    for (const t of p.tags) list.append(el('dt','',t),el('dd','',meanings[t] || ''));
-    tags.append(el('summary','','Topics, a hint'),list);
-    limits.append(tags);
-  }
+  if (page?.p === p && p.id !== '0First' && !p.interactive) limits.append(hints(p));
   return [el('h2','',p.name || p.id),limits];
 }
 function refreshHeading() {
@@ -172,12 +167,14 @@ function renderTab() {
   page.panel.update();
 }
 function actionBar() {
+  document.body.dataset.problem = page?.p.id || '';
+  paintRound();
   $('operations').hidden = !page;
   $('copyLink').hidden = !page?.p.url;
   $('bookmark').hidden = !page;
   // A way back to a run. A pass you have already seen needs none.
   if (lastRun && page === lastRun && !page.running) lastRun.seen = true;
-  $('running').hidden = !lastRun || (!lastRun.running && (page?.p.id === lastRun.p.id || (lastRun.seen && lastRun.result?.verdict === 'AC')));
+  $('running').hidden = !lastRun || (!lastRun.running && inRound(lastRun.p.id)) || (!lastRun.running && (page?.p.id === lastRun.p.id || (lastRun.seen && lastRun.result?.verdict === 'AC')));
   if (!page) return;
   const {p,path,pending,running,lang} = page;
   $('language').value = lang;
@@ -408,7 +405,7 @@ export async function solveIn(target, minutes) {
   await read(target);
   if (page?.p.id !== idOf(target) && page?.p.url !== target) return;
   if (!page.path) await prepare();
-  if (page.path) limitTimer(minutes);
+  if (page.path && minutes && !inRound(page.p.id)) limitTimer(minutes);
 }
 async function run() {
   if (lastRun?.running || !page?.path || page.p.interactive) return;
@@ -446,6 +443,7 @@ async function run() {
     clearInterval(timer);
     state.running = false;
     $('running').textContent = 'Back to ' + (state.p.name || state.p.id) + (!state.result ? '' : state.result.verdict === 'AC' ? ': passed' : ': not passed yet');
+    if (state.result) ranRound(state.p.id,state.result.verdict === 'AC');
     state.timed = outcome(state.result && ranTimer(state.p.id,state.result.verdict === 'AC'));
     if (state.result?.verdict === 'AC') {
       state.solvedIn = prefs.showTimer ? stopTimer(state.p.id) : '';

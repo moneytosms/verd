@@ -37,8 +37,15 @@
 .limits b { font-weight:700 }
 .limits .row .icon { width:14px; height:14px }
 .limits .markSolved { min-height:24px; padding:0; font-size:inherit; font-weight:500 }
-.limits .topics summary { min-height:24px; font-size:inherit }
-.limits .topics[open] { flex-basis:100% }
+.limits .hints summary { min-height:24px; font-size:inherit }
+.limits .hints[open] { flex-basis:100% }
+.hintBody { max-width:62ch; margin:4px 0 8px; padding-left:14px; border-left:2px solid var(--accent); font-size:.9rem; color:var(--text) }
+.hintBody ol { margin:0; padding:0; list-style:none }
+.hint { padding:4px 0 10px; animation:enter .16s var(--ease) }
+.hint b { font-weight:650; color:var(--ink) }
+.hint p { margin:2px 0 0 }
+.hint .story { font-size:inherit }
+.hintTools { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px }
 #detail .story { max-width:70ch }
 #detail .samples .block { padding:6px 12px 8px }
 #detail .samples .block pre { max-height:16em }

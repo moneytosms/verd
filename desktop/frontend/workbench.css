@@ -224,3 +224,11 @@ body.coding #bookmark span { display:none }
 .tp-step>div { display:grid }
 .tp-openStress { flex:none }
 @media (max-height:650px) { .results.failed { height:min(max(var(--share),16rem),54%) } }
+
+/* A round's problems, next to its clock. */
+#round { display:flex; gap:2px }
+#round[hidden] { display:none }
+#round button,.roundIds button { min-width:28px; min-height:28px; padding:0; justify-content:center; font-weight:650; color:var(--quiet); border-radius:3px }
+#round button[aria-pressed=true] { background:var(--lift); color:var(--ink); box-shadow:inset 0 -2px var(--accent) }
+#round .passed,.roundIds .passed { color:var(--good) !important }
+#round .tried,.roundIds .tried { color:var(--bad) !important }

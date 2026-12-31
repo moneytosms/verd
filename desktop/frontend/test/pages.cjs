@@ -130,6 +130,43 @@ module.exports = async (open, assert) => {
     await page.waitForSelector('.tp-why');
     await click('#stats');
     assert.match(await page.textContent('#timedPractice .prow'),/not passed yet.*1 run/);
+    // A round: one clock, the problems beside it, and a score in Progress.
+    await click('#goHome');
+    await click('.timed');
+    await click('#drillForm button:has-text("Three")');
+    await click('#drillForm .primary');
+    await page.waitForSelector('#round button >> nth=2');
+    await page.waitForSelector('.cm-content');
+    await click('#run');
+    await page.waitForSelector('#round .tried');
+    const first = await page.textContent('#crumb');
+    await click('#round button >> nth=1');
+    await page.waitForFunction(was => document.querySelector('#crumb').textContent !== was,first);
+    assert.equal(await page.getAttribute('#round button >> nth=1','aria-pressed'),'true');
+    // Hints open one at a time, and an answer is named before it is shown.
+    await page.waitForSelector('.hints summary');
+    await click('.hints summary');
+    await page.waitForSelector('.hint');
+    assert.equal(await page.locator('.hint').count(),1);
+    assert.match(await page.textContent('.hint'),/n goes up to 200,000.*n log n/);
+    while (await page.locator('.hintTools button:has-text("Another hint")').count()) await click('.hintTools button');
+    await click('.hintTools button:has-text("Get the authors")');
+    await click('.hintTools button:has-text("hint 1")');
+    assert.match(await page.textContent('.hintBody'),/Look at the pairs/);
+    assert.doesNotMatch(await page.textContent('.hintBody'),/Sum the best/);
+    assert.match(await page.textContent('.hintTools button'),/Show the answer/);
+    await click('#timer button');
+    await click('.pickMenu [role=option]');
+    assert.equal(await page.isHidden('#round'),true);
+    await click('#stats');
+    assert.match(await page.textContent('.roundRow'),/Round of 3.*0 of 3 passed.*1 run/);
+    // The topic plan starts the box you click. It names topics, so it needs them shown.
+    assert.equal(await page.locator('.plan').count(),0);
+    await page.evaluate(() => document.getElementById('spoilers').click());
+    await click('#goHome');
+    await click('#stats');
+    await click('.plan button');
+    await page.waitForSelector('#detail h2');
     // Saving from a list, without opening the problem.
     await click('#goHome');
     await click('.keepRow');

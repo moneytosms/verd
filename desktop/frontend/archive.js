@@ -155,8 +155,8 @@ export async function download() {
   await loadArchive(true);
 }
 // A random unsolved problem, weighted to ones that many people have solved.
-export function pick({min = 0,max = 0,tags = [],source = '',avoid} = {}) {
-  const pool = rows.filter(p => p.status === 'unsolved' && p.id !== avoid && (!source || p.source === source) &&
+export function pick({min = 0,max = 0,tags = [],source = '',avoid = []} = {}) {
+  const pool = rows.filter(p => p.status === 'unsolved' && ![].concat(avoid).includes(p.id) && (!source || p.source === source) &&
     (!min || p.rating >= min) && (!max || (p.rating && p.rating <= max)) && (!tags.length || p.tags.some(t => tags.includes(t))));
   if (!pool.length) return null;
   const draw = () => pool[Math.floor(Math.random() * pool.length)];

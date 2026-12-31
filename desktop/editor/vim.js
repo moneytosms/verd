@@ -93,6 +93,24 @@ const guard=Prec.highest(EditorView.inputHandler.of((view,from,to,text)=>{
   if (text.length===1 && text>=' ') Vim.handleKey(cm,text,'user');
   return true;
 }));
+// Marks belong to a file and registers to you, as in your own Vim.
+export function remember(view) {
+  const marks={}, registers={}, all=Vim.getRegisterController().registers;
+  for (const [name,mark] of Object.entries(getCM(view)?.state.vim?.marks || {})) {
+    const at=/^[a-z]$/.test(name) && mark.find();
+    if (at) marks[name]=[at.line,at.ch];
+  }
+  for (const name in all) {
+    const r=all[name], text=r.toString();
+    if (/^["0-9a-z]$/.test(name) && text && text.length<20000) registers[name]=[text,r.linewise,r.blockwise];
+  }
+  return {marks,registers};
+}
+export function recall(view,{marks={},registers={}}) {
+  const cm=getCM(view), vim=cm?.state.vim, all=Vim.getRegisterController();
+  if (vim) for (const [name,[line,ch]] of Object.entries(marks)) vim.marks[name]=cm.setBookmark({line:Math.min(line,cm.lastLine()),ch});
+  for (const [name,r] of Object.entries(registers)) if (!all.getRegister(name).toString()) all.getRegister(name).setText(...r);
+}
 // Reports the mode, and the keys of a command still being typed.
 export function watch(view,report) {
   const cm=getCM(view);

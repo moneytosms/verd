@@ -1,5 +1,6 @@
 /* The problem list: a ruled sheet over the in-memory archive. Only the rows in
    view exist in the DOM, so 12,000 problems cost the same as 20. */
+import {core} from './topics.js';
 import {search, names, download, onArchive, archive, lookup, ready, loadArchive} from './archive.js';
 import {show, page, onPage} from './pages.js';
 import {$, all, el, button, group, icon, pressed, load, save, prefs, root, message, toast, copy, ratingClass, ratingHelp} from './ui.js';
@@ -518,7 +519,7 @@ function filterControls() {
     return node;
   };
   $('browse').append(
-    quick('level','Difficulty',[['','Any difficulty'],...presets.map(([name,min,max]) => [name,name + (min ? max ? ', ' + min + ' to ' + max : ', ' + min + ' and up' : ', up to ' + max)])]),
+    quick('level','Difficulty',[['','Any difficulty'],...presets.map(([name,min,max]) => [name,name + (min ? max ? ' (' + min + '–' + max + ')' : ' (' + min + '+)' : ' (to ' + max + ')')])]),
     quick('topic','Topic',[['','Any topic']]));
   $('level').onchange = () => {
     const [,min,max] = presets.find(l => l[0] === $('level').value) || ['',0,0];
@@ -540,8 +541,20 @@ function filterControls() {
 function topics() {
   const counts = new Map();
   for (const p of archive()) for (const t of p.tags) counts.set(t,(counts.get(t) || 0) + 1);
-  const list = [...counts].sort((a,b) => a[0].localeCompare(b[0]));
-  $('topic').replaceChildren(new Option('Any topic',''),...list.map(([t,n]) => new Option(t + ' (' + n.toLocaleString() + ')',t)));
+  // The ones people practise first, then the rest, then the chapters of the CSES book.
+  const chapters = new Set(archive().filter(p => p.source === 'cses').flatMap(p => p.tags));
+  const list = [...counts].filter(([t]) => !t.startsWith('*')).sort((a,b) => a[0].localeCompare(b[0]));
+  const option = ([t,n]) => new Option(t + ' (' + n.toLocaleString() + ')',t);
+  const part = (label, rows) => {
+    const g = el('optgroup');
+    g.label = label;
+    g.append(...rows.map(option));
+    return rows.length ? [g] : [];
+  };
+  $('topic').replaceChildren(new Option('Any topic',''),
+    ...part('Most practised',core.filter(t => counts.has(t)).map(t => [t,counts.get(t)])),
+    ...part('More from Codeforces',list.filter(([t]) => !core.includes(t) && !chapters.has(t))),
+    ...part('CSES chapters',list.filter(([t]) => chapters.has(t) && !core.includes(t))));
   $('topic').value = state.tag;
 }
 export async function sync() {
@@ -563,6 +576,8 @@ export async function sync() {
     syncing = false;
     $('refresh').disabled = false;
     $('refresh').classList.remove('busy');
+    // The button that was pressed is gone; the keyboard goes to what it brought.
+    if (page() === 'problem' && document.activeElement === document.body) list.focus();
     update({keep:true});
   }
 }
@@ -585,8 +600,8 @@ function bookmarkState() {
   $('bookmark').title = (saved ? 'Remove saved problem' : 'Save problem') + ' (B)';
 }
 export function copyList() {
-  const list = items.filter(item => item.p).map(({p}) => [p.id,p.name,!prefs.spoilers && p.rating ? '(' + p.rating + ')' : '',p.url].filter(Boolean).join(' '));
-  return list.length ? copy(list.join('\n')) : toast('Nothing to copy yet.');
+  const rows = items.filter(item => item.p), list = rows.map(({p}) => [p.id,p.name,!prefs.spoilers && p.rating ? '(' + p.rating + ')' : '',p.url].filter(Boolean).join(' '));
+  return list.length ? copy(list.join('\n'),(list.length === 1 ? '1 problem' : list.length + ' problems') + ' copied, with links. Paste them into an email or a document.') : toast('Nothing to copy yet.');
 }
 // From a list on another page: keeps or drops a problem without opening it.
 export function toggleSaved(p) {
@@ -690,9 +705,11 @@ export function catalog(open) {
   $('closeCatalog').onclick = closeDrawer;
   for (const b of all('nav [data-view]')) b.onclick = () => {
     const name = b.dataset.view;
-    const coding = document.body.classList.contains('coding');
-    if (coding && view === name && document.body.classList.contains('browsing')) return closeDrawer();
+    const has = c => document.body.classList.contains(c);
+    if (has('coding') && view === name && has('browsing')) return closeDrawer();
     show('problem');
+    // Asked after show(): from another page, that is what brings the open solution back.
+    const coding = has('coding');
     if (coding) document.body.classList.add('browsing');
     else if (document.body.classList.contains('focus')) $('panel').click();
     setView(name);

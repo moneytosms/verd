@@ -113,7 +113,7 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
     focus:()=>view.focus(),
     look(next){view.dispatch({effects:looks.reconfigure(appearance(next))});view.requestMeasure();},
     undo(){undo(view);},
-    leave:()=>({state:view.state.toJSON({history:historyField}),top:view.scrollDOM.scrollTop,steps}),
+    leave:()=>({state:view.state.toJSON({history:historyField}),top:view.scrollDOM.scrollTop,steps,vim:keys ? keys.remember(view) : left?.vim}),
     type(text){view.dispatch(view.state.replaceSelection(text),{userEvent:'input.type',scrollIntoView:true});},
     find(){
       if (searchPanelOpen(view.state)) { closeSearchPanel(view); view.focus(); }
@@ -139,7 +139,10 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
       keys=loaded;
       keys?.remap?.(maps);
       view.dispatch({effects:mode.reconfigure(keys ? keys.bindings(view,{save:onSave,run:onRun,submit:onReview,quit:onQuit},steps) : [])});
-      if (keys) keys.watch(view,onMode || (() => {}));
+      if (keys) {
+        if (left?.vim) keys.recall(view,back ? left.vim : {registers:left.vim.registers});
+        keys.watch(view,onMode || (() => {}));
+      }
     },
     async intelligence(options){
       const id=++generation;

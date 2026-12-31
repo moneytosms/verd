@@ -113,7 +113,7 @@ func command(action string, args []string) ([]string, bool) {
 	switch action {
 	case "list":
 		valid = listFlags(args)
-	case "problem":
+	case "problem", "editorial":
 		valid = n == 1 && target(args[0])
 	case "doctor", "stats", "catalog", "insights", "syncHistory":
 		valid = n == 0

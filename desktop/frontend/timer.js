@@ -1,5 +1,6 @@
 import {$, el, button, load, save, prefs, toast} from './ui.js';
 import {offer} from './picker.js';
+import {inRound, roundLeft, finishRound} from './round.js';
 
 // Time spent solving, per problem. It stops counting when you leave the window.
 const AWAY = 60000;
@@ -34,14 +35,16 @@ function paint() {
     node.replaceChildren(face);
   }
   // With a time limit it counts down, then says how far over you are.
-  const left = limit && !done ? limit - elapsed() : 0, late = limit && !done && left <= 0;
+  // Passing stops it where it was, so the number never jumps to another meaning.
+  const round = inRound(id);
+  const left = round ? roundLeft(round) : limit ? limit - elapsed() : 0, late = !round && limit && left <= 0;
   const text = late ? '+' + clock(-left) : clock(left || elapsed());
   face.lastChild.textContent = text;
   face.classList.toggle('late',Boolean(late));
-  if (late && !rung) { rung = true; toast('Time is up. Finish the thought, or look at it tomorrow with Review later.'); }
-  face.classList.toggle('paused',!since);
-  face.classList.toggle('done',done);
-  face.title = done ? 'Passed in ' + text : (limit ? late ? 'Over your time limit. ' : 'Time left. ' : since ? 'Time on this problem. ' : 'Paused. ') + 'Click to pause, restart or set a limit.';
+  if (late && !done && !rung) { rung = true; toast('Time is up. Finish the thought, or look at it tomorrow with Review later.'); }
+  face.classList.toggle('paused',!round && !since);
+  face.classList.toggle('done',done && !round);
+  face.title = round ? 'Time left in this round' : done ? 'Passed in ' + clock(elapsed()) + (limit ? late ? ', over your limit' : ', with ' + text + ' to spare' : '') : (limit ? late ? 'Over your time limit. ' : 'Time left. ' : since ? 'Time on this problem. ' : 'Paused. ') + 'Click to pause, restart or set a limit.';
   face.setAttribute('aria-label',(done ? 'Passed in ' : since ? 'Timer at ' : 'Timer paused at ') + text);
 }
 function pause() {
@@ -62,6 +65,7 @@ function toggle() {
   since ? pause() : resume();
 }
 function options() {
+  if (inRound(id)) return offer(face,['End this round now'],-1,finishRound);
   const minutes = [15,30,45,60];
   const list = [since ? 'Pause' : 'Resume','Start again from zero',...minutes.map(m => 'Limit of ' + m + ' minutes'),...(limit ? ['No time limit'] : [])];
   offer(face,list,limit ? 2 + minutes.indexOf(limit / 60000) : -1,i => {
@@ -111,6 +115,7 @@ export function parkTimer() {
 }
 export function stopTimer(problem) {
   if (problem !== id) return '';
+  if (inRound(problem)) return clock(elapsed());
   if (!done) { pause(); done = true; paint(); }
   return clock(base);
 }

@@ -3,7 +3,7 @@ export const meanings = {
   '2-sat':'Many yes or no choices, each rule linking two of them.',
   'binary search':'Guess an answer, check whether it is too big or too small, and halve the range.',
   'bitmasks':'A small set stored as the bits of one number.',
-  'brute force':'Small enough to try every possibility.',
+  'brute force':'Try possibilities outright, as far as the limits allow.',
   'chinese remainder theorem':'Find a number from its remainders.',
   'combinatorics':'Count the ways without listing them.',
   'constructive algorithms':'Build any answer that fits the rules. Look for a pattern in small cases.',
@@ -37,3 +37,6 @@ export const meanings = {
   'trees':'A graph with no loops: one path between any two places.',
   'two pointers':'Two positions moving along the data, so you never go back to the start.'
 };
+
+// What interviews and contests ask most, roughly in the order to learn them.
+export const core = ['implementation','strings','sortings','greedy','two pointers','binary search','math','data structures','dfs and similar','graphs','trees','dp'];

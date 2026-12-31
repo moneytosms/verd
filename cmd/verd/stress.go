@@ -6,6 +6,8 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/moneytosms/verd/internal/config"
@@ -66,6 +68,22 @@ func stressCmd(ctx context.Context, out io.Writer, cfg config.Config, cacheDir s
 	return err
 }
 
+var (
+	tagRE   = regexp.MustCompile(`<[^>]*>`)
+	belowRE = regexp.MustCompile(`[^\w\s}]\s*[-\x{2212}]\s*\d[\d\s^{}·,]{0,16}(?:≤|\\le)`)
+)
+
+// negativeLimit reports whether the statement lets a value go below zero ("-10^9 ≤ a").
+func negativeLimit(statement string) bool {
+	return belowRE.MatchString(strings.ReplaceAll(tagRE.ReplaceAllString(statement, ""), `\cdot`, "·"))
+}
+
+// withNegatives makes the starter generator print both signs; a bug such as "best = 0" hides otherwise.
+func withNegatives(tmpl string) string {
+	return strings.NewReplacer("cout << rnd(1, size)", "cout << rnd(-size, size)", `"%d%c", rand() % size + 1`, `"%d%c", rand() % (2 * size + 1) - size`,
+		"print(*[rng.randint(1, size)", "print(*[rng.randint(-size, size)").Replace(tmpl)
+}
+
 // buildStress creates the gen and brute helpers from Templates if missing and assembles the spec.
 // mode "" means the Problem's default Comparison Mode.
 func buildStress(cfg config.Config, cacheDir string, ref workspace.Ref, d *scrape.Detail, mode runner.Mode, iter int, limit time.Duration, jobs, batch, multi int) (stress.Spec, error) {
@@ -75,6 +93,9 @@ func buildStress(cfg config.Config, cacheDir string, ref workspace.Ref, d *scrap
 	var progs [2]stress.Program
 	for i, kind := range []string{"gen.", "brute."} {
 		tmpl, _ := workspace.LoadKindTemplate(tdir, kind, ref.Lang, l)
+		if kind == "gen." && negativeLimit(d.Statement) {
+			tmpl = withNegatives(tmpl)
+		}
 		p, err := ws.EnsureKind(ref.Contest, ref.Index, kind, l, tmpl)
 		if err != nil {
 			return stress.Spec{}, err

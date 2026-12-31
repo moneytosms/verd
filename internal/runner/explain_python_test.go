@@ -1,6 +1,9 @@
 package runner
 
 import (
+	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -16,7 +19,14 @@ func TestExplainPython(t *testing.T) {
 		{at + "SyntaxError: expected ':'", "colon is missing"},
 		{at + "TypeError: '>' not supported between instances of 'str' and 'int'", "int(input())"},
 		{at + "TypeError: not all arguments converted during string formatting", "int(input())"},
-		{at + "TypeError: 'int' object is not iterable", "wrong type"},
+		{at + "TypeError: 'int' object is not iterable", "range(n)"},
+		{at + "TypeError: int() argument must be a string, a bytes-like object or a real number, not 'list'", "map(int, input().split())"},
+		{at + "ValueError: invalid literal for int() with base 10: '3 17 4'", "several values"},
+		{at + "ValueError: invalid literal for int() with base 10: '1.5'", "float()"},
+		{at + "ValueError: not enough values to unpack (expected 3, got 1)", "3 names on the left but only 1"},
+		{at + "ValueError: too many values to unpack (expected 2)", "only 2 names"},
+		{at + "NameError: name 'totl' is not defined", "Nothing called totl"},
+		{at + "TypeError: unhashable type: 'list'", "wrong type"},
 		{"Traceback (most recent call last):\n" + at + "decimal.InvalidOperation: x", "Python stopped"},
 	} {
 		e := Explain(Result{Verdict: RE, ExitCode: 1, Stderr: c.stderr})
@@ -35,6 +45,29 @@ func TestUnread(t *testing.T) {
 	} {
 		if Unread(stderr) != want {
 			t.Errorf("Unread(%q) = %v", stderr, !want)
+		}
+	}
+}
+
+// The line to change is often not the line that failed.
+func TestUnconvertedInput(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "main.py")
+	for src, want := range map[string]string{
+		"k, n, w = input().split()\nfor i in range(1, w + 1):\n": "Line 1 reads text, not numbers. If they are numbers, write: k, n, w = map(int, input().split())",
+		"a = input().split()\nprint(a[0] + 1)\n":                 "list(map(int, input().split()))",
+		"n = input()\nprint(n > 3)\n":                            "n = int(input())",
+		"n = input()\nm = input()\nprint(n > 3)\n":               "One value here is text",
+	} {
+		if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		line := strings.Count(src, "\n")
+		e := Explain(Result{Verdict: RE, ExitCode: 1, Stderr: fmt.Sprintf("Traceback (most recent call last):\n  File %q, line %d, in <module>\nTypeError: can only concatenate str (not \"int\") to str\n", path, line)})
+		if strings.Contains(src, "m = input") {
+			e = Explain(Result{Verdict: RE, ExitCode: 1, Stderr: fmt.Sprintf("  File %q, line %d, in <module>\nTypeError: '>' not supported between instances of 'str' and 'int'\n", path, line)})
+		}
+		if !strings.Contains(e.Hint, want) {
+			t.Errorf("%q explained as %q", src, e.Hint)
 		}
 	}
 }

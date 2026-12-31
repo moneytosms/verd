@@ -52,10 +52,14 @@ export function themePicker() {
   $('themes').onclick = $('themeOpen').onclick = open;
   extraCommands.push(...themes.map(([id,name,kind]) => ({label:'Theme: ' + name,words:kind + ' appearance colour color ' + name.toLowerCase(),run:() => change({theme:id})})));
   dialog.oncancel = dialog.onclose = () => root.dataset.theme = shown(prefs.theme);
+  let count = '';
   list.onkeydown = e => {
+    if (prefs.vim && /^\d$/.test(e.key)) { count += e.key; return; }
+    const by = Math.max(1,+count || 1);
+    count = '';
     const nodes = all('.themeRow'), at = nodes.findIndex(n => n.dataset.id === current);
     const vim = prefs.vim && !e.ctrlKey && !e.metaKey && !e.altKey && {j:'ArrowDown',k:'ArrowUp'}[e.key];
-    const next = {ArrowDown:at+1,ArrowUp:at-1,Home:0,End:nodes.length-1}[vim || e.key];
+    const next = {ArrowDown:at+by,ArrowUp:at-by,Home:0,End:nodes.length-1}[vim || e.key];
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); keep(); }
     if (next == null) return;
     e.preventDefault();

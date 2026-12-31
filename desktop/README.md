@@ -86,7 +86,16 @@ Each test is a tab. After a wrong answer, the first differing value is marked in
 **Timed practice** on Home picks a problem you have not solved, at the
 difficulty and topic you choose, and starts a 15, 30, 45 or 60 minute limit.
 Click the clock while coding to pause it or set a limit on any problem.
-**Progress** lists how each one went. These results stay on this computer.
+Choose three or five problems for a round: one clock for all of them, the
+problems as A, B, C beside it, and ICPC penalties. **Progress** lists how each
+one went. These results stay on this computer.
+
+### Hints
+
+**Hints** under a problem's name opens one nudge at a time: what the input
+limits allow, then its topics, then, if you ask, what the authors wrote. Their
+text is downloaded from Codeforces and opens step by step, the answer last.
+Many older contests have no text that can be split this way, and CSES has none.
 
 ### Themes
 

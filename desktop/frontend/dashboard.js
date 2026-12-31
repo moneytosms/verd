@@ -1,10 +1,11 @@
-import {$, load, el, group, button, root, request, message, prefs, ratingClass} from './ui.js';
+import {$, load, el, group, button, root, request, message, prefs, ratingClass, toast} from './ui.js';
 import {show, page, onPage} from './pages.js';
 import {archive, pick, download, loadArchive, insights, forgetInsights, onArchive, lookup} from './archive.js';
 import {reference, browse, reveal} from './catalog.js';
 import {drills, record, levels, askDrill} from './drill.js';
-import {meanings} from './topics.js';
-import {calendar, ratingChart, ratingBars, verdictBar, rankName} from './charts.js';
+import {meanings, core} from './topics.js';
+import {rounds, describe} from './round.js';
+import {date, calendar, ratingChart, ratingBars, verdictBar, rankName} from './charts.js';
 import {row, ago} from './home.js';
 
 let read, data, totals, failure = '', syncNote = '', syncing = false;
@@ -106,34 +107,53 @@ function passedHere(lead) {
   const midnight = new Date().setHours(0,0,0,0), today = list.filter(i => i.at >= midnight).length + (lesson >= midnight ? 1 : 0);
   const facts = el('dl','facts');
   const fact = (label, value) => facts.append(group('',el('dt','',label),el('dd','num',value)));
-  fact('Today',today);
+  fact(lesson >= midnight && list.length ? 'Today, with the lesson' : 'Today',today);
   if (!prefs.spoilers) for (const [name,,max] of levels) fact(name,list.filter(({p}) => p.rating && (levels.find(l => p.rating <= l[2] + 50) || levels[2])[0] === name).length);
   node.append(facts);
-  if (!prefs.spoilers && list.length) {
-    const counts = new Map();
-    for (const {p} of list) for (const t of p.tags || []) counts.set(t,(counts.get(t) || 0) + 1);
-    const rated = list.map(i => i.p.rating).filter(Boolean);
-    const top = rated.length ? Math.max(...rated) : 800;
-    // Common topics at this level that have not come up yet.
-    const common = ['implementation','math','greedy','strings','brute force','sortings','binary search','data structures','two pointers','dp','graphs'];
-    const gaps = common.filter(t => !counts.has(t)).slice(0,3);
-    const chips = group('topicCounts',...[...counts].sort((a,b) => b[1] - a[1]).map(([t,n]) => { const c = group('',el('span','',t),el('b','num',n)); c.title = meanings[t] || ''; return c; }));
-    node.append(group('head',el('h2','','Topics covered')),chips);
-    if (gaps.length) {
-      const next = group('nextUp');
-      for (const tag of gaps) {
-        const go = button('Practise',() => begin(tag,Math.max(800,top - 200),top + 200),'secondary');
-        go.setAttribute('aria-label','Practise ' + tag);
-        next.append(group('',el('b','',tag),el('span','quiet','not tried yet, rated ' + Math.max(800,top - 200) + ' to ' + (top + 200)),go));
-      }
-      node.append(group('head',el('h2','','Try next')),next);
-    }
-  }
+  if (!prefs.spoilers && list.length) node.append(...plan());
   const rows = group('rows'), times = load('times',{});
   for (const {p,at} of list.slice(0,50)) rows.append(row(p,{note:'passed ' + ago(at) + (times[p.id] ? ', in ' + times[p.id] : ''),open:() => read(reference(p))}));
   if (lesson) rows.append(row({id:'Lesson',name:'First lesson',tags:[]},{note:'passed ' + ago(lesson),open:() => read('0First')}));
   node.append(group('head',el('h2','','Passed here')),rows);
   return node;
+}
+
+// Core topics against difficulty: where the gaps are, and one click to fill one.
+const GOAL = 3;
+function plan() {
+  const passed = load('passed',{});
+  const done = archive().filter(p => p.rating && (p.status === 'solved' || passed[p.id]));
+  const of = (tag, [,min,max], i) => done.filter(p => p.tags.includes(tag) && (i === 0 ? p.rating < levels[1][1] : i === 1 ? p.rating >= min && p.rating < levels[2][1] : p.rating >= min)).length;
+  const table = el('table','plan'), head = el('tr');
+  head.append(el('th','','Topic'),...levels.map(([name,min,max]) => { const h = el('th','',name); h.title = 'Rated ' + min + ' to ' + max; h.scope = 'col'; return h; }));
+  table.append(head);
+  let next;
+  const known = new Set(archive().flatMap(p => p.tags));
+  const rows = core.filter(t => known.has(t)).map(tag => ({tag,cells:levels.map((l,i) => of(tag,l,i))}));
+  // Breadth before height: every topic at one level, then the next level.
+  for (let i = 0; i < 2 && !next; i++) {
+    const r = rows.filter(r => r.cells[i] < GOAL).sort((a,b) => a.cells[i] - b.cells[i])[0];
+    if (r) next = [r.tag,levels[i],r.cells[i]];
+  }
+  for (const {tag,cells} of rows) {
+    const tr = el('tr'), name = el('th','',tag);
+    name.scope = 'row';
+    name.title = meanings[tag] || '';
+    tr.append(name,...cells.map((n,i) => {
+      const [level,min,max] = levels[i];
+      const b = button(String(n),() => begin(tag,min,max),'num heat' + Math.min(GOAL,n));
+      b.title = 'Practise ' + tag + ', ' + level.toLowerCase();
+      b.setAttribute('aria-label',n + ' done. ' + b.title);
+      if (next?.[0] === tag && next[1] === levels[i]) b.classList.add('next');
+      const td = el('td');
+      td.append(b);
+      return td;
+    }));
+    table.append(tr);
+  }
+  const go = next ? button('Practise ' + next[0] + ', ' + next[1][0].toLowerCase(),() => begin(next[0],next[1][1],next[1][2]),'secondary','play') : null;
+  return [group('head',el('h2','','Topic plan'),group('spacer'),...(go ? [go] : [])),
+    el('p','quiet','The topics interviews and contests ask most. Aim for ' + GOAL + ' in each easy and medium box, then the hard ones. Click a box to practise it.'),table];
 }
 
 // How timed practice went: the point of a clock is seeing it get better.
@@ -143,14 +163,25 @@ function timed() {
   const node = el('section');
   node.id = 'timedPractice';
   node.append(group('head',el('h2','','Timed practice'),group('spacer'),again));
-  if (!list.length) return node.append(el('p','quiet empty','Solve one problem against the clock, as in a contest or an interview. How each one went is listed here.')), node;
+  const played = rounds().filter(r => r.over && Object.keys(r.runs).length);
+  if (!list.length && !played.length) return node.append(el('p','quiet empty','Solve one problem against the clock, as in a contest or an interview. How each one went is listed here.')), node;
   const won = list.filter(d => d.passed && d.ms <= d.minutes * 60000).length;
   const rows = group('rows');
+  for (const r of played.slice(0,5)) {
+    const item = group('roundRow',el('b','','Round of ' + r.ids.length),el('span','quiet',r.name + ', ' + date(new Date(r.at))),el('span','',describe(r)));
+    item.append(group('roundIds',...r.ids.map((id,i) => {
+      const b = button(String.fromCharCode(65 + i),() => read(reference(lookup(id) || {id})),r.passed[id] ? 'passed' : r.runs[id] ? 'tried' : '');
+      b.title = lookup(id)?.name || id;
+      return b;
+    })));
+    rows.append(item);
+  }
   for (const d of list.slice(0,8)) {
     const p = lookup(d.id) || {id:d.id,name:d.id,tags:[]};
     rows.append(row(p,{note:record(d),open:() => read(reference(p))}));
   }
-  node.append(el('p','quiet empty',won + ' of ' + list.length + ' passed in time.'),rows);
+  if (list.length) node.append(el('p','quiet empty',won + ' of ' + list.length + ' passed in time.'));
+  node.append(rows);
   return node;
 }
 
@@ -159,7 +190,7 @@ function begin(tag, min, max) {
   const p = pick({min,max,tags:[tag]});
   if (!p) [min,max] = [0,0];
   const found = p || pick({tags:[tag]});
-  if (!found) return;
+  if (!found) return toast('No unsolved ' + tag + ' problems left on this computer. Update the problem list for new ones.');
   browse({tag,min,max,status:'unsolved'});
   // The list shows which of its problems this one is.
   Promise.resolve(read(reference(found))).then(reveal);
@@ -301,6 +332,7 @@ function render() {
   }
   wrap.append(totalsLine());
   if (!prefs.spoilers && data.weaknesses?.length) wrap.append(nextUp());
+  if (!prefs.spoilers) wrap.append(group('planBox',...plan()));
   wrap.append(timed());
   const style = getComputedStyle(wrap);
   const width = wrap.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
