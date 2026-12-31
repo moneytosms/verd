@@ -59,7 +59,7 @@ func TestArguments(t *testing.T) {
 	cases := [][]string{
 		{"list", "--query", "$(date); two words", "--source", "cses", "--status", "attempted", "--limit", "500", "--offset", "10", "--max-rating", "1200", "--refresh"},
 		{"problem", "https://codeforces.com/gym/123/problem/A"},
-		{"problem", "0First"}, {"problem", "cses:1068"}, {"edit", "1900A", "--lang", "cpp"},
+		{"problem", "0First"}, {"problem", "cses:1068"}, {"edit", "1900A", "--lang", "cpp"}, {"edit", "1900A", "--lang", "cpp", "--short", "--indent", "tab"},
 		{"doctor"}, {"test", "/tmp/a b/main.py"}, {"learn", "--lang", "python"},
 		{"replay", "run", "/tmp/a/main.py"}, {"redo", "add", "/tmp/a/main.py", "read it again"},
 	}

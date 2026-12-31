@@ -1,11 +1,14 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
@@ -17,7 +20,11 @@ import (
 	"github.com/moneytosms/verd/internal/cf"
 )
 
-type solution struct{ id, lang string }
+type solution struct {
+	id, lang string
+	// main is the solution a brute or gen file belongs to; helper is which of them this is.
+	main, helper string
+}
 
 func (a *App) prepare(response payload) {
 	r, _ := response["result"].(payload)
@@ -29,7 +36,28 @@ func (a *App) prepare(response payload) {
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	a.prepared[path] = solution{id, lang}
+	a.prepared[path] = solution{id: id, lang: lang}
+}
+
+// The two stress helpers sit beside a prepared solution. Only their two names are
+// ever editable, and only while that solution is.
+func (a *App) prepareHelpers(main string, response payload) {
+	r, _ := response["result"].(payload)
+	files, _ := r["files"].([]any)
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	owner, ok := a.prepared[main]
+	if !ok {
+		return
+	}
+	for _, f := range files {
+		m, _ := f.(payload)
+		kind, _ := m["kind"].(string)
+		path, _ := m["path"].(string)
+		if (kind == "gen" || kind == "brute") && path == filepath.Join(filepath.Dir(main), kind+filepath.Ext(main)) {
+			a.prepared[path] = solution{owner.id, owner.lang, main, kind}
+		}
+	}
 }
 
 var revisionPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
@@ -47,10 +75,17 @@ func (a *App) editSource(action string, args []string) payload {
 	a.mu.Lock()
 	ref, ok := a.prepared[path]
 	a.mu.Unlock()
-	if !ok || !a.authorized(path) {
+	main := path
+	if ref.main != "" {
+		main = ref.main
+	}
+	if !ok || !a.authorized(main) {
 		return failure("file", "Prepare this solution again before editing.")
 	}
 	argv := []string{"api", action, ref.id, "--lang", ref.lang}
+	if ref.helper != "" {
+		argv = append(argv, "--helper", ref.helper)
+	}
 	var input io.Reader
 	if action == "save" {
 		if !revisionPattern.MatchString(args[1]) || len(args[2]) > 1<<20 || !utf8.ValidString(args[2]) || strings.IndexByte(args[2], 0) >= 0 {
@@ -74,6 +109,54 @@ func (a *App) editSource(action string, args []string) payload {
 		}
 	}
 	return response
+}
+
+// Test cases of a prepared solution. Input and expected output hold newlines,
+// so they travel on stdin, never through command() or argv.
+func (a *App) cases(args []string) payload {
+	bad := failure("arguments", "Expected list, save or delete for a solution's tests.")
+	if len(args) < 2 {
+		return bad
+	}
+	op, path := args[0], args[1]
+	argv := []string{"api", "cases", op, path}
+	var input io.Reader
+	switch {
+	case op == "list" && len(args) == 2:
+	case op == "delete" && len(args) == 3 && customName.MatchString(args[2]):
+		argv = append(argv, "--name", args[2])
+	case op == "save" && len(args) == 5 && (args[2] == "" || customName.MatchString(args[2])):
+		for _, text := range args[3:] {
+			if len(text) > 1<<20 || !utf8.ValidString(text) || strings.IndexByte(text, 0) >= 0 {
+				return failure("arguments", "Test input and output are UTF-8 text up to 1 MiB each.")
+			}
+		}
+		data, err := json.Marshal(map[string]string{"input": args[3], "expected": args[4]})
+		if err != nil {
+			return bad
+		}
+		input = bytes.NewReader(data)
+		if args[2] != "" {
+			argv = append(argv, "--name", args[2])
+		}
+	default:
+		return bad
+	}
+	if a.cliErr != nil {
+		return failure("install", a.cliErr.Error())
+	}
+	if !a.authorized(path) {
+		return blockedFile()
+	}
+	if op != "list" {
+		if !a.writing.TryLock() {
+			return failure("busy", "A save is already in progress.")
+		}
+		defer a.writing.Unlock()
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 30*time.Second)
+	defer cancel()
+	return executeWithInput(ctx, a.path, argv, input)
 }
 
 // Build a fresh URL from typed IDs. The WebView never navigates to the judge,

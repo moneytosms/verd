@@ -7,21 +7,31 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"syscall"
 
 	"github.com/moneytosms/verd/internal/config"
 )
 
-const maxPreferences = 2048
+// Room for the Vim mappings, even if every byte is escaped in JSON.
+const (
+	maxPreferences = 32 << 10
+	maxVimrc       = 4096
+)
+
+// Whole numbers and their limits.
+var ranges = map[string][2]float64{"statementWidth": {24, 50}, "testHeight": {20, 65}, "codeSize": {11, 26}}
 
 var choices = map[string][]string{
 	"statementView": {"auto", "visible", "hidden"},
-	"theme":         {"night", "dark", "day", "dusk", "system"},
+	"theme":         {"system", "dark", "night", "ocean", "dusk", "tokyo-night", "dracula", "catppuccin", "gruvbox", "nord", "one-dark", "solarized", "day", "latte", "gruvbox-light", "solarized-light"},
 	"surface":       {"matte", "glass", "solid"},
 	"font":          {"sans", "serif", "mono"},
 	"size":          {"14", "16", "18", "20"},
 	"density":       {"regular", "compact"},
 	"after":         {"stay", "open"},
+	"indent":        {"2", "4", "tab"},
+	"starter":       {"auto", "short", "full"},
 	"intelligence":  {"off", "manual", "auto"},
 }
 
@@ -35,17 +45,18 @@ func decodePreferences(data []byte) (payload, error) {
 	}
 	for key, value := range settings {
 		switch key {
-		case "statementWidth", "testHeight":
+		case "statementWidth", "testHeight", "codeSize":
 			n, ok := value.(float64)
-			lo, hi := 24.0, 50.0
-			if key == "testHeight" {
-				lo, hi = 20, 65
-			}
-			if !ok || n < lo || n > hi || n != float64(int(n)) {
+			if !ok || n < ranges[key][0] || n > ranges[key][1] || n != float64(int(n)) {
 				return nil, invalid
 			}
-		case "spoilers", "vim", "reduce":
+		case "spoilers", "vim", "reduce", "autosave", "showTimer", "wrap", "relative", "brackets":
 			if _, ok := value.(bool); !ok {
+				return nil, invalid
+			}
+		case "vimrc":
+			s, ok := value.(string)
+			if !ok || len(s) > maxVimrc || strings.ContainsRune(s, 0) {
 				return nil, invalid
 			}
 		default:
@@ -94,6 +105,8 @@ func storePreferences(path string, settings payload) error {
 	defer os.Remove(tmp.Name())
 	enc := json.NewEncoder(tmp)
 	enc.SetIndent("", "  ")
+	// <Esc> stays readable, and the file stays near the size it was checked at.
+	enc.SetEscapeHTML(false)
 	err = enc.Encode(settings)
 	if err == nil {
 		err = tmp.Sync()

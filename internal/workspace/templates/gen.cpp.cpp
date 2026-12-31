@@ -4,7 +4,7 @@ using namespace std;
 
 int main(int argc, char** argv) {
     mt19937 rng(atoi(argv[1]));
-    auto rnd = [&](int lo, int hi) { return (int)(rng() % (hi - lo + 1)) + lo; };
+    auto rnd = [&](long long lo, long long hi) { return (int)(rng() % (hi - lo + 1) + lo); };
     int size = getenv("SIZE") ? atoi(getenv("SIZE")) : 10;
     int n = rnd(1, size);
     cout << n << "\n";

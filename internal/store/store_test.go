@@ -222,3 +222,23 @@ func TestClearCacheKeepsMarks(t *testing.T) {
 		t.Fatalf("marks cleared: %d", n)
 	}
 }
+
+// The desktop opens a new database from several processes at once.
+func TestOpenTogether(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "verd.db")
+	errs := make(chan error, 8)
+	for range cap(errs) {
+		go func() {
+			s, err := Open(path)
+			if err == nil {
+				err = s.Close()
+			}
+			errs <- err
+		}()
+	}
+	for range cap(errs) {
+		if err := <-errs; err != nil {
+			t.Error(err)
+		}
+	}
+}

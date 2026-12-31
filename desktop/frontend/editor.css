@@ -15,16 +15,17 @@
 .ve-pane .cm-line { padding-inline:10px }
 .ve-pane .cm-activeLine,.ve-pane .cm-activeLineGutter { background:var(--lift) }
 .ve-pane .cm-activeLineGutter { color:var(--accent) }
+.ve-pane .cm-selecting .cm-activeLine { background:none }
 .ve-pane .cm-cursor { border-color:var(--accent) }
-.ve-pane .cm-editor .cm-selectionBackground,.ve-pane .cm-focused .cm-selectionBackground,
-.ve-pane .cm-searchMatch,.ve-pane .cm-selectionMatch { background:var(--blue); opacity:.35 }
-.ve-pane .cm-editor .cm-content .cm-matchingBracket { color:var(--on); background:var(--accent) }
+/* !important: the library colours a focused selection with a longer selector. */
+.ve-pane .cm-editor .cm-selectionBackground { background:var(--blue) !important; opacity:.35 }
+/* These wrap the letters themselves, so tint them and leave the text alone. */
+.ve-pane .cm-searchMatch,.ve-pane .cm-selectionMatch { background:color-mix(in srgb,var(--blue) 30%,transparent) }
+.ve-pane .cm-editor .cm-content .cm-matchingBracket { background:var(--tint); outline:1px solid var(--accent) }
 .ve-pane .cm-panels { background:var(--panel); color:var(--ink); border-color:var(--line); overflow-wrap:anywhere }
-.ve-pane .cm-panel.cm-search { padding:.45rem }
-.ve-pane .cm-panel.cm-search input,.ve-pane .cm-panel.cm-search button { background:var(--lift); color:var(--text); border-color:var(--outline); padding:4px }
 .ve-pane .cm-vim-panel { font:.84rem var(--mono); color:var(--accent); padding:6px 8px }
 .ve-pane .cm-vim-panel input { color:var(--ink) }
-.ve-dialog { width:min(680px,93vw); font-size:.92rem }
+.ve-dialog { width:min(680px,93vw); padding-top:18px; font-size:.92rem }
 .ve-dialog p,.ve-session { margin:12px 0; color:var(--text) }
 .ve-dialog .ve-feedback { color:var(--accent) }
 .ve-source { max-height:38vh; overflow:auto; padding:14px; border-radius:var(--radius); background:var(--bg); font-size:.89rem; line-height:1.55; white-space:pre; user-select:text; -webkit-user-select:text }
@@ -36,3 +37,46 @@
 .ve-pane .cm-tooltip { background:var(--panel); border-color:var(--outline); color:var(--ink); border-radius:5px; max-width:min(42vw,36rem) }
 .ve-pane .cm-tooltip-autocomplete ul li[aria-selected] { background:var(--tint); color:var(--accent) }
 .ve-pane .cm-tooltip-autocomplete ul li { font: .85rem/1.65 var(--mono) }
+.ve-status.warn { color:var(--warm) }
+.ve-steps { margin:12px 0; padding-left:1.4em; color:var(--text) }
+.ve-steps li { margin:4px 0; padding-left:4px }
+.ve-id { font-family:var(--mono) }
+.ve-dialog .ve-source { max-height:24vh }
+.ve-dialog .ve-actions { gap:6px 14px }
+/* Compiler messages sit under the line they are about. */
+.ve-pane .cm-diag-line.cm-diag-error { background:color-mix(in srgb,var(--bad) 14%,transparent) }
+.ve-pane .cm-diag-line.cm-diag-warning { background:color-mix(in srgb,var(--warm) 14%,transparent) }
+.ve-pane .cm-diag-number.cm-diag-error { color:var(--bad); font-weight:700; box-shadow:inset 3px 0 var(--bad) }
+.ve-pane .cm-diag-number.cm-diag-warning { color:var(--warm); font-weight:700; box-shadow:inset 3px 0 var(--warm) }
+.ve-pane div.cm-diag { font:.82rem/1.45 var(--sans); white-space:pre-wrap; overflow-wrap:anywhere; padding:3px 12px 5px; background:var(--panel); user-select:text; -webkit-user-select:text }
+.ve-pane div.cm-diag-old { color:var(--quiet); opacity:.6 }
+.ve-pane div.cm-diag-error { color:var(--bad) }
+.ve-pane div.cm-diag-warning { color:var(--warm) }
+
+/* Find and replace. */
+.ve-pane .cm-find { display:grid; gap:6px; padding:8px 12px; font:.82rem var(--sans); background:var(--panel) }
+.ve-pane .cm-find-row { display:flex; align-items:center; gap:4px }
+.ve-pane .cm-find-field { display:flex; align-items:center; flex:0 1 300px; min-width:0; height:30px; padding-right:3px; background:var(--bg); border:1px solid var(--outline); border-radius:var(--radius) }
+.ve-pane .cm-find-field:focus-within { border-color:var(--accent) }
+.ve-pane .cm-find input { flex:1; min-width:0; height:100%; padding:0 9px; background:none; border:0; outline:none; color:var(--ink); font:.84rem var(--mono) }
+.ve-pane .cm-find button { min-height:28px; padding:2px 9px; border-radius:var(--radius); color:var(--text); font:500 .82rem var(--sans); white-space:nowrap }
+.ve-pane .cm-find button:hover { background:var(--lift); color:var(--ink) }
+.ve-pane .cm-find .cm-find-flag { min-height:22px; padding:0 6px; color:var(--quiet); font:500 .76rem var(--mono) }
+.ve-pane .cm-find-flag[aria-pressed=true] { background:var(--tint); color:var(--accent) }
+.ve-pane .cm-find-count { min-width:6.2em; padding-left:8px; color:var(--quiet); font-variant-numeric:tabular-nums }
+.ve-pane .cm-find-none .cm-find-count { color:var(--bad) }
+.ve-pane .cm-searchMatch-selected { background:var(--warm) }
+.ve-pane .cm-searchMatch-selected,.ve-pane .cm-searchMatch-selected * { color:var(--bg) }
+.ve-pane .cm-find .cm-find-more { min-height:28px; width:26px; padding:0; font-size:1.1rem; line-height:1; transition:transform .1s }
+.ve-pane .cm-find-more[aria-expanded=true] { transform:rotate(90deg) }
+.ve-pane .cm-find-second { padding-left:30px }
+.ve-pane .cm-find-second[hidden] { display:none }
+/* A steady block: with Vim keys the cursor is the only sign of where you are. */
+.ve-pane .cm-vimCursorLayer { animation:none!important }
+.ve-pane .cm-editor .cm-fat-cursor { background:var(--accent)!important; color:var(--bg)!important }
+.ve-pane .cm-editor:not(.cm-focused) .cm-fat-cursor { background:none!important; outline:1px solid var(--accent)!important; color:transparent!important }
+.ve-pane .cm-vim-panel { padding:6px 12px; font:.86rem var(--mono); background:var(--panel); color:var(--ink) }
+.ve-pane .cm-vim-panel>div,.ve-pane .cm-vim-panel>form { display:flex; align-items:baseline; gap:4px; width:100% }
+.ve-pane .cm-vim-panel input { flex:1; min-height:24px; border:0; padding:0; background:none; color:inherit; font:inherit; outline:none }
+.ve-pane .cm-vim-message { color:var(--ink) !important }
+.ve-doubt { margin:0 0 10px; color:var(--warm); font-weight:650 }

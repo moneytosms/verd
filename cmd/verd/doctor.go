@@ -107,7 +107,7 @@ func workspaceResult(ws string, c Checks) checkResult {
 	if err := os.MkdirAll(ws, 0o755); err != nil {
 		return checkResult{"fail", "workspace", fmt.Sprintf("cannot create: %v", err)}
 	}
-	return checkResult{"ok", "workspace", "creatable at " + ws}
+	return checkResult{"ok", "workspace", ws}
 }
 
 // langChecks: each language's compiler or run command is on PATH.

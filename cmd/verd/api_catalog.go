@@ -144,6 +144,22 @@ func apiTarget(ctx context.Context, cfg config.Config, s *store.Store, action st
 		args = args[:1]
 	}
 	lang := cfg.CLIDefaultLang()
+	load := workspace.LoadTemplate
+	indent := ""
+	if n := len(args); action == "edit" && n > 2 && args[n-2] == "--indent" {
+		unit, ok := map[string]string{"2": "  ", "4": "    ", "tab": "\t"}[args[n-1]]
+		if !ok {
+			return nil, usageError("--indent takes 2, 4 or tab")
+		}
+		indent, args = unit, args[:n-2]
+	}
+	if action == "edit" && len(args) > 1 && args[len(args)-1] == "--short" {
+		load = workspace.LoadShortTemplate
+		args = args[:len(args)-1]
+	}
+	if indent != "" {
+		load = workspace.Indented(indent, load)
+	}
 	if action == "edit" && len(args) == 3 && args[1] == "--lang" {
 		lang = args[2]
 		args = args[:1]
@@ -185,7 +201,7 @@ func apiTarget(ctx context.Context, cfg config.Config, s *store.Store, action st
 			}
 			solution.Path = lesson.Path
 		} else {
-			solution.Path, solution.Line, err = ensureSolution(cfg, p, lang)
+			solution.Path, solution.Line, err = startSolution(cfg, p, lang, singleTest(s, p), load)
 			if err != nil {
 				return nil, problemError("workspace", err)
 			}
@@ -213,6 +229,21 @@ func apiTarget(ctx context.Context, cfg config.Config, s *store.Store, action st
 		r.Samples = append(r.Samples, apiSample{sample.Input, sample.Output})
 	}
 	return r, nil
+}
+
+var manyTests = regexp.MustCompile(`(?i)(number of (the |independent )?(test ?cases?|tests|data ?sets?|scenarios)\b|(multiple|several) (independent )?(test ?cases|tests\b|data ?sets)|(test ?cases|tests|data ?sets|blocks) follow|(consists of|contains) \S+ (independent )?test ?cases)`)
+
+// severalTests reports whether the input starts with a number of tests. "Each test case" alone
+// does not say so: some problems write it about their only one.
+func severalTests(statement string) bool {
+	return manyTests.MatchString(strings.Join(strings.Fields(tagRE.ReplaceAllString(statement, " ")), " "))
+}
+
+// singleTest reports whether a cached statement clearly has one test per input. Unknown is false:
+// the usual loop then stays.
+func singleTest(s *store.Store, p cf.Problem) bool {
+	d, err := s.Detail(p.ContestID, p.Index)
+	return err == nil && d != nil && len(d.Statement) > 0 && !severalTests(d.Statement)
 }
 
 // Accept canonical main.<ext> only, not a sibling helper, arbitrary path or

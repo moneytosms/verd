@@ -27,7 +27,12 @@ type Detail struct {
 var (
 	floatHint = regexp.MustCompile(`(?i)absolute or relative error|absolute error|relative error`)
 	// "any of them" style Problems have many valid outputs; a plain compare would mislead.
-	anyHint  = regexp.MustCompile(`(?i)print any|output any|any of (them|these)|(multiple|several) (valid )?(answers|solutions)|if there are multiple`)
+	anyHint = regexp.MustCompile(`(?i)(print|output|find|report|return) any (one )?(of (them|these)|(possible |valid |correct |suitable |optimal )?(answer|solution|pair|sequence|permutation|array|string))|any (of (them|these)|valid \w+|correct \w+) (will be|is|are) accepted|(multiple|several|more than one) (valid |possible |correct |optimal |suitable |such )*(answers|solutions|ways|permutations|arrangements)`)
+	// In the output section the instruction is about the answer, so less is enough. In the story
+	// "chooses any element" or "any of these minutes" says nothing about it.
+	anyOutput = regexp.MustCompile(`(?i)\b(print|output|find|report|return) any\b|if there (are|exist) (multiple|several)`)
+	// Some statements never say it: an output that lists the choices you made has others as good.
+	choices  = regexp.MustCompile(`(?i)\b(numbers|integers|indices|positions|elements|lines)\b[^.]{0,80}\b(chosen|chose|erased|swapped|swapping|in each operation|for the (\w+ ){1,3}operation|describ\w+ (the|an|each|your) (\w+ )?(operation|move))\b`)
 	limitNum = regexp.MustCompile(`[0-9]+(?:\.[0-9]+)?|\.[0-9]+`)
 )
 
@@ -60,7 +65,7 @@ func Parse(page []byte) (*Detail, error) {
 	case d.Interactive: // never run locally, so no Comparison Mode hint
 	case floatHint.MatchString(text):
 		d.Hint = "float"
-	case anyHint.MatchString(text):
+	case anyAnswer(prose, text):
 		d.Hint = "none"
 	}
 
@@ -120,8 +125,27 @@ func preText(pre *goquery.Selection) string {
 	return strings.Trim(s, "\n") + "\n"
 }
 
+// anyAnswer reports whether the problem accepts more than one answer.
+func anyAnswer(st *goquery.Selection, text string) bool {
+	output := strings.Join(strings.Fields(st.Find(".output-specification").Text()), " ")
+	return anyHint.MatchString(text) || anyOutput.MatchString(output) || choices.MatchString(output)
+}
+
 // DefaultMode is the Comparison Mode to start with: the parsed hint, else tokens.
 func (d *Detail) DefaultMode() string {
+	if d.Hint == "float" {
+		return d.Hint
+	}
+	// Read again rather than trusted: a problem saved by an older verd may carry a hint from the
+	// story ("for any of these minutes"), or, from CSES, none where any answer will do.
+	if d.Statement != "" {
+		if doc, err := goquery.NewDocumentFromReader(strings.NewReader(d.Statement)); err == nil {
+			if anyAnswer(doc.Selection, strings.Join(strings.Fields(doc.Text()), " ")) {
+				return "none"
+			}
+			return "tokens"
+		}
+	}
 	if d.Hint != "" {
 		return d.Hint
 	}

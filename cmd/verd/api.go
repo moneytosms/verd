@@ -9,7 +9,9 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
+	"github.com/moneytosms/verd/internal/cf"
 	"github.com/moneytosms/verd/internal/stats"
 	"github.com/moneytosms/verd/internal/workspace"
 )
@@ -61,7 +63,13 @@ func runAPI(out io.Writer, path string, args []string) error {
 			}
 		}
 	}
-	if err := json.NewEncoder(out).Encode(response); err != nil {
+	if raw, ok := response.Result.(json.RawMessage); ok {
+		// Already compact JSON: don't make the encoder scan a whole catalog again.
+		_, err = fmt.Fprintf(out, `{"schema_version":1,"ok":true,"result":%s}`+"\n", raw)
+	} else {
+		err = json.NewEncoder(out).Encode(response)
+	}
+	if err != nil {
 		return &exitError{2, err.Error()}
 	}
 	if exit != 0 {
@@ -72,7 +80,7 @@ func runAPI(out io.Writer, path string, args []string) error {
 
 func dispatchAPI(ctx context.Context, path string, args []string) (any, error) {
 	if len(args) == 0 {
-		return nil, usageError("expected list, problem, edit, read, save, test, stats or doctor")
+		return nil, usageError("expected list, catalog, problem, edit, read, save, test, cases, stress, mark, stats, insights, account, sync or doctor")
 	}
 	action, rest := args[0], args[1:]
 	if action == "doctor" {
@@ -88,6 +96,9 @@ func dispatchAPI(ctx context.Context, path string, args []string) (any, error) {
 	if action == "read" || action == "save" {
 		return apiSource(cfg, action, rest, os.Stdin)
 	}
+	if action == "account" {
+		return apiAccount(path, rest)
+	}
 	s, err := openStore()
 	if err != nil {
 		return nil, problemError("store", err)
@@ -99,6 +110,30 @@ func dispatchAPI(ctx context.Context, path string, args []string) (any, error) {
 			return nil, usageError("stats takes no arguments")
 		}
 		return stats.Snapshot(ctx, s, cfg.Handle)
+	case "catalog":
+		if len(rest) != 0 {
+			return nil, usageError("catalog takes no arguments")
+		}
+		return apiCatalog(ctx, s)
+	case "insights":
+		if len(rest) != 0 {
+			return nil, usageError("insights takes no arguments")
+		}
+		return apiInsights(cfg, s, time.Now())
+	case "cases":
+		return apiCaseAction(cfg, s, rest, os.Stdin)
+	case "stress":
+		return apiStress(ctx, cfg, s, rest)
+	case "big":
+		return apiBig(ctx, cfg, s, rest)
+	case "template":
+		return apiTemplate(cfg, rest)
+	case "editorial":
+		return apiEditorialFor(ctx, cfg, s, cf.New(cf.BaseURL), rest)
+	case "mark":
+		return apiMark(ctx, s, rest)
+	case "sync":
+		return apiSync(ctx, cfg, s, rest)
 	case "list":
 		return apiList(ctx, cfg, s, rest)
 	case "problem", "edit":

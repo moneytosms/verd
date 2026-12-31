@@ -18,6 +18,7 @@ func TestExplain(t *testing.T) {
 	}{
 		{"asan", Result{Verdict: RE, Stderr: asan}, "past the end of a heap", "/home/u/1/A/main.cpp:12"},
 		{"python", Result{Verdict: RE, Stderr: py}, "List index", "/w/main.py:4"},
+		{"split sign", Result{Verdict: RE, Stderr: "  File \"/w/main.py\", line 5\n    if w % 2 = =0:\n             ^\nSyntaxError: invalid syntax\n"}, "Take out the space: ==", "/w/main.py:5"},
 		{"segv", Result{Verdict: RE, Signal: "SIGSEGV"}, "Invalid memory access", ""},
 		{"fpe", Result{Verdict: RE, Signal: "SIGFPE"}, "division or modulo by zero", ""},
 		{"exit", Result{Verdict: RE, ExitCode: 3}, "code 3", ""},

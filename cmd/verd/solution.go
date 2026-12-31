@@ -46,6 +46,11 @@ func solutionRef(cfg config.Config, p cf.Problem, lang string) (workspace.Ref, e
 // ensureSolution creates the Solution from the user's Template if absent; it never overwrites.
 // line is where the editor cursor should start.
 func ensureSolution(cfg config.Config, p cf.Problem, lang string) (path string, line int, err error) {
+	return startSolution(cfg, p, lang, false, workspace.LoadTemplate)
+}
+
+// startSolution is ensureSolution with a choice of default Template.
+func startSolution(cfg config.Config, p cf.Problem, lang string, single bool, load func(string, string, config.Lang) (string, error)) (path string, line int, err error) {
 	l, err := langOf(cfg, lang)
 	if err != nil {
 		return "", 0, err
@@ -60,12 +65,13 @@ func ensureSolution(cfg config.Config, p cf.Problem, lang string) (path string, 
 			return "", 0, fmt.Errorf("template for %s at %s: %w", lang, l.Template, err)
 		}
 	} else {
-		tmpl, err = workspace.LoadTemplate(cfg.TemplatesPath(), lang, l)
+		tmpl, err = load(cfg.TemplatesPath(), lang, l)
 		if err != nil {
 			return "", 0, err
 		}
 	}
 	vars := workspace.NewVars(p.ContestID, p.Index, p.Name, cfg.Handle, time.Now())
+	vars.Single = single
 	path, line, _, err = workspace.New(cfg.Workspace).Ensure(p.ContestID, p.Index, lang, l, tmpl, vars)
 	return path, line, err
 }

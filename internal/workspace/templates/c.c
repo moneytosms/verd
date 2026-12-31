@@ -26,8 +26,12 @@ void solve(void) {
 }
 
 int main(void) {
+{{- if .Single}}
+    solve();
+{{- else}}
     int T = 1;
     scanf("%d", &T);
     while (T--) solve();
+{{- end}}
     return 0;
 }

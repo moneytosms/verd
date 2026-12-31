@@ -54,6 +54,13 @@ func (d *diagramStore) register(response payload) {
 		}
 	}
 	visit(result["rich"])
+	// An editorial is several texts.
+	parts, _ := result["parts"].([]any)
+	for _, part := range parts {
+		if p, ok := part.(payload); ok {
+			visit(p["rich"])
+		}
+	}
 }
 
 func (d *diagramStore) load(ctx context.Context, args []string) payload {

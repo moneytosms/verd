@@ -73,6 +73,7 @@ type Result struct {
 	Note     string // e.g. "output limit exceeded", "killed by signal"
 	Signal   string // fatal signal name, e.g. "SIGSEGV"; "" if none
 	LimitMS  int    // effective time limit (with multiplier); 0 = unlimited
+	Text     string // why numbers kept as text may explain a wrong answer; "" otherwise
 	LimitMB  int    // memory limit; 0 = unchecked
 }
 
@@ -439,13 +440,20 @@ func (r *run) judgeOutput(t workspace.Test, res *Result) {
 	switch {
 	case len(r.spec.Checker) > 0:
 		res.Verdict, res.Note = r.check(t, res.Output)
+	case mode == None && res.Expected != "" && sameTokens(res.Expected, res.Output):
+		res.Verdict = AC // One of several answers, and certainly a right one.
 	case mode == None, strings.HasPrefix(t.Name, "custom-") && strings.TrimSpace(res.Expected) == "": // no answer yet: just show the output
 		res.Verdict = Unk
 	case ok:
 		res.Verdict = AC
 	default:
-		res.Verdict, res.Mismatch = WA, mm
+		res.Verdict, res.Mismatch, res.Text = WA, mm, textNumbers(r.spec.Solution, res.Input)
 	}
+}
+
+func sameTokens(want, got string) bool {
+	ok, _ := Compare(Tokens, want, got, 0)
+	return ok
 }
 
 // check runs the custom checker on a finished test: checker <input> <output> <answer>, exit 0 = AC.

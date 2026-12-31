@@ -1,23 +1,33 @@
 # Verd's built-in editor
 
-Start solving to open your normal workspace file in the Solution tab. Prefer
-another editor? Select the external-editor option in desktop settings. Both
-paths work with the same solution and tests.
+Start solving to open your normal workspace file in the built-in editor. The
+caret starts inside `solve` or `main`. Prefer another editor? Select the
+external-editor option in desktop settings. Both paths work with the same
+solution and tests.
 
-- Save with **Ctrl/Cmd + S**. Run tests saves pending changes before execution.
+- Changes save 1.2 s after you stop typing, and before switching problem or
+  language. Turn **Save while you type** off in settings to save by hand with
+  **Ctrl/Cmd + S**. A failed or conflicting save keeps the draft and offers
+  **Save again** or **Discard my changes**. **Ctrl/Cmd + Enter** runs tests.
+- C, C++, Python, Java, Rust, Go and JavaScript use Lezer grammars, loaded per
+  language. Brackets close themselves and indentation follows the syntax.
+- Compiler errors and warnings appear under their lines. A message leaves when
+  you edit its line.
 - **Ctrl/Cmd + F** opens find and replace. **Tab** indents; **Escape**, then
   **Tab** lets keyboard users move out. Enable Vim in settings for normal,
-  insert and visual modes, motions, operators, search, undo and `:w`.
+  insert and visual modes (block too: **Ctrl + V**), motions, operators,
+  search, undo and `:w`. `:q` returns to the problem list; `:wq`, `:x` and `ZZ`
+  save first. Your own mappings go in **Settings**, under the Vim keys switch.
 - **Reload** requires confirmation when the editor has unsaved changes. If
   another program has saved the same file, copy your draft before reloading.
-- **Review submission** saves and rereads the file. **Copy code** puts its
+- **Submit** saves and rereads the file. **Copy code and open** puts its
   contents on the system clipboard, which other apps may be able to read.
   Opening the judge window or browser sends only the official page URL, never
   your code. Select a language, paste and submit on the official page yourself.
   The isolated judge window uses a temporary session by default. Remembered
   sign-in is opt-in where supported. The offline lesson has no submission.
 
-No autosave, browser storage or background code upload. Source is UTF-8 up to
+No browser storage or background code upload. Source is UTF-8 up to
 1 MiB. Existing LF and CRLF files keep their line endings; mixed line endings
 normalize on edit. See [the CLI protocol](../../docs/cli-api.md). Saves use
 a directory lock between Verd processes, a revision check, a synced temporary
@@ -29,7 +39,7 @@ programs writing the same file at once.
 
 Normal desktop builds embed the committed JS and CSS. No Node process, CDN
 or runtime network is needed. Change `code.js` (editor features), `vim.js`
-(optional bindings), `../frontend/editor.js` (integration, save, review) or
+(optional bindings), `caret.js`, `diagnostics.js`, `grammars/`, `../frontend/editor.js` (integration, save, review) or
 `../frontend/editor.css` (layout). Rebuild only when bundle inputs change.
 
 The same command regenerates the separate `../frontend/katex.js` module from
@@ -49,8 +59,8 @@ go test ./cmd/verd -run TestSourceEditor
 
 The lock file pins package versions and tarball integrity. npm needs access to
 its registry or a populated cache. Do not omit esbuild's platform-specific
-optional package. The script bundles CodeMirror 6, stream syntax modes, and
-the optional Vim plugin as separate, local ES modules. Unknown extensions use
+optional package. The script bundles CodeMirror 6, the grammars (C#, Kotlin
+and TypeScript use stream modes), and the optional Vim plugin as separate, local ES modules. Unknown extensions use
 plain text. It emits third-party notices into both LICENSES.txt and the embedded
 editor entry. Commit the rebuilt assets, including removed old chunks.
 

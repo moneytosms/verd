@@ -171,4 +171,8 @@ func TestGenSeesGrowingSize(t *testing.T) {
 	if r.Kind != Mismatch || r.Input != "4\n" || r.Seed != 91 { // SIZE is 4 for seeds 91..120
 		t.Fatalf("%+v", r)
 	}
+	s.Scale = 20
+	if r, _ = final(Run(context.Background(), s)); r.Kind != Mismatch || r.Input != "20\n" {
+		t.Fatalf("scaled: %+v", r)
+	}
 }

@@ -65,6 +65,8 @@ type TemplateVars struct {
 	Time    string // 15:04
 	// DateTime is "2006-01-02 15:04".
 	DateTime string
+	// Single is set when the statement is known to hold one test per input, so there is no count to read.
+	Single bool
 }
 
 func NewVars(contest int, index, name, handle string, now time.Time) TemplateVars {
@@ -146,6 +148,39 @@ func LoadTemplate(dir, langKey string, l config.Lang) (string, error) {
 		return string(b), nil
 	}
 	return "", nil
+}
+
+// LoadShortTemplate is LoadTemplate with a few plain lines in place of the full default.
+// A Template of the user's own still wins.
+func LoadShortTemplate(dir, langKey string, l config.Lang) (string, error) {
+	name := templateFile(langKey, l)
+	if _, err := os.Stat(filepath.Join(dir, name)); errors.Is(err, fs.ErrNotExist) {
+		if b, err := defaultTemplates.ReadFile("templates/short." + name); err == nil {
+			return string(b), nil
+		}
+	}
+	return LoadTemplate(dir, langKey, l)
+}
+
+// Indented makes load's built-in Templates use unit for each level. A Template of the
+// user's own is left as it was written.
+func Indented(unit string, load func(string, string, config.Lang) (string, error)) func(string, string, config.Lang) (string, error) {
+	return func(dir, langKey string, l config.Lang) (string, error) {
+		text, err := load(dir, langKey, l)
+		if err != nil {
+			return "", err
+		}
+		if _, err := os.Stat(filepath.Join(dir, templateFile(langKey, l))); !errors.Is(err, fs.ErrNotExist) {
+			return text, nil
+		}
+		lines := strings.Split(text, "\n")
+		for i, line := range lines {
+			body := strings.TrimLeft(line, " ")
+			deep := len(line) - len(body)
+			lines[i] = strings.Repeat(unit, deep/4) + strings.Repeat(" ", deep%4) + body
+		}
+		return strings.Join(lines, "\n"), nil
+	}
 }
 
 // InitTemplates writes the embedded default Templates into dir, skipping files that exist unless force.

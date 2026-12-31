@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -37,8 +38,11 @@ func locateCLI(exe, digest string) (string, error) {
 }
 
 var (
-	problemID = regexp.MustCompile(`(?i)^([1-9][0-9]{0,8}[A-Z][A-Z0-9]{0,7}|cses:?[1-9][0-9]{0,8}|0First)$`)
-	langName  = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_+.-]{0,47}$`)
+	problemID  = regexp.MustCompile(`(?i)^([1-9][0-9]{0,8}[A-Z][A-Z0-9]{0,7}|cses:?[1-9][0-9]{0,8}|0First)$`)
+	langName   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_+.-]{0,47}$`)
+	handleName = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,24}$`)
+	lineNumber = regexp.MustCompile(`^[1-9][0-9]{0,6}$`)
+	customName = regexp.MustCompile(`^custom-[1-9][0-9]{0,5}$`)
 )
 
 func target(s string) bool {
@@ -110,14 +114,33 @@ func command(action string, args []string) ([]string, bool) {
 	switch action {
 	case "list":
 		valid = listFlags(args)
-	case "problem":
+	case "problem", "editorial":
 		valid = n == 1 && target(args[0])
-	case "doctor", "stats":
+	case "doctor", "stats", "catalog", "insights", "syncHistory":
 		valid = n == 0
+	case "mark":
+		valid = n == 2 && target(args[0]) && (args[1] == "solved" || args[1] == "clear")
+	case "account":
+		valid = n == 1 && (args[0] == "" || handleName.MatchString(args[0]))
 	case "edit":
-		valid = n > 0 && target(args[0]) && language(args[1:])
-	case "test":
+		rest := slices.Clone(args)
+		if n > 2 && args[n-2] == "--indent" {
+			valid = slices.Contains([]string{"2", "4", "tab"}, args[n-1])
+			if !valid {
+				break
+			}
+			rest = rest[:n-2]
+		}
+		if len(rest) > 1 && rest[len(rest)-1] == "--short" {
+			rest = rest[:len(rest)-1]
+		}
+		valid = len(rest) > 0 && target(rest[0]) && language(rest[1:])
+	case "test", "big":
 		valid = n == 1 && filepath.IsAbs(args[0])
+	case "stress":
+		valid = (n == 2 && args[0] == "files" || args[0] == "run" && (n == 2 || n == 3 && args[2] == "--large")) && filepath.IsAbs(args[1])
+	case "template":
+		valid = n >= 2 && filepath.IsAbs(args[1]) && (n == 2 && (args[0] == "undo" || args[0] == "reset") || n == 3 && args[0] == "save" && lineNumber.MatchString(args[2]))
 	case "learn":
 		valid = language(args)
 	case "redo":
@@ -133,6 +156,9 @@ func command(action string, args []string) ([]string, bool) {
 	}
 	if action == "learn" || action == "redo" || action == "replay" {
 		return append(append([]string{action}, args...), "--json"), true
+	}
+	if action == "syncHistory" {
+		action = "sync"
 	}
 	return append([]string{"api", action}, args...), true
 }
@@ -169,6 +195,57 @@ func execute(ctx context.Context, path string, argv []string) payload {
 }
 
 func executeWithInput(ctx context.Context, path string, argv []string, input io.Reader) payload {
+	out, code, failed := runCLI(ctx, path, argv, input)
+	if failed != nil {
+		return failed
+	}
+	var response payload
+	if json.Unmarshal(out, &response) == nil && response["schema_version"] == float64(1) {
+		ok, typed := response["ok"].(bool)
+		_, result := response["result"].(payload)
+		e, hasError := response["error"].(payload)
+		_, hasMessage := e["message"].(string)
+		_, hasCode := e["code"].(string)
+		if typed && (ok && result && code < 2 || !ok && hasError && hasCode && hasMessage) {
+			return response
+		}
+	}
+	return protocolFailure()
+}
+
+// executeRaw passes a large successful result through undecoded: Wails encodes
+// it again anyway, and a map of a whole catalog costs tens of milliseconds.
+func executeRaw(ctx context.Context, path string, argv []string) payload {
+	out, code, failed := runCLI(ctx, path, argv, nil)
+	if failed != nil {
+		return failed
+	}
+	var response struct {
+		Version int             `json:"schema_version"`
+		OK      bool            `json:"ok"`
+		Result  json.RawMessage `json:"result"`
+		Error   *struct {
+			Code    *string `json:"code"`
+			Message *string `json:"message"`
+		} `json:"error"`
+	}
+	if json.Unmarshal(out, &response) == nil && response.Version == 1 {
+		if response.OK && code < 2 && len(response.Result) > 0 && response.Result[0] == '{' {
+			return payload{"schema_version": 1, "ok": true, "result": response.Result}
+		}
+		if e := response.Error; !response.OK && e != nil && e.Code != nil && e.Message != nil {
+			return failure(*e.Code, *e.Message)
+		}
+	}
+	return protocolFailure()
+}
+
+func protocolFailure() payload {
+	return failure("protocol", "Expected Verd JSON v1. Rebuild the desktop and CLI together.")
+}
+
+// runCLI returns the CLI's stdout and exit status, or the failure to report.
+func runCLI(ctx context.Context, path string, argv []string, input io.Reader) ([]byte, int, payload) {
 	var stdout boundedOutput
 	cmd := exec.CommandContext(ctx, path, argv...)
 	cmd.Stdout = &stdout
@@ -186,29 +263,18 @@ func executeWithInput(ctx context.Context, path string, argv []string, input io.
 	err := cmd.Run()
 	if ctx.Err() != nil {
 		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-			return failure("timeout", "Verd timed out. Try again or run verd doctor.")
+			return nil, 0, failure("timeout", "Verd timed out. Try again or run verd doctor.")
 		}
-		return failure("cancelled", "Run cancelled.")
+		return nil, 0, failure("cancelled", "Run cancelled.")
 	}
 	if err != nil {
 		var exit *exec.ExitError
 		if !errors.As(err, &exit) || exit.ExitCode() < 1 || exit.ExitCode() > 2 {
-			return failure("process", "Could not run Verd. Check your installation.")
+			return nil, 0, failure("process", "Could not run Verd. Check your installation.")
 		}
 	}
 	if stdout.overflow {
-		return failure("oversize", "Verd returned more than 8 MiB. Reduce the result size.")
+		return nil, 0, failure("oversize", "Verd returned more than 8 MiB. Reduce the result size.")
 	}
-	var response payload
-	if json.Unmarshal(stdout.buf.Bytes(), &response) == nil && response["schema_version"] == float64(1) {
-		ok, typed := response["ok"].(bool)
-		_, result := response["result"].(payload)
-		e, hasError := response["error"].(payload)
-		_, hasMessage := e["message"].(string)
-		_, hasCode := e["code"].(string)
-		if typed && (ok && result && cmd.ProcessState.ExitCode() < 2 || !ok && hasError && hasCode && hasMessage) {
-			return response
-		}
-	}
-	return failure("protocol", "Expected Verd JSON v1. Rebuild the desktop and CLI together.")
+	return stdout.buf.Bytes(), cmd.ProcessState.ExitCode(), nil
 }

@@ -87,24 +87,31 @@ func Detail(ctx context.Context, s *store.Store, c *cf.Client, p cf.Problem, for
 	return d, s.SaveDetail(p.ContestID, p.Index, d, now)
 }
 
-const submissionPage = 100
+// Most syncs need one small page. A first sync grows the pages: the API is rate limited per call.
+const submissionPage, submissionPageMax = 100, 1000
 
 // Submissions syncs the user's Submissions incrementally: newest pages first, stopping at the
 // first Submission already stored with a final verdict (everything older is already known).
 // ponytail: a long-ago rejudge of an old Submission is not picked up; manual full resync if it matters.
+//
+// Nothing is saved until the last page: a partial first sync would leave the newest Submissions
+// known and the older ones unreachable.
 func Submissions(ctx context.Context, s *store.Store, c *cf.Client, handle string) (int, error) {
-	added := 0
-	for from := 1; ; from += submissionPage {
-		page, err := c.UserStatus(ctx, handle, from, submissionPage)
-		if err != nil {
-			return added, err
+	var fresh []cf.Submission
+	size := submissionPage
+	for from := 1; ; from += size {
+		if from > 1 {
+			size = submissionPageMax
 		}
-		var fresh []cf.Submission
-		stop := len(page) < submissionPage
+		page, err := c.UserStatus(ctx, handle, from, size)
+		if err != nil {
+			return 0, err
+		}
+		stop := len(page) < size
 		for _, sub := range page {
 			known, err := s.KnownFinal(sub.ID)
 			if err != nil {
-				return added, err
+				return 0, err
 			}
 			if known {
 				stop = true
@@ -112,12 +119,8 @@ func Submissions(ctx context.Context, s *store.Store, c *cf.Client, handle strin
 			}
 			fresh = append(fresh, sub)
 		}
-		if err := s.SaveSubmissions(fresh); err != nil {
-			return added, err
-		}
-		added += len(fresh)
 		if stop {
-			return added, nil
+			return len(fresh), s.SaveSubmissions(fresh)
 		}
 	}
 }

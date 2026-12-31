@@ -253,6 +253,10 @@ func TestModeNoneAndFloat(t *testing.T) {
 	if res, _ := f.run(src, "python", tests, func(s *Spec) { s.Mode = None }); res[0].Verdict != Unk {
 		t.Fatalf("none: %+v", res[0])
 	}
+	right := f.write("right.py", "print('0.3333333333')\n")
+	if res, _ := f.run(right, "python", tests, func(s *Spec) { s.Mode = None }); res[0].Verdict != AC {
+		t.Fatalf("none, the sample's own answer: %+v", res[0])
+	}
 }
 
 // A big parent must not make a small child look big (children inherit the parent's peak RSS).

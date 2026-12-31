@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"sync/atomic"
+	"time"
 
 	"github.com/wailsapp/wails/v2"
 	"github.com/wailsapp/wails/v2/pkg/options"
@@ -16,7 +17,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-//go:embed frontend/index.html frontend/*.css frontend/*.js
+//go:embed frontend/index.html frontend/*.css frontend/*.js frontend/*.woff2 frontend/fonts-LICENSE.txt
 var assets embed.FS
 
 func main() {
@@ -50,10 +51,11 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
-	var dirty atomic.Bool
+	app.warm()
+	var dirty, asked, leaving atomic.Bool
 	err = wails.Run(&options.App{
 		Title: "Verd", Width: 1260, Height: 804, MinWidth: 840, MinHeight: 570,
-		BackgroundColour: options.NewRGB(23, 34, 44),
+		BackgroundColour: options.NewRGB(25, 28, 26),
 		AssetServer:      &assetserver.Options{Assets: files},
 		Bind:             []any{app},
 		OnStartup: func(ctx context.Context) {
@@ -64,6 +66,16 @@ func main() {
 					}
 				}
 			})
+			// On a small laptop the usual size would hang over the edge of the screen.
+			if screens, err := runtime.ScreenGetAll(ctx); err == nil {
+				for _, s := range screens {
+					if s.IsCurrent && (s.Size.Width < 1280 || s.Size.Height < 880) {
+						runtime.WindowMaximise(ctx)
+					}
+				}
+			}
+			runtime.EventsOn(ctx, "verd:leaving", func(...any) { leaving.Store(true) })
+			runtime.EventsOn(ctx, "verd:heard", func(...any) { asked.Store(false) })
 			app.dialog.Lock()
 			app.save = func(format string) (string, error) {
 				return runtime.SaveFileDialog(ctx, runtime.SaveDialogOptions{
@@ -90,7 +102,30 @@ func main() {
 			app.listen(false)
 			app.bridgeMu.Unlock()
 		},
+		OnDomReady: func(context.Context) {
+			// A fresh page has nothing unsaved, whatever the one before it said.
+			dirty.Store(false)
+			asked.Store(false)
+			revivePage()
+		},
 		OnBeforeClose: func(ctx context.Context) bool {
+			if leaving.Load() {
+				return false
+			}
+			// The page saves and quits, or asks in its own words. The plain box is for when it
+			// has not answered: asked again while the first request is still open.
+			if asked.CompareAndSwap(false, true) {
+				runtime.EventsEmit(ctx, "verd:closing")
+				// Even with nothing unsaved the page notes the cursor, marks and undo first.
+				// A page that does not answer must not keep the window open.
+				time.AfterFunc(1500*time.Millisecond, func() {
+					if asked.Load() && !dirty.Load() {
+						leaving.Store(true)
+						runtime.Quit(ctx)
+					}
+				})
+				return true
+			}
 			if !dirty.Load() {
 				return false
 			}

@@ -12,6 +12,11 @@ verd api edit 0First --lang python
 verd api test "$HOME/verd/0/First/main.py"  # example with default workspace
 ```
 
+`verd api edit ID --short` starts a new file with a few plain lines instead of
+verd's full template. `--indent 2`,
+`4` or `tab`, given last, sets how those templates are indented. A template of
+your own is always used as it is.
+
 The starter deliberately gets 1 of 3 tests right. Correct the division in
 the file, run the last command again, and look for 3 of 3. Editing the same
 target again keeps your changes.
@@ -28,7 +33,7 @@ target again keeps your changes.
 Check the schema version and ignore additional fields. Handle failures using
 the code, not the English text. Codes include `invalid_arguments`, `config`,
 `store`, `workspace`, `language`, `refresh`, `detail`, `test_setup`, `runner`,
-`cancelled` and `internal`. Missing or malformed stdout is a transport failure,
+`cancelled`, `source`, `conflict`, `account` and `internal`. Missing or malformed stdout is a transport failure,
 not a verdict. Use `verd help api` for human-readable usage.
 
 ## Commands
@@ -80,6 +85,58 @@ not a verdict. Use `verd help api` for human-readable usage.
   (16 KiB per field, 256 KiB shared, 500 test rows, 32 diagnostics); when
   truncated, totals still count every completed test. Use `verd test FILE -v`
   for the human report. Interrupting a request is not a passing verdict.
+
+- **catalog** returns the whole local archive in list order:
+  `{revision, tags, rows}`. Each row is
+  `[id, source, name, rating, [tag index...], status, solved_count, url]`,
+  where status is 0 unsolved, 1 attempted or 2 solved. An empty `url` means
+  `https://codeforces.com/problemset/problem/CONTEST/INDEX`. `revision`
+  changes when the content does.
+- **insights** returns profile stats from the cache: `handle, rating,
+  max_rating, rank, streak, max_streak, solved, attempted, submissions,
+  ac_rate` (0 to 1), `history` (`contest, rating, delta, at`, oldest first),
+  `days` (accepted per local day, last 371 days), `by_rating`, `verdicts`,
+  `tags, strengths, weaknesses, band`, up to 20 `unsolved`,
+  `synced_at` (Unix seconds, 0 if never) and `lang`, the language most recent
+  submissions use (`""` if unknown).
+- **cases list FILE** returns `{tests: [{name, custom, input, expected}]}`,
+  samples first. A field is cut at 256 KiB, and all fields share 3 MiB; such a
+  test has `truncated: true` and should not be saved back. It works offline
+  and writes cached samples that are missing.
+- **cases save FILE [--name custom-N]** reads `{"input":"...","expected":"..."}`
+  from stdin, up to 1 MiB of UTF-8 each. Without a name it creates the next
+  custom test. Returns `{name, tests}`.
+- **cases delete FILE --name custom-N** returns `{tests}`. Samples cannot be
+  saved over or deleted.
+- **stress files FILE** creates `brute` and `gen` beside a solution if missing
+  and returns `{files: [{kind, path, untouched}]}`. `read` and `save` accept
+  `--helper brute|gen` after `--lang NAME` to edit them.
+- **stress run FILE [--large]** tries random inputs for up to 20 seconds; `--large`
+  gives the generator a `SIZE` 20 times as big. Returns `{kind,
+  iterations, time_ms, seed, input, expected, actual, detail, truncated}`.
+  `kind` is `limit` (no difference found), `mismatch`, `solution-re`,
+  `solution-tle` or `error` (a helper failed).
+- **big FILE** times a solution on one made-up input as large as the problem
+  allows, and returns `{status, name, n, time_ms, limit_ms, small}`. `small` is
+  the smallest input the statement allows, left out when unsure. `status` is
+  `fast`, `slow`, or `unclear` when the format could not be worked out or the
+  program stopped. The answer is not checked.
+- **template save FILE LINE** makes a solution the start of every new file in
+  its language. The opening comment is rewritten for each problem and the
+  editor starts at the end of `LINE`. **template undo FILE** takes the last
+  change back, **template reset FILE** returns to verd's own. Returns
+  `{lang, changed}`.
+- **editorial ID** (network, then cached) returns `{status, url, parts:
+  [{title, hint, rich}]}` in the order to reveal them. `status` is `ok`,
+  `none`, `not-english`, `unsupported`, or `unsplit` when the post covers the
+  whole contest and has nothing for this problem alone.
+- **mark ID solved|clear** sets or removes a manual mark and returns
+  `{id, status}`. An accepted submission stays solved after `clear`.
+- **account HANDLE** saves the Codeforces handle to the config; `""` clears it.
+- **sync** fetches submissions and rating for that handle and returns
+  `{handle, submissions, rating}`, where `submissions` counts new ones. It
+  uses the network and gives up after 55 seconds. Changing the handle
+  replaces the cached history on the next sync.
 
 IDs: `1900A`, `cses:1068`, or `0First` (local lesson). Official HTTPS problem
 URLs work too. For a live round or gym, use the original URL with **problem**

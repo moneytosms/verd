@@ -143,3 +143,35 @@ func TestDefaultCppTemplateBuildsWithDebugHeader(t *testing.T) {
 		}
 	}
 }
+
+// The short start is only a default: a Template of the user's own wins.
+func TestLoadShortTemplate(t *testing.T) {
+	dir := t.TempDir()
+	l := config.Lang{Ext: "py"}
+	short, err := LoadShortTemplate(dir, "python", l)
+	if err != nil || strings.Contains(short, "def ") || !strings.Contains(short, "{{cursor}}") {
+		t.Fatal(short, err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "python.py"), []byte("mine"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := LoadShortTemplate(dir, "python", l); got != "mine" || err != nil {
+		t.Fatal(got, err)
+	}
+}
+
+func TestIndented(t *testing.T) {
+	dir := t.TempDir()
+	l := config.Lang{Ext: "cpp"}
+	text, err := Indented("\t", LoadShortTemplate)(dir, "cpp", l)
+	if err != nil || !strings.Contains(text, "\n\t{{cursor}}") {
+		t.Fatalf("%q %v", text, err)
+	}
+	const own = "    mine"
+	if err := os.WriteFile(filepath.Join(dir, "cpp.cpp"), []byte(own), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if text, err = Indented("\t", LoadTemplate)(dir, "cpp", l); text != own || err != nil {
+		t.Fatalf("%q %v", text, err)
+	}
+}

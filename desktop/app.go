@@ -45,12 +45,41 @@ type App struct {
 	writing    sync.Mutex
 	judgeMu    sync.Mutex
 	cancelRun  context.CancelFunc
+	cancelBig  context.CancelFunc
+	warmed     map[string]chan payload
+	warmedAt   time.Time
 }
 
 func newApp(path string, cliErr error) *App {
 	ctx, stop := context.WithCancel(context.Background())
 	return &App{ctx: ctx, stop: stop, path: path, cliErr: cliErr, files: make(map[string]bool), prepared: make(map[string]solution),
 		inbox: make(chan cf.Problem, 1), slots: make(chan struct{}, 4)}
+}
+
+// warm starts the first screen's reads while the WebView is still booting. Each
+// answer serves one request, and only during startup, so nothing can go stale.
+func (a *App) warm() {
+	a.warmed = map[string]chan payload{"catalog": make(chan payload, 1), "insights": make(chan payload, 1)}
+	a.warmedAt = time.Now()
+	for action, answer := range a.warmed {
+		a.settings.RLock()
+		go func() {
+			defer a.settings.RUnlock()
+			answer <- a.run(action, nil)
+		}()
+	}
+}
+
+// takeWarm returns the pending answer for this action, if it has not been used yet.
+func (a *App) takeWarm(action string) chan payload {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	answer := a.warmed[action]
+	delete(a.warmed, action)
+	if time.Since(a.warmedAt) > 5*time.Second {
+		return nil
+	}
+	return answer
 }
 
 func configPath() string { return filepath.Join(config.Dir(), "config.toml") }
@@ -146,6 +175,37 @@ func (a *App) Cancel() bool {
 	}
 	a.cancelRun()
 	return true
+}
+
+// showFolder opens the workspace in the file manager.
+func (a *App) showFolder() payload {
+	cfg, err := config.Load(configPath())
+	if err != nil {
+		return failure("folder", err.Error())
+	}
+	dir := workspace.New(cfg.Workspace).Root
+	if stat, err := os.Stat(dir); err != nil || !stat.IsDir() {
+		return failure("folder", "The folder does not exist yet. It is made with your first solution.")
+	}
+	opener := "xdg-open"
+	if runtime.GOOS == "darwin" {
+		opener = "/usr/bin/open"
+	}
+	cmd := exec.Command(opener, dir)
+	if err := cmd.Start(); err != nil {
+		return failure("folder", "This computer has no app for showing folders. Your solutions are in "+dir)
+	}
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	// It answers at once when there is no file manager to open.
+	select {
+	case err := <-done:
+		if err != nil {
+			return failure("folder", "The folder could not be shown. Your solutions are in "+dir)
+		}
+	case <-time.After(time.Second):
+	}
+	return success(payload{"path": dir})
 }
 
 func (a *App) workspace() payload {
@@ -262,25 +322,39 @@ func (a *App) Request(action string, args []string) payload {
 			}
 		case "pair", "enableBrowser":
 			return a.browser(action)
+		case "folder":
+			return a.showFolder()
 		case "workspace":
 			return a.workspace()
 		}
 	}
 	busy := failure("busy", "Verd is busy. Try again in a moment.")
+	if action == "account" {
+		// Rewrites the shared config: nothing else may be reading it.
+		if !a.settings.TryLock() {
+			return busy
+		}
+		defer a.settings.Unlock()
+		return a.run(action, args)
+	}
 	if !a.settings.TryRLock() {
 		return busy
 	}
 	defer a.settings.RUnlock()
+	if len(args) == 0 {
+		if answer := a.takeWarm(action); answer != nil {
+			return <-answer
+		}
+	}
 	select {
 	case a.slots <- struct{}{}:
 		defer func() { <-a.slots }()
 	default:
 		return busy
 	}
-	blocked := failure("file", "Prepare this solution again. It must be a regular file inside your current workspace.")
 	if action == "open" && len(args) == 1 {
 		if !a.authorized(args[0]) {
-			return blocked
+			return blockedFile()
 		}
 		return a.open(args[0])
 	}
@@ -299,6 +373,14 @@ func (a *App) Request(action string, args []string) payload {
 	if action == "read" || action == "save" {
 		return a.editSource(action, args)
 	}
+	if action == "cases" {
+		return a.cases(args)
+	}
+	return a.run(action, args)
+}
+
+// run validates a fixed command family and runs it. The caller holds settings.
+func (a *App) run(action string, args []string) payload {
 	argv, ok := command(action, args)
 	if !ok {
 		return failure("arguments", "Invalid Verd action or arguments.")
@@ -306,32 +388,49 @@ func (a *App) Request(action string, args []string) payload {
 	if a.cliErr != nil {
 		return failure("install", a.cliErr.Error())
 	}
-	if action == "test" && !a.authorized(args[0]) || (action == "redo" || action == "replay") && len(args) > 1 && !a.authorized(args[1]) {
-		return blocked
+	if (action == "test" || action == "big") && !a.authorized(args[0]) || (action == "redo" || action == "replay" || action == "stress" || action == "template") && len(args) > 1 && !a.authorized(args[1]) {
+		return blockedFile()
 	}
-	isRun := action == "test" || action == "replay" && args[0] == "run"
+	isRun := action == "test" || (action == "replay" || action == "stress") && args[0] == "run"
 	timeout := 60 * time.Second
 	if isRun {
 		timeout = 5 * time.Minute
 	}
 	ctx, cancel := context.WithTimeout(a.ctx, timeout)
 	defer cancel()
+	if action == "big" {
+		// It fills a quiet moment, so a real run stops it.
+		a.mu.Lock()
+		a.cancelBig = cancel
+		a.mu.Unlock()
+	}
 	if isRun {
+		busy := failure("busy", "Verd is busy. Try again in a moment.")
 		a.mu.Lock()
 		if a.cancelRun != nil {
 			a.mu.Unlock()
 			return busy
 		}
 		a.cancelRun = cancel
+		if a.cancelBig != nil {
+			a.cancelBig()
+			a.cancelBig = nil
+		}
 		a.mu.Unlock()
 		defer func() { a.mu.Lock(); a.cancelRun = nil; a.mu.Unlock() }()
 	}
 	if action == "problem" {
 		argv = append(argv, "--rich")
 	}
+	if action == "catalog" {
+		return executeRaw(ctx, a.path, argv)
+	}
 	response := execute(ctx, a.path, argv)
-	if action == "problem" && response["ok"] == true {
+	if (action == "problem" || action == "editorial") && response["ok"] == true {
 		a.diagrams.register(response)
+	}
+	if response["ok"] == true && action == "stress" && args[0] == "files" {
+		a.prepareHelpers(args[1], response)
 	}
 	if response["ok"] == true && (action == "edit" || action == "learn" || action == "redo" || action == "replay") {
 		a.remember(response)
@@ -340,6 +439,10 @@ func (a *App) Request(action string, args []string) payload {
 		}
 	}
 	return response
+}
+
+func blockedFile() payload {
+	return failure("file", "Prepare this solution again. It must be a regular file inside your current workspace.")
 }
 
 func (a *App) exportStats(args []string) payload {

@@ -49,8 +49,10 @@ int main() {
     std::cout << n / k << '\n';
 }
 `,
-	"python": `n, k = map(int, input().split())
+	"python": `# Reads two numbers from one line
+n, k = map(int, input().split())
 # TODO: what happens when n is not a multiple of k?
+# (// divides and drops the remainder)
 print(n // k)
 `,
 	"c": `#include <stdio.h>

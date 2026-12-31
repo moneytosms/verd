@@ -1,28 +1,18 @@
 /* The workbench has one viewport. Only the problem, source and results scroll. */
-#closeCatalog { display:none }
-body.coding:not(.focus) { --rail:54px; grid-template-columns:var(--rail) minmax(0,1fr) }
-.coding nav { padding:10px 6px; gap:5px }
-.coding nav button { height:39px; padding:0; gap:0; font-size:0; border-radius:6px }
-.coding nav button .icon { width:20px; height:20px }
-.coding nav button[data-view][aria-pressed=true]:not(:hover) { background:transparent; color:var(--quiet) }
-.coding.browsing nav button[data-view][aria-pressed=true] { color:var(--accent); background:var(--tint) }
-.coding #logo { margin:0 0 13px }
-.coding #logo b { display:none }
-.coding #logo svg { width:31px; height:31px }
-.coding aside { display:none; position:fixed; inset:0 auto 0 var(--rail); width:min(360px,45vw);
-  z-index:10; box-shadow:14px 0 36px #0002 }
-.coding:not(.focus):is(.browsing,.tourCatalog) aside { display:flex }
-.coding #closeCatalog { display:flex; order:5 }
+body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
+/* The closed drawer takes no column; its open style lives with the list. */
+.coding:not(.browsing,.tourCatalog) aside { display:none }
 .coding #reader { overflow:hidden }
 .coding #reader:focus { outline:none }
 .coding #reader:focus-visible { box-shadow:inset 0 0 0 2px var(--blue) }
 .coding #reader #detail { margin:0; padding:0; max-width:none; height:100% }
 .coding .toolbar { height:48px; gap:4px; padding:0 12px; background:var(--panel) }
-.coding .toolbar button,.coding #operations select { font-size:13px; min-height:30px; border-radius:6px; padding:5px 8px; white-space:nowrap }
+.coding .toolbar button,.coding #operations select { font-size:max(13px,.72rem); min-height:30px; border-radius:6px; padding:5px 8px; white-space:nowrap }
 .coding .toolbar .icon { height:16px; width:16px }
 .coding #crumb { margin-left:12px; font-size:13px; font-weight:500; color:var(--text) }
 .coding #operations { flex-wrap:nowrap; order:6; padding-left:12px; margin-left:8px; border-left:1px solid var(--outline); gap:8px }
 .coding :is(#run,#cancel) { padding-inline:15px }
+.coding #run.secondary { box-shadow:inset 0 0 0 1px var(--outline) } /* still there to press */
 .coding #run .icon { fill:currentColor; width:13px }
 .coding #language { min-width:86px; max-width:140px }
 .coding #browserTarget { text-overflow:ellipsis; overflow:hidden }
@@ -32,14 +22,14 @@ body.coding:not(.focus) { --rail:54px; grid-template-columns:var(--rail) minmax(
 .task { flex:0 0 var(--share); min-width:0; padding-inline:20px; overflow:auto; background:var(--surface) }
 .task:focus-visible,.results:focus-visible { outline-offset:-2px }
 .taskBar,.workbench .ve-toolbar,.testDock,.metadata { display:flex; align-items:center; color:var(--quiet); gap:6px }
-.taskBar,.workbench .ve-toolbar { height:40px; background:var(--panel); border-bottom:1px solid var(--line); font-size:13px; font-weight:550 }
+.taskBar,.workbench .ve-toolbar { height:40px; background:var(--panel); border-bottom:1px solid var(--line); font-size:max(13px,.72rem); font-weight:550 }
 .taskBar { position:sticky; top:0; z-index:1; margin:0 -20px; padding:0 12px 0 18px; color:var(--text) }
 .taskBar .icon,.workbench .ve-toolbar .icon,.testDock .icon { width:16px; height:16px }
 .taskBar .link { font-size:12px; color:var(--quiet) }
 #detail .task h2 { margin-top:20px; font-size:1.38rem; letter-spacing:-.035em }
 .task .limits { gap:6px 12px; margin:10px 0 15px; font-size:.77rem }
 .task .limits .icon { width:14px; height:14px }
-.task .limits summary { font-size:inherit }
+.task .limits summary { font-size:inherit; font-weight:600; color:var(--accent) }
 .task .story { line-height:1.6; font-size:.92rem }
 .task .story h3,.task .samples h3 { font-size:.95rem; margin:18px 0 5px }
 .task .samples { padding-bottom:24px; gap:7px }
@@ -54,7 +44,7 @@ body.coding:not(.focus) { --rail:54px; grid-template-columns:var(--rail) minmax(
 .splitter::after { content:''; position:absolute; background:var(--outline); border-radius:3px; width:3px; height:30px; top:calc(50% - 15px); left:-1px }
 .splitter[aria-orientation=vertical] { width:1px; cursor:col-resize }
 .splitter[aria-orientation=horizontal] { height:1px; cursor:row-resize }
-.splitter[aria-orientation=horizontal]::before { inset:-4px 0 }
+.splitter[aria-orientation=horizontal]::before { inset:-1px 0 -6px }
 .splitter[aria-orientation=horizontal]::after { width:30px; height:3px; top:-1px; left:calc(50% - 15px) }
 .splitter:is(:hover,:active,:focus-visible),.splitter:is(:hover,:active,:focus-visible)::after { background:var(--accent); outline:1px solid var(--accent) }
 .workbench .ve-toolbar { flex:none; flex-wrap:nowrap; margin:0; padding-right:9px; gap:3px }
@@ -63,14 +53,14 @@ body.coding:not(.focus) { --rail:54px; grid-template-columns:var(--rail) minmax(
   background:var(--bg); border-right:1px solid var(--line); box-shadow:inset 0 2px var(--accent) }
 .workbench .ve-name .icon,.ve-save:enabled { color:var(--accent) }
 .ve-name.modified::after { content:''; display:block; height:7px; width:7px; background:var(--warm); border-radius:50% }
-.workbench .ve-toolbar button:not(.ve-name) { padding:6px; color:var(--quiet) }
+.workbench .ve-toolbar button:not(.ve-name) { min-width:30px; min-height:30px; justify-content:center; padding:6px; color:var(--quiet) }
 .workbench .ve-toolbar button:disabled { opacity:.55 }
 .workbench .ve-toolbar .ve-save:enabled { color:var(--accent) }
 .workbench .editorTab:has(.ve-warning:not(:empty)) .ve-reload { color:var(--warm); background:var(--lift) }
 .coding #reviewSolution { background:var(--lift); color:var(--text); border:1px solid var(--line) }
 .coding #reviewSolution:hover { border-color:var(--outline); color:var(--accent) }
 .workbench .ve-pane { flex:1; min-height:0; border:0; border-radius:0 }
-.workbench .ve-pane .cm-editor { height:100%; font-size:.96rem }
+.workbench .ve-pane .cm-editor { height:100%; font-size:var(--code-size) }
 .workbench .ve-pane .cm-scroller { line-height:1.54 }
 .workbench .ve-pane .cm-lineNumbers .cm-gutterElement { min-width:3.5em; padding-inline:10px 13px }
 .workbench .ve-pane .cm-gutters { background:var(--bg); border-right:0; color:var(--quiet) }
@@ -79,23 +69,13 @@ body.coding:not(.focus) { --rail:54px; grid-template-columns:var(--rail) minmax(
 .workbench .ve-warning { padding:6px 14px; margin:0; max-height:15vh; overflow:auto }
 .workbench .ve-hint { margin-top:0; border-radius:0 }
 .workbench .ve-docs { max-height:18vh }
-.testDock { min-height:34px; flex:none; padding:0 13px 0 5px; border-top:1px solid var(--line); background:var(--panel); font-size:12px }
-.testDock button { font-size:13px; padding:5px 9px; gap:9px; border-radius:5px; color:var(--text); white-space:nowrap }
+.testDock { min-height:34px; flex:none; padding:0 13px 0 5px; border-top:1px solid var(--line); background:var(--panel); font-size:max(12px,.68rem) }
+.testDock button { font-size:max(13px,.72rem); padding:5px 9px; gap:9px; border-radius:5px; color:var(--text); white-space:nowrap }
 .testDock button[aria-expanded=true] { color:var(--accent); background:none }
 .testDock button[aria-expanded=true] .icon:last-child { transform:rotate(180deg) }
-.verdict:empty { display:none }
+.verdict:empty,.testDock button[aria-expanded=true] .verdict { display:none }
 .metadata { gap:16px; font-variant-numeric:tabular-nums; white-space:nowrap }
 .metadata .ve-status { padding:0 }
-.results { flex:none; height:var(--share); padding:10px 14px; background:var(--surface); overflow:auto; border-top:1px solid var(--line) }
-.results .tests { gap:7px }
-.results .case summary { padding:6px 10px }
-.results .case p { padding:4px 12px; font-size:.82rem }
-.results .block { padding:5px 10px }
-.results .block pre { font-size:.85rem; margin:0 }
-@container (min-width:660px) {
-  .results .comparison { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr) }
-  .results .comparison .pair { border-left:1px solid var(--line) }
-}
 @media(max-width:1040px) {
   .coding .toolbar { gap:1px; padding-inline:6px }
   .coding #operations { gap:5px; padding-left:6px; margin-left:4px }
@@ -109,32 +89,172 @@ body.coding:not(.focus) { --rail:54px; grid-template-columns:var(--rail) minmax(
 }
 .solution { container-type:inline-size }
 
-/* Native selectors retain OS keyboards, type-ahead and menu accessibility. */
-select,.coding #operations select,.workbench .ve-toolbar select {
-  appearance:none; -webkit-appearance:none;
-  background-image:linear-gradient(45deg,transparent 48%,var(--quiet) 48% 68%,transparent 68%),
-    linear-gradient(-45deg,transparent 48%,var(--quiet) 48% 68%,transparent 68%);
-  background-size:5px 6px; background-repeat:no-repeat;
-  background-position:right 14px center,right 10px center; padding-right:28px;
-}
-select:hover { border-color:var(--quiet) }
-.coding #statementToggle[aria-expanded=true] { font-size:0; gap:0 }
-.coding #statementToggle[aria-expanded=true] .icon { width:17px; height:17px }
 .coding #panel[aria-pressed=true] { background:var(--tint); color:var(--accent) }
-@media (forced-colors:none) {
-  .toggle input,.ve-session input {
-    -webkit-appearance:none; appearance:none; position:relative; width:30px; height:17px; flex:none;
-    border:1px solid var(--outline); background:var(--panel); border-radius:12px; cursor:pointer
-  }
-  .toggle input::after,.ve-session input::after {
-    content:''; display:block; width:11px; height:11px; border-radius:50%; margin:2px; background:var(--quiet)
-  }
-  .toggle input:checked,.ve-session input:checked { border-color:var(--accent); background:var(--accent) }
-  .toggle input:checked::after,.ve-session input:checked::after { background:var(--on); transform:translateX(13px) }
-}
-.statementSheet { width:min(680px,90vw); padding:0; overflow:hidden }
-.statementSheet .task { max-height:84vh; padding-bottom:12px }
-.statementSheet .taskBar { height:44px }
-.statementSheet #taskDismiss { padding:6px; margin-left:8px }
+.workbench.stacked { flex-direction:column }
+.stacked .task { min-height:0 }
+.stacked .taskBar { display:none } /* its button in the toolbar has the word */
+#detail .stacked .task h2 { margin-top:12px }
 /* Reload remains available in Commands. Surface it beside file errors. */
 .workbench .editorTab:not(:has(.ve-warning:not(:empty))) .ve-reload { display:none }
+
+/* The timer keeps one width, so ticking never nudges the toolbar. */
+#timer button { min-width:5.6em; font-size:.82rem; font-weight:450; color:var(--text) }
+#timer button.paused { color:var(--quiet); text-decoration:underline dotted; text-underline-offset:.25em }
+#timer button.done { color:var(--good); text-decoration:none }
+
+/* Tests: one segment per test, then the selected one, side by side. */
+.results { flex:none; height:var(--share); overflow:auto; background:var(--surface); border-top:1px solid var(--line); container-type:inline-size }
+.results.failed { height:max(var(--share),min(15rem,50%)) }
+.results:has(.tp-form) { height:max(var(--share),min(19rem,58%)) }
+.tp { min-width:0; padding-bottom:10px; font-size:.84rem }
+.tp-head { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; min-height:38px; padding:4px 12px }
+.tp-head .tp-verdict { font-size:1.06rem }
+.tp-head .tp-verdict.bad { color:var(--bad) }
+.tp-head .tp-verdict.report { font-size:.9rem; margin:0 }
+.tp-several { padding:0 10px 4px }
+.tp-more { font-weight:500; color:var(--ink) }
+.tp-body>.tp-slow,.tp-body>.tp-big { padding:4px 10px }
+.tp-head .tp-verdict.accepted { color:var(--good); font-size:1.6rem; line-height:1.2; letter-spacing:-.02em; animation:enter .14s var(--ease) }
+.tp-head .tp-verdict.warn,.tp-head .tp-verdict.accepted.warn { color:var(--warm) }
+/* On a small screen, writing a test needs the room more than the verdict does. */
+@media (max-height:760px) { .tp:has(.tp-form) .tp-head { display:none } }
+.tp-strip { display:flex; align-items:center; gap:8px; padding:0 12px }
+.tp-segments { display:flex; flex:0 1 auto; min-width:0; gap:2px; overflow-x:auto; scrollbar-width:none }
+.tp-add { flex:none }
+.tp-seg { position:relative; flex:none; justify-content:flex-start; gap:8px; min-width:7.5em; border-radius:0; background:var(--panel); box-shadow:inset 0 3px var(--outline); padding:3px 10px 0; font-weight:500; color:var(--text) }
+.tp-seg b { font-weight:600 }
+.tp-seg small { font-size:.74rem; color:var(--quiet) }
+.tp-seg.ac { box-shadow:inset 0 3px var(--good) }
+.tp-seg.ac b { color:var(--good) }
+.tp-seg.no { box-shadow:inset 0 3px var(--bad) }
+.tp-seg.no :is(b,small) { color:var(--bad) }
+.tp-seg { background:none }
+.tp-seg[aria-selected=true] { background:var(--lift); color:var(--ink) }
+/* The open test carries the same underline as every other tab. */
+.tp-seg[aria-selected=true]::after { content:''; position:absolute; inset:auto 0 0; height:2px; background:var(--ink) }
+.tp-seg:focus-visible { outline:2px solid var(--blue); outline-offset:-3px; z-index:1 }
+.tp-seg.fill { animation:fill .12s var(--ease) backwards }
+.tp-seg.busy { animation:wait 1s ease-in-out infinite alternate }
+@keyframes fill { from { opacity:0; transform:translateX(-6px) } }
+@keyframes wait { to { opacity:.45 } }
+/* Won: tinted, never filled, so Submit stays the only solid button. */
+.tp.won .tp-seg[aria-selected=true] { background:var(--lift) }
+.tp.won .tp-seg[aria-selected=true] b { color:var(--ink) }
+.tp-body { min-width:0; margin-top:4px }
+.tp-line { display:flex; align-items:baseline; gap:12px; padding:2px 12px 6px }
+.tp-why { flex:1; min-width:0; font-weight:600; color:var(--ink); overflow-wrap:anywhere }
+.tp-compile>.tp-why { padding:2px 12px 6px }
+.tp-usage { margin-left:auto; white-space:nowrap }
+.tp-hint { padding:0 12px 6px; color:var(--text); max-width:90ch }
+.tp-cols { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; background:var(--line); border-block:1px solid var(--line) }
+.tp-cols.two { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.tp-col { min-width:0; background:var(--bg); padding:2px 12px 6px }
+.tp-label { display:flex; align-items:center; justify-content:space-between; min-height:26px; font-size:.78rem; color:var(--quiet) }
+.tp-label button { min-height:30px; min-width:32px; justify-content:center; color:var(--quiet) }
+.tp-label .icon { width:14px; height:14px }
+.tp-text { margin:0; position:relative; max-height:9.4em; overflow:auto; font:.86rem/1.55 var(--mono); color:var(--text); white-space:pre; user-select:text; -webkit-user-select:text }
+.tp-text mark { background:color-mix(in srgb,var(--bad) 22%,transparent); color:var(--ink); border-radius:2px }
+.tp-col:nth-child(2) .tp-text mark { background:color-mix(in srgb,var(--good) 22%,transparent) }
+.tp-text mark.first { outline:1px solid var(--bad); font-weight:700 }
+.tp-col:nth-child(2) .tp-text mark.first { outline-color:var(--good) }
+.tp-text mark.gap { background:none; outline:1px dashed var(--bad); color:var(--bad); font-weight:400 }
+.tp-skip { color:var(--quiet); font-family:var(--sans); font-size:.78rem }
+.tp-stderr { padding:0 12px }
+.tp-stderr summary { font-size:.8rem; color:var(--quiet) }
+.tp-tools { display:flex; align-items:center; flex-wrap:wrap; gap:4px 14px; padding:4px 10px }
+.tp-tools .icon { width:14px; height:14px }
+.tp-form textarea { display:block; width:100%; min-height:6em; resize:vertical; white-space:pre; font:.86rem/1.55 var(--mono) }
+.tp-diag { display:flex; justify-content:flex-start; align-items:baseline; gap:12px; width:100%; padding:4px 12px; text-align:left; white-space:normal; border-radius:0; font-weight:450; color:var(--ink) }
+.tp-diag .num { flex:none }
+.tp-compile>.tp-col { border-top:1px solid var(--line); margin-top:4px }
+.tp-compile .tp-text { max-height:12em }
+.tp>.tp-body>.report,.tp>.tp-body>.quiet { padding:4px 12px; margin:0 }
+@container (max-width:520px) { .tp-cols,.tp-cols.two { grid-template-columns:minmax(0,1fr) } }
+
+/* A verdict for code that has since changed steps back. */
+.tp.outdated .tp-head .tp-verdict { color:var(--quiet) }
+.tp.outdated .tp-seg { background:var(--panel); box-shadow:inset 0 3px var(--outline) }
+.tp.outdated .tp-seg[aria-selected=true] { background:var(--lift) }
+.tp.outdated .tp-seg :is(b,small) { color:var(--quiet) }
+.tp-old { color:var(--warm); font-size:.82rem }
+.testDock .verdict.old { color:var(--quiet) }
+/* The accepted panel has its own Submit; one is enough. */
+.coding .toolbar:has(~ #reader .results:not([hidden]) .tp-submit) #reviewSolution { visibility:hidden } /* keeps its place, so nothing beside it moves */
+.tp-form kbd { margin-left:4px; color:inherit; border-color:currentColor; opacity:.75 }
+/* Only a small window hides the statement by itself, so only there is it named. */
+#statementToggle span { display:none }
+:root[data-narrow] #statementToggle span { display:inline }
+/* The list slides over the code, which dims to show it is still there. */
+body.coding.browsing main::after { content:''; position:absolute; inset:0; z-index:9; background:#0006; animation:enter .13s var(--ease) }
+
+/* Editor options hang from their button, over the code they change. */
+.editorTab { position:relative }
+/* Room for every option: over the tests too, in a short window. */
+.editorTab:has(>.editorPanel:not([hidden])) { z-index:12; overflow:visible }
+.editorPanel { position:absolute; top:42px; right:8px; z-index:400; width:max-content; min-width:19rem; max-width:calc(100vw - 80px); max-height:calc(100vh - 106px); overflow:auto; padding:8px 16px 12px; background:var(--panel); border:1px solid var(--outline); border-radius:var(--radius); box-shadow:0 10px 28px #0006 }
+.editorPanel .field { grid-template-columns:5.2rem auto }
+.editorPanel .segments button { flex:none; white-space:nowrap }
+.editorPanel hr { border:0; border-top:1px solid var(--line); margin:8px 0 }
+.editorPanel .segments { border:0 }
+#editorOptions[aria-expanded=true] { background:var(--lift); color:var(--ink) }
+.stepper { display:flex; align-items:center; gap:4px }
+.stepper button { width:30px; min-height:28px; padding:0; justify-content:center; font-size:1rem }
+.stepper output { min-width:2.4em; text-align:center }
+/* Fixed width, so changing mode never moves the rest of the line. */
+.testDock .vimMode { min-width:5.4em; justify-content:center; padding:3px 6px; font:600 11.5px var(--mono); color:var(--quiet) }
+.testDock .vimMode:not([aria-pressed=true]) { border:1px solid var(--line) }
+.testDock .vimMode[aria-pressed=true] { background:var(--lift); color:var(--blue) }
+.testDock .vimMode[data-mode=insert] { color:var(--good) }
+.testDock .vimMode[data-mode=visual] { color:var(--warm) }
+.testDock .vimMode[data-mode=replace] { color:var(--bad) }
+
+/* A short window keeps its lines for code: find on one row, results lower. */
+@media (max-height:650px) {
+  .tp-form .tp-tools { position:sticky; bottom:0; background:var(--surface); border-top:1px solid var(--line) }
+  .results,.results.failed { height:min(max(var(--share),13rem),44%) }
+  /* What went in and came out comes first, the advice after it. */
+  .tp-head .tp-verdict.accepted { font-size:1.2rem }
+  .tp-body { display:flex; flex-direction:column }
+  .tp-body>.tp-big { order:1 }
+  .solution:has(.cm-find) .results { height:min(var(--share),30%) }
+}
+.tp-text mark.part { background:color-mix(in srgb,var(--accent) 20%,transparent); color:inherit; box-shadow:-6px 0 0 color-mix(in srgb,var(--accent) 20%,transparent); font-weight:inherit; outline:0; border:0 }
+.tp-line:has(.link) { flex-wrap:wrap }
+.tp-line:has(.link) .tp-why { flex:0 1 auto }
+.tp-line>.link { min-height:0 }
+.tp-line>.tp-usage { margin-left:auto }
+#timer button.late { color:var(--warn); text-decoration:none }
+#bookmark[aria-pressed=true] .icon { fill:currentColor }
+body.coding #bookmark span { display:none }
+.ve-other { font-weight:450; color:var(--quiet); border-radius:0 }
+.ve-other .icon { width:14px; height:14px }
+.solution>.editorTab[hidden],.testDock .metadata[hidden] { display:none }
+.tp-stress { display:grid; gap:2px }
+.tp-stress>.tp-why { padding:2px 12px }
+.tp-stress>pre { padding-inline:12px }
+.tp-step { display:flex; align-items:center; gap:12px; padding:4px 12px }
+.tp-step>button { min-width:9rem; justify-content:flex-start; font-family:var(--mono) }
+.tp-step>div { display:grid }
+.tp-openStress { flex:none }
+@media (max-height:650px) { .results.failed { height:min(max(var(--share),16rem),54%) } }
+
+/* A round's problems, next to its clock. */
+#round { display:flex; gap:2px }
+#round[hidden] { display:none }
+#round button { min-width:28px; min-height:28px; padding:0; justify-content:center; font-weight:650; color:var(--quiet); border-radius:3px }
+#round button[aria-pressed=true] { background:var(--lift); color:var(--ink); box-shadow:inset 0 -2px var(--accent) }
+#round .endRound { padding:0 8px; font-weight:500 }
+:root[data-narrow] .task .story { font-size:1rem } /* large text was asked for, and above the code it has the width */
+:root[data-narrow] #round .endRound { display:none } /* the clock ends it too */
+#round .passed { color:var(--good) !important }
+#round .tried { color:var(--bad) !important }
+
+/* Words where there is room, icons where there is not. */
+.workbench .ve-toolbar #findInCode,.workbench .ve-toolbar #editorOptions { gap:6px; padding-inline:8px; color:var(--text) }
+.workbench { container-type:inline-size; container-name:bench }
+@container bench (max-width:30rem) { .workbench .ve-toolbar #findInCode,.workbench .ve-toolbar #editorOptions { font-size:0; gap:0 } }
+.coding #copyLink { display:none }
+/* A long line elsewhere widens the page, not the message. */
+.workbench .ve-pane { container-type:inline-size }
+.cm-diag { position:sticky; left:var(--gutters,3.5rem); box-sizing:border-box; max-width:calc(100cqi - 4.6rem) }
+#testOutput:has(:focus-visible) { box-shadow:inset 0 2px var(--blue) }
