@@ -183,6 +183,8 @@ function actionBar() {
   if (!page) return;
   const {p,path,pending,running,lang} = page;
   $('language').value = lang;
+  // Not a choice yet: Start solving asks for it.
+  ($('language').closest('.pick') || $('language')).hidden = unspoken() && !page.chosen && !page.path;
   $('language').disabled = Boolean(pending || running);
   $('prepare').hidden = Boolean(path);
   $('prepare').disabled = Boolean(pending);

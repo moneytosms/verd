@@ -145,6 +145,20 @@ func textNumbers(solution, input string) string {
 	return ""
 }
 
+var countRE = regexp.MustCompile(`\blen\(\w+\)(?:\s*[-*/]+\s*\w+)*`)
+
+func usedAsText(src, name string) bool {
+	return regexp.MustCompile(`\blen\(\s*` + name + `\s*\)|\b` + name + `\[|\bin\s+` + name + `\b|\b` + name + `\.(?:lower|upper|count|replace|find|startswith|endswith|strip)\(`).MatchString(src)
+}
+
+// joinedNumber says how to put a number into text, with the one on the line when it is plain to see.
+func joinedNumber(line string) string {
+	if n := countRE.FindString(line); n != "" && strings.Contains(line, "+") && !strings.Contains(line, "str("+n) {
+		return "This joins text and a number with +, and only text can be joined to text. Turn the number into text: str(" + n + ")"
+	}
+	return "This mixes text and a number. To join a number to text, turn it into text first: str(...)."
+}
+
 // unconverted finds the line that read a number as text, often far above the one that failed,
 // and says what to write there. "" when no single line stands out.
 func unconverted(loc string) string {
@@ -157,10 +171,18 @@ func unconverted(loc string) string {
 		return ""
 	}
 	last, _ := strconv.Atoi(loc[i+1:])
-	hint := ""
-	for n, line := range strings.Split(string(b), "\n") {
+	hint, src := "", string(b)
+	lines := strings.Split(src, "\n")
+	for n, line := range lines {
 		m := plainInput.FindStringSubmatch(line)
 		if m == nil || n+1 > last {
+			continue
+		}
+		// len(word) and word[0] say it is meant to be text, so the number is what has to change.
+		if m[2] == "" && usedAsText(src, m[1]) {
+			if last > 0 && last <= len(lines) && strings.Contains(lines[last-1], m[1]) {
+				return joinedNumber(lines[last-1])
+			}
 			continue
 		}
 		if hint != "" {

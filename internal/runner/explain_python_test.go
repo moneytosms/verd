@@ -56,6 +56,7 @@ func TestUnconvertedInput(t *testing.T) {
 		"k, n, w = input().split()\nfor i in range(1, w + 1):\n": "Line 1 reads text, not numbers. If they are numbers, write: k, n, w = map(int, input().split())",
 		"a = input().split()\nprint(a[0] + 1)\n":                 "list(map(int, input().split()))",
 		"p, q = input().split()\nprint(q - p)\n":                 "Line 1 reads text, not numbers. If they are numbers, write: p, q = map(int, input().split())",
+		"w = input()\nprint(w[0] + len(w) - 2 + w[-1])\n":        "str(len(w) - 2)",
 		"n = input()\nprint(n > 3)\n":                            "n = int(input())",
 		"n = input()\nm = input()\nprint(n > 3)\n":               "One value here is text",
 	} {

@@ -104,6 +104,7 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 /* Tests: one segment per test, then the selected one, side by side. */
 .results { flex:none; height:var(--share); overflow:auto; background:var(--surface); border-top:1px solid var(--line); container-type:inline-size }
 .results.failed { height:max(var(--share),min(15rem,50%)) }
+.results:has(.tp-form) { height:max(var(--share),min(19rem,58%)) }
 .tp { min-width:0; padding-bottom:10px; font-size:.84rem }
 .tp-head { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; min-height:38px; padding:4px 12px }
 .tp-head .tp-verdict { font-size:1.06rem }
@@ -112,6 +113,8 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 .tp-body>.tp-slow,.tp-body>.tp-big { padding:4px 10px }
 .tp-head .tp-verdict.accepted { color:var(--good); font-size:1.6rem; line-height:1.2; letter-spacing:-.02em; animation:enter .14s var(--ease) }
 .tp-head .tp-verdict.warn,.tp-head .tp-verdict.accepted.warn { color:var(--warm) }
+/* On a small screen, writing a test needs the room more than the verdict does. */
+@media (max-height:760px) { .tp:has(.tp-form) .tp-head { display:none } }
 .tp-strip { display:flex; align-items:center; gap:8px; padding:0 12px }
 .tp-segments { display:flex; flex:0 1 auto; min-width:0; gap:2px; overflow-x:auto; scrollbar-width:none }
 .tp-add { flex:none }
@@ -240,3 +243,6 @@ body.coding #bookmark span { display:none }
 .workbench { container-type:inline-size; container-name:bench }
 @container bench (max-width:30rem) { .workbench .ve-toolbar #findInCode,.workbench .ve-toolbar #editorOptions { font-size:0; gap:0 } }
 .coding #copyLink { display:none }
+/* A long line elsewhere widens the page, not the message. */
+.workbench .ve-pane { container-type:inline-size }
+.cm-diag { position:sticky; left:var(--gutters,3.5rem); box-sizing:border-box; max-width:calc(100cqi - 4.6rem) }

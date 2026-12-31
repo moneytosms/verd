@@ -64,7 +64,7 @@ function setStatusMark(node, s) {
 function fill(node, p, {terms = [], note = ''} = {}) {
   const [pid,title,rating,status,sub] = node.parts;
   const rated = !prefs.spoilers && p.rating > 0;
-  const topics = prefs.spoilers ? '' : (p.tags || []).join(', ');
+  const topics = prefs.spoilers ? '' : (p.tags || []).filter(t => !t.startsWith('*')).join(', ');
   pid.textContent = p.id === '0First' ? 'Lesson' : p.id;
   highlight(title,p.name || p.id,terms);
   title.title = p.name || '';

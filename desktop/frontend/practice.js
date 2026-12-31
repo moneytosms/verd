@@ -108,7 +108,7 @@ function saved(item) {
   },'caseHead');
   head.setAttribute('aria-expanded',String(!!state));
   head.dataset.path = item.path;
-  head.append(el('span','pid cut',item.id === '0First' ? 'Lesson' : item.id),el('span','cut',problem(item).name),el('span','quiet cut',item.name + ' in ' + file(item.path)),
+  head.append(el('span','pid cut',item.id === '0First' ? 'Lesson' : item.id),el('span','cut',problem(item).name),el('span','quiet cut',item.name.replace(/^sample-/,'Sample ').replace(/^custom-/,'Your test ') + ', ' + file(item.path)),
     // Passing every test since then settles it.
     load('passed',{})[item.id] > item.timestamp * 1000 ? el('span','good','Passes now') : el('span',item.verdict === 'AC' ? 'good' : 'bad',name),el('span','quiet when',item.timestamp ? ago(item.timestamp * 1000) : ''));
   const node = group('case',head);

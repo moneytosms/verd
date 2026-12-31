@@ -7,7 +7,8 @@ const python = [
   ['A line of numbers, as a list','a = list(map(int, input().split()))'],
   ['A word or a line of text','s = input()'],
   ['Several lines, one after another','n = int(input())\nfor i in range(n):\n    a, b = map(int, input().split())'],
-  ['Print a list on one line','print(*a)']];
+  ['Print a list on one line','print(*a)'],
+  ['Join text and a number','print(s[0] + str(n))']];
 const cpp = [
   ['One number','int n;\ncin >> n;'],
   ['Several numbers','int a, b, c;\ncin >> a >> b >> c;'],
