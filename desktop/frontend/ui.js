@@ -242,7 +242,14 @@ export function appearance(onChange) {
     input.onchange = () => change({[input.id]:input.type === 'checkbox' ? input.checked : input.value});
   }
   // Larger text means larger code too; the editor options can still part them.
-  $('size').onchange = () => change({size:$('size').value,codeSize:Math.round(15 * $('size').value / 16)});
+  // Large lines no longer fit, and sliding sideways hides where they begin. Smaller text gives back what this switched on.
+  let lent = false;
+  $('size').onchange = () => {
+    const size = $('size').value, large = size >= 20;
+    if (large && !prefs.wrap) lent = true;
+    change({size,codeSize:Math.round(15 * size / 16),wrap:large || prefs.wrap && !lent});
+    if (!large) lent = false;
+  };
   $('reset').onclick = () => change(defaults);
   $('settings').onclick = () => $('prefs').showModal();
 }

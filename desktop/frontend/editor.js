@@ -1,4 +1,4 @@
-import {$,icon,toast,save as store,load as stored} from './ui.js';
+import {$,el,icon,toast,save as store,load as stored} from './ui.js';
 import {parseVimrc} from './vimrc.js';
 
 // Keep source out of localStorage, URLs and the working directory of the webview.
@@ -145,7 +145,7 @@ export function mountEditor(node, options) {
     const copyPath = button(top,'ve-path','',options.copyPath);
     copyPath.title = 'Copy path: ' + path;
     copyPath.setAttribute('aria-label','Copy solution path');
-    copyPath.append(icon('copy'));
+    copyPath.append(icon('copy'),el('span','','Copy path'));
   }
   element(top,'div','spacer');
   const reload = button(top,'ve-reload','',()=>changed?confirmReload(node,load):load());

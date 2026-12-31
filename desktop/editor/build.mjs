@@ -27,6 +27,8 @@ const classes={name:'vim-classes',setup(b){b.onLoad({filter:/codemirror-vim-core
     // match left there is nothing to change.
     ["        repeatCommand();\n      }\n      repeatInsert(repeat);","        repeatCommand();\n      }\n      if (repeatForInsert || vim.insertMode) repeatInsert(repeat);"],
     ["      // No matches.\n      if (!next) {\n        return;","      // No matches.\n      if (!next) {\n        showConfirm(cm, 'Pattern not found: ' + query.source);\n        return;"],
+    // Asks in the words that were typed: \1 and &, not $1 and $&.
+    ["dom('strong', replaceWith)","dom('strong', replaceWith.replace(/\\$(\\d|[$&])/g, function(_, x) { return x > '' && x >= '0' && x <= '9' ? '\\\\' + x : x; }).replace(/\\uE000/g, '\\\\'))"],
     // Ctrl+W starts a move between panes; alone it would end there.
     ["    { keys: '<C-w>', type: 'idle', context: 'normal' },\n",""],
     // Ctrl+W and Ctrl+U while typing correct a slip; what was yanked stays.

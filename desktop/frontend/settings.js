@@ -14,7 +14,7 @@ export async function doctor() {
     setLanguages(languages,lang);
     if (document.activeElement !== $('handle')) $('handle').value = handle || '';
     // Long paths break after a slash, not inside a name.
-    $('workspace').replaceChildren(...(workspace || '').split(/(?<=[\\/])/).flatMap(part => [part,el('wbr')]));
+    for (const place of all('.where')) place.replaceChildren(...(workspace || '').split(/(?<=[\\/])/).flatMap(part => [part,el('wbr')]));
     const optional = el('details');
     optional.append(el('summary','','Terminal checks (optional)'));
     $('checks').replaceChildren();

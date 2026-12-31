@@ -12,6 +12,7 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 .coding #crumb { margin-left:12px; font-size:13px; font-weight:500; color:var(--text) }
 .coding #operations { flex-wrap:nowrap; order:6; padding-left:12px; margin-left:8px; border-left:1px solid var(--outline); gap:8px }
 .coding :is(#run,#cancel) { padding-inline:15px }
+.coding #run.secondary { box-shadow:inset 0 0 0 1px var(--outline) } /* still there to press */
 .coding #run .icon { fill:currentColor; width:13px }
 .coding #language { min-width:86px; max-width:140px }
 .coding #browserTarget { text-overflow:ellipsis; overflow:hidden }
@@ -137,7 +138,6 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 @keyframes fill { from { opacity:0; transform:translateX(-6px) } }
 @keyframes wait { to { opacity:.45 } }
 /* Won: tinted, never filled, so Submit stays the only solid button. */
-.tp.won .tp-seg { background:color-mix(in srgb,var(--good) 16%,var(--panel)) }
 .tp.won .tp-seg[aria-selected=true] { background:var(--lift) }
 .tp.won .tp-seg[aria-selected=true] b { color:var(--ink) }
 .tp-body { min-width:0; margin-top:4px }

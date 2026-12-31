@@ -35,6 +35,8 @@ module.exports = async (open,assert) => {
     assert.equal(await size(),'17px');
     await press('Control+0');
     assert.equal(await size(),'15px');
+    // Large text switched wrapping on; back at the usual size it is off again.
+    assert.equal(await page.locator('.cm-lineWrapping').count(),0);
     await page.click('#editorPanel [data-pref=wrap]');
     await page.waitForSelector('.cm-content.cm-lineWrapping');
     await page.click('#editorPanel [data-pref=relative]');

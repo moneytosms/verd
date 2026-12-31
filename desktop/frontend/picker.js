@@ -1,4 +1,4 @@
-import {el} from './ui.js';
+import {el,prefs} from './ui.js';
 
 // The system draws a select's list in its own size and colours, whatever text size
 // or theme is chosen here. The select stays the control; only its list is ours.
@@ -93,7 +93,7 @@ function open(select) {
 function keys(e) {
   if (e.ctrlKey || e.metaKey) return;
   e.stopPropagation();
-  const move = {ArrowDown:1,ArrowUp:-1,PageDown:8,PageUp:-8,Home:-1e6,End:1e6}[e.key];
+  const move = {ArrowDown:1,ArrowUp:-1,PageDown:8,PageUp:-8,Home:-1e6,End:1e6}[e.key] || (prefs.vim && !e.altKey && {j:1,k:-1}[e.key]);
   if (move) point(at + move);
   else if (e.key === 'Enter' || (e.key === ' ' && !typed)) choose(at);
   else if (e.key === 'Escape') close(true);

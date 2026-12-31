@@ -6,6 +6,10 @@ body[data-page=problem]:not(.coding):not(.focus) { grid-template-columns:var(--r
 #view { font-size:1.05rem; margin-right:6px }
 #count { font:.76rem var(--mono); color:var(--quiet); font-variant-numeric:tabular-nums }
 #catalog>header button { width:32px; padding:0; color:var(--quiet); position:relative }
+/* Words where the list has the page to itself; beside a problem there is only room for the signs. */
+#catalog>header button span { display:none }
+body:not([data-page=problem]) #catalog>header button:has(span) { width:auto; padding:0 10px; gap:6px }
+body:not([data-page=problem]) #catalog>header button span { display:inline }
 #catalog>header #copyList { width:auto; padding:0 8px; color:var(--accent) }
 #catalog>header #filters[aria-expanded=true] { background:var(--lift); color:var(--ink) }
 #catalog>header #filters.on { color:var(--accent) }

@@ -74,8 +74,8 @@
       <output id="count" aria-live="polite"></output>
       <div class="spacer"></div>
       <button data-icon="copy" id="copyList" class="link" title="Copy these problems, with links, to paste anywhere" hidden>Copy list</button>
-      <button data-icon="refresh" id="refresh" title="Update the problem list" aria-label="Update the problem list"></button>
-      <button data-icon="filter" id="filters" title="Filter problems" aria-label="Filter problems" aria-expanded="false" aria-controls="filterbar"></button>
+      <button data-icon="refresh" id="refresh" title="Update the problem list" aria-label="Update the problem list"><span>Update</span></button>
+      <button data-icon="filter" id="filters" title="Filter problems" aria-label="Filter problems" aria-expanded="false" aria-controls="filterbar"><span>Filter</span></button>
       <button data-icon="close" id="closeCatalog" title="Back to your code (Esc)" aria-label="Back to your code"></button>
     </header>
     <div class="searchbox row">
@@ -152,7 +152,8 @@
       <label class="toggle"><input type="checkbox" id="autosave"> Save while you type</label>
     </section>
     <section class="sheet"><h3>Your files</h3>
-      <small class="quiet">Every solution is an ordinary file in one folder on this computer.</small>
+      <small class="quiet">Every solution is an ordinary file in one folder on this computer:</small>
+      <p class="where"></p>
       <div class="actions"><button class="openFolder secondary" data-icon="folder">Open folder</button><button class="copyFolder link" data-icon="copy">Copy its location</button></div>
     </section>
     <section class="sheet"><h3>Editor</h3>
@@ -174,7 +175,7 @@
     <header class="row"><h2 id="guideTitle">Help and setup</h2><button data-icon="close" aria-label="Close help"></button></header>
     <section class="sheet"><h3>This computer</h3>
       <div id="checks" aria-live="polite"></div>
-      <p id="workspace"></p>
+      <p id="workspace" class="where"></p>
       <div class="actions"><button id="openFolder" class="secondary" data-icon="folder">Open folder</button><button class="copyFolder link" data-icon="copy">Copy its location</button><button id="choose" class="link">Change folder</button><button id="check" class="link">Check again</button></div>
     </section>
     <section class="sheet" id="basics"><h3>Reading input</h3>

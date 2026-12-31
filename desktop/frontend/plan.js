@@ -119,7 +119,7 @@ export function planView(begin, redraw, rating) {
   node.append(group('head',el('h2','','Study plan'),group('spacer'),...(go ? [go] : [])),
     group('planSet',goal,choose('How long',p.weeks,[2,3,4,5,6,8,10,12].map(n => [n,'in ' + n + ' weeks']),'weeks'),
       choose('Problems a day',p.pace,[[1,'1 problem a day'],[2,'2 problems a day'],[3,'3 problems a day'],[5,'5 problems a day']],'pace')),
-    el('p','quiet',real ? 'The questions interviewers ask, each next to the well-known one it is close to. ' + mine.done + ' of ' + mine.count + ' done. They read input and print the answer instead of filling in a function.' : 'Basics first. Do ' + p.steps.map(i => p.each + ' ' + levels[i][0].toLowerCase()).join(' and ') + ' in each topic, then go on to the next. Click a box to practise it.' +
+    el('p','quiet',real ? 'The questions interviewers ask, each next to the well-known one it is close to. ' + mine.done + ' of ' + mine.count + ' done here. They read input and print the answer instead of filling in a function.' : 'Basics first. Do ' + p.steps.map(i => p.each + ' ' + levels[i][0].toLowerCase()).join(' and ') + ' in each topic, then go on to the next. Click a box to practise it.' +
       (p.goal === 'interview' ? ' Pure contest puzzles are left out.' : '') + ' A problem you start here counts for the topic you picked, and no other.'));
   if (real) {
     node.append(classics(begin),group('actions',button('Remove this plan',() => { save('plan',null); redraw(); },'link')));

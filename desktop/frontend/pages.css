@@ -43,6 +43,8 @@
 @container (min-width:1000px) {
   .homeGrid { grid-template-columns:minmax(0,1.55fr) minmax(0,1fr) }
   #homeLead,#homeActivity { grid-column:1/-1 }
+  /* With nothing beside it, the list takes the whole width. */
+  .homeGrid:has(.homeSide[hidden]) #homeNext { grid-column:1/-1 }
 }
 
 /* Charts */
