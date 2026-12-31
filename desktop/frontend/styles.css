@@ -5,45 +5,11 @@
 @font-face { font-family:"Atkinson Next"; src:url(sans-italic.woff2) format("woff2"); font-weight:200 800; font-style:italic; font-display:swap }
 @font-face { font-family:"Atkinson Mono"; src:url(mono.woff2) format("woff2"); font-weight:200 800; font-display:block }
 :root {
-  color-scheme:dark;
-  /* bg: editor and wells. surface: the page. panel: chrome. lift: hover. */
-  --bg:#121413; --panel:#161817; --surface:#191c1a; --lift:#242825;
-  --line:#2a2f2c; --outline:#667069; --ink:#f0f3ef; --text:#ced4ce; --quiet:#97a199;
-  --accent:#7ccf9b; --tint:#1f3428; --fill:#23794c; --on:#fff;
-  --blue:#8fb7ee; --warm:#e5b567; --bad:#f08a80; --type:#86cfc2;
-  /* Codeforces rating bands, tuned for each background. */
-  --r0:#a3aaa5; --r1:#77c884; --r2:#5fc7b8; --r3:#8cacf5; --r4:#cb93dd; --r5:#e9ac59; --r6:#f0837a;
-  /* Code. Six hues with distinct jobs, so structure is visible at a glance. */
-  --syn-kw:#d79be0; --syn-type:#79cfc3; --syn-fn:#8fb7ee; --syn-str:#b5cf7f; --syn-num:#efa869; --syn-meta:#e58f9b; --syn-com:#849088; --syn-op:#b4beb6;
   --sans:"Atkinson Next",system-ui,sans-serif;
   --mono:"Atkinson Mono",ui-monospace,"SFMono-Regular",monospace;
   --reader:var(--sans); --radius:4px; --rail:60px; --bar:44px;
   --ease:cubic-bezier(.2,.8,.2,1);
   font:16px/1.5 var(--sans); color:var(--ink); background:var(--bg);
-}
-:root[data-theme="day"] {
-  color-scheme:light;
-  --bg:#fff; --panel:#f1f3f1; --surface:#fafbfa; --lift:#e6eae7;
-  --line:#d9dedb; --outline:#7d8981; --ink:#131815; --text:#333b36; --quiet:#59645d;
-  --accent:#176b40; --tint:#dcefe3; --fill:#176b40; --on:#fff;
-  --blue:#2459a8; --warm:#8a5200; --bad:#ad2f27; --type:#0e6a62;
-  --r0:#5d665f; --r1:#25763a; --r2:#0a7469; --r3:#2f55c0; --r4:#8a3aa3; --r5:#995700; --r6:#b52d25;
-  --syn-kw:#8a2fa0; --syn-type:#0d6e66; --syn-fn:#2354ad; --syn-str:#4a6b0c; --syn-num:#a34a00; --syn-meta:#ad2b4a; --syn-com:#66716a; --syn-op:#4b564f;
-}
-:root[data-theme="night"] {
-  --bg:#0c1613; --panel:#101c18; --surface:#13201b; --lift:#1d2f28;
-  --line:#22352d; --outline:#5f7a6e; --ink:#ebf6f0; --text:#c6d8ce; --quiet:#8fa79b;
-  --accent:#83e5b9; --tint:#17392c; --fill:#1a7a55;
-}
-:root[data-theme="ocean"] {
-  --bg:#12161d; --panel:#161b23; --surface:#1a2029; --lift:#252d39;
-  --line:#2a3340; --outline:#64748c; --ink:#eef2f8; --text:#cad3e0; --quiet:#94a2b6;
-  --accent:#93bcff; --tint:#203250; --fill:#2f64b8;
-}
-:root[data-theme="dusk"] {
-  --bg:#15131c; --panel:#1a1722; --surface:#1e1b28; --lift:#2b2739;
-  --line:#322d42; --outline:#746c90; --ink:#f1eefa; --text:#d3cee3; --quiet:#a19ab8;
-  --accent:#cba9ff; --tint:#362a50; --fill:#7246b5;
 }
 :root[data-surface="solid"] { --line:var(--outline); --text:var(--ink); --quiet:var(--text) }
 :root[data-font="mono"] { --reader:var(--mono) }
@@ -59,7 +25,7 @@ h4 { font-size:.82rem; font-weight:600 }
 kbd,code,pre,.number { font-family:var(--mono) }
 kbd { font-size:.72rem; line-height:1.5; color:var(--quiet); border:1px solid var(--line); border-bottom-width:2px; padding:0 .4em; border-radius:3px; white-space:nowrap }
 .quiet { color:var(--quiet); font-size:.82rem }
-.good { color:var(--accent) } .warn { color:var(--warm) } .bad { color:var(--bad) }
+.good { color:var(--good) } .warn { color:var(--warm) } .bad { color:var(--bad) }
 .cut { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
 .num { font-family:var(--mono); font-variant-numeric:tabular-nums }
 .r0 { color:var(--r0) } .r1 { color:var(--r1) } .r2 { color:var(--r2) } .r3 { color:var(--r3) }
@@ -205,3 +171,19 @@ progress::-webkit-progress-value { background:var(--accent) }
 #coach h2 { margin:2px 0 6px; font-size:1.05rem }
 #tourCount { font-size:.78rem; color:var(--quiet) }
 #tourText { font-size:.88rem; color:var(--text); margin-bottom:14px }
+
+/* Theme picker: each row wears its own theme. */
+#themePicker { width:min(600px,92vw); padding-inline:0; padding-bottom:0 }
+#themePicker>:is(header,p) { padding-inline:20px }
+#themePicker>header { padding-right:12px }
+#themePicker>p { padding-block:10px; border-top:1px solid var(--line) }
+#themePicker::backdrop { background:none }
+#themeList { max-height:min(62vh,600px); overflow:auto; outline:none }
+.themeRow { display:grid; grid-template-columns:10.5rem minmax(0,1fr) auto; align-items:center; gap:12px; height:38px; padding:0 20px; background:var(--bg); color:var(--ink); font-size:.86rem; cursor:pointer }
+.themeRow strong { font-weight:560 }
+.themeRow code { font-size:.8rem; white-space:pre; overflow:hidden; color:var(--text) }
+.themeRow:hover { background:var(--surface) }
+.themeRow[aria-selected=true] { background:var(--lift); box-shadow:inset 4px 0 var(--accent) }
+.themeMarks { display:flex; gap:10px; font-size:.78rem; font-weight:600 }
+.syn-kw { color:var(--syn-kw) } .syn-type { color:var(--syn-type) } .syn-fn { color:var(--syn-fn) } .syn-str { color:var(--syn-str) }
+.syn-num { color:var(--syn-num) } .syn-meta { color:var(--syn-meta) } .syn-com { color:var(--syn-com) } .syn-op { color:var(--syn-op) }

@@ -16,7 +16,7 @@ const maxPreferences = 2048
 
 var choices = map[string][]string{
 	"statementView": {"auto", "visible", "hidden"},
-	"theme":         {"night", "dark", "day", "ocean", "dusk", "system"},
+	"theme":         {"system", "dark", "night", "ocean", "dusk", "tokyo-night", "dracula", "catppuccin", "gruvbox", "nord", "one-dark", "solarized", "day", "latte", "gruvbox-light", "solarized-light"},
 	"surface":       {"matte", "glass", "solid"},
 	"font":          {"sans", "serif", "mono"},
 	"size":          {"14", "16", "18", "20"},

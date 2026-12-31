@@ -1,4 +1,9 @@
 import {languageToolsUI} from './lsp_tools.js';
+// Id, name and family. Colours live in themes.css.
+export const themes = [['dark','verd Dark','dark'],['night','verd Mint','dark'],['ocean','verd Ocean','dark'],['dusk','verd Dusk','dark'],
+  ['tokyo-night','Tokyo Night','dark'],['dracula','Dracula','dark'],['catppuccin','Catppuccin Mocha','dark'],['gruvbox','Gruvbox','dark'],
+  ['nord','Nord','dark'],['one-dark','One Dark','dark'],['solarized','Solarized Dark','dark'],
+  ['day','verd Light','light'],['latte','Catppuccin Latte','light'],['gruvbox-light','Gruvbox Light','light'],['solarized-light','Solarized Light','light']];
 // Only locally defined path data is used in icons; API data is always text.
 export const $ = id => document.getElementById(id);
 export const all = selector => [...document.querySelectorAll(selector)];
@@ -70,6 +75,7 @@ export function block(label, text = '') {
 }
 
 const paths = {
+  theme:'M12 3a9 9 0 1 0 0 18V3zM12 7h4M12 11h6M12 15h5',
   home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',plus:'M12 5v14M5 12h14',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',edit:'M4 20l1-5L16 4l4 4L9 19z',
   help:'M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.1M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
   submit:'M3 10L21 3l-7 18-3-8zM11 13L21 3',
@@ -128,7 +134,7 @@ const defaults = {
 export const prefs = {...defaults};
 const options = {
   statementView:['auto','visible','hidden'],
-  theme:['night','dark','day','ocean','dusk','system'], surface:['matte','glass','solid'], font:['sans','serif','mono'],
+  theme:['system',...themes.map(([id]) => id)], surface:['matte','glass','solid'], font:['sans','serif','mono'],
   size:['14','16','18','20'], density:['regular','compact'], after:['stay','open'], intelligence:['off','manual','auto']
 };
 function knownSettings(values) {
@@ -178,6 +184,8 @@ export async function restorePreferences() {
   if (nativeSettings && Object.keys(old).length) await persist();
 }
 const light = matchMedia('(prefers-color-scheme: light)');
+export const themeName = id => id === 'system' ? 'Match system' : themes.find(t => t[0] === id)[1];
+export const isLight = () => themes.find(t => t[0] === root.dataset.theme)?.[2] === 'light';
 function apply() {
   root.dataset.theme = prefs.theme === 'system' ? (light.matches ? 'day' : 'dark') : prefs.theme;
   for (const key of ['surface','font','density','reduce']) root.dataset[key] = prefs[key];
@@ -185,23 +193,21 @@ function apply() {
   save('boot',[root.dataset.theme,prefs.size]);
   for (const key of ['font','size','density','after','intelligence']) $(key).value = prefs[key];
   for (const key of ['spoilers','vim','reduce','autosave','showTimer']) $(key).checked = prefs[key];
-  for (const key of ['theme','surface']) {
-    for (const b of all('button[data-' + key + ']')) pressed(b, b.dataset[key] === prefs[key]);
-  }
+  $('themeOpen').textContent = themeName(prefs.theme);
+  for (const b of all('button[data-surface]')) pressed(b,b.dataset.surface === prefs.surface);
 }
+export let change;
 export function appearance(onChange) {
   $('intelligenceNote').after(languageToolsUI());
   apply();
   light.addEventListener('change',apply);
-  function change(update) {
+  change = update => {
     Object.assign(prefs,update);
     persist();
     apply();
     onChange();
-  }
-  for (const key of ['theme','surface']) {
-    for (const b of all('button[data-' + key + ']')) b.onclick = () => change({[key]:b.dataset[key]});
-  }
+  };
+  for (const b of all('button[data-surface]')) b.onclick = () => change({surface:b.dataset.surface});
   for (const input of all('#prefs input,#prefs select')) {
     input.onchange = () => change({[input.id]:input.type === 'checkbox' ? input.checked : input.value});
   }

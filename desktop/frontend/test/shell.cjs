@@ -18,13 +18,22 @@ module.exports = async (open,assert) => {
     await page.emulateMedia({colorScheme:'light'});
     await page.waitForSelector('html[data-theme=day]');
     await page.click('#settings');
-    await page.click('button[data-theme=dusk]');
+    await page.click('#themeOpen');
+    await page.click('#themeList [data-theme=dusk]');
+    await page.waitForSelector('#themePicker',{state:'hidden'});
     await page.selectOption('#font','serif');
     await page.locator('label:has(#spoilers)').click();
     await page.keyboard.press('Escape');
     assert.equal((await prefs()).theme,'dusk');
     await reload();
     assert.equal(await page.getAttribute('html','data-theme'),'dusk');
+    // The picker previews as you move. Escape puts the old theme back.
+    await page.click('#themes');
+    await page.keyboard.press('ArrowDown');
+    assert.equal(await page.getAttribute('html','data-theme'),'tokyo-night');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.getAttribute('html','data-theme'),'dusk');
+    assert.equal((await prefs()).theme,'dusk');
     // Upgrade only known UI fields. Paths, keys and source must never follow.
     await page.evaluate(() => {
       sessionStorage.removeItem('fixture.prefs');

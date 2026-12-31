@@ -6,6 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
   <title>verd</title>
   <script src="boot.js"></script>
+  <link rel="stylesheet" href="themes.css">
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="catalog.css">
   <link rel="stylesheet" href="pages.css">
@@ -25,6 +26,7 @@
   <link rel="modulepreload" href="dashboard.js">
   <link rel="modulepreload" href="practice.js">
   <link rel="modulepreload" href="settings.js">
+  <link rel="modulepreload" href="themes.js">
   <link rel="modulepreload" href="tour.js">
   <script type="module" src="app.js"></script>
 </head>
@@ -56,6 +58,7 @@
     <button data-icon="redo" data-page="practice" id="practice" aria-pressed="false">Review</button>
     <button data-icon="chart" data-page="stats" id="stats" aria-pressed="false">Progress</button>
     <div class="spacer"></div>
+    <button data-icon="theme" id="themes" title="Change theme">Theme</button>
     <button data-icon="setup" id="setup" title="Setup and shortcuts (?)">Help</button>
     <button data-icon="settings" id="settings" title="Settings (Ctrl/Cmd + ,)">Settings</button>
   </nav>
@@ -118,15 +121,7 @@
   <dialog id="prefs" aria-labelledby="prefTitle">
     <header class="row"><h2 id="prefTitle">Settings</h2><button data-icon="close" aria-label="Close settings"></button></header>
     <section class="sheet"><h3>Appearance</h3>
-      <div class="field"><span id="themeLabel">Theme</span>
-        <div class="swatches" role="group" aria-labelledby="themeLabel">
-          <button data-theme="system"><i></i>System</button>
-          <button data-theme="dark"><i></i>Dark</button>
-          <button data-theme="day"><i></i>Light</button>
-          <button data-theme="night"><i></i>Mint</button>
-          <button data-theme="ocean"><i></i>Ocean</button>
-          <button data-theme="dusk"><i></i>Dusk</button>
-        </div></div>
+      <div class="field"><span>Theme</span><div class="actions"><button id="themeOpen" class="secondary"></button></div></div>
       <div class="field"><span>Surface</span>
         <div class="segments" id="surfaces">
           <button data-surface="matte">Plain</button>
@@ -177,6 +172,11 @@
   <dialog id="palette" aria-label="Search everything">
     <div class="searchbox row"><span data-icon="search"></span><input type="search" id="action" role="combobox" aria-expanded="true" aria-controls="choices" aria-label="Search problems and commands" placeholder="Search problems and commands" autocomplete="off" autocapitalize="off" spellcheck="false"><kbd>Esc</kbd></div>
     <div id="choices" role="listbox" aria-label="Results"></div>
+  </dialog>
+  <dialog id="themePicker" aria-labelledby="themeTitle">
+    <header class="row"><h2 id="themeTitle">Theme</h2><button data-icon="close" aria-label="Close and keep the current theme"></button></header>
+    <div id="themeList" role="listbox" aria-labelledby="themeTitle" tabindex="0"></div>
+    <p class="quiet">Arrow keys preview, Enter keeps it, Esc goes back.</p>
   </dialog>
   <dialog id="tour" aria-labelledby="tourTitle" aria-describedby="tourText">
     <div id="highlight" aria-hidden="true"></div>
