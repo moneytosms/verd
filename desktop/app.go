@@ -388,7 +388,7 @@ func (a *App) run(action string, args []string) payload {
 	if a.cliErr != nil {
 		return failure("install", a.cliErr.Error())
 	}
-	if (action == "test" || action == "big") && !a.authorized(args[0]) || (action == "redo" || action == "replay" || action == "stress") && len(args) > 1 && !a.authorized(args[1]) {
+	if (action == "test" || action == "big") && !a.authorized(args[0]) || (action == "redo" || action == "replay" || action == "stress" || action == "template") && len(args) > 1 && !a.authorized(args[1]) {
 		return blockedFile()
 	}
 	isRun := action == "test" || (action == "replay" || action == "stress") && args[0] == "run"

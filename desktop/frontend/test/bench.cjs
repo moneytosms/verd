@@ -287,6 +287,14 @@ module.exports = async (open,assert) => {
     await page.waitForSelector('.tp-submit.primary');
     await click('#toast button');
     await page.waitForSelector('.tp-seg:has-text("Custom")');
+    // The code on screen can become the start of every new file.
+    await press('Control+k');
+    await page.fill('#action','own template');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#toast:has-text("files now start with this code")');
+    assert.deepEqual(await page.evaluate(() => calls.filter(c => c[0] === 'template').at(-1)[1].map(String).map(s => /^\d+$/.test(s) ? 'line' : s)[0]),'save');
+    await click('#toast button');
+    await page.waitForSelector('#toast:has-text("Undone")');
     // Stress test: the helpers open as tabs, and what it finds becomes a test.
     await click('.tp-openStress');
     await page.waitForSelector('.tp-stress');

@@ -121,6 +121,11 @@ not a verdict. Use `verd help api` for human-readable usage.
   the smallest input the statement allows, left out when unsure. `status` is
   `fast`, `slow`, or `unclear` when the format could not be worked out or the
   program stopped. The answer is not checked.
+- **template save FILE LINE** makes a solution the start of every new file in
+  its language. The opening comment is rewritten for each problem and the
+  editor starts at the end of `LINE`. **template undo FILE** takes the last
+  change back, **template reset FILE** returns to verd's own. Returns
+  `{lang, changed}`.
 - **editorial ID** (network, then cached) returns `{status, url, parts:
   [{title, hint, rich}]}` in the order to reveal them. `status` is `ok`,
   `none`, `not-english`, `unsupported`, or `unsplit` when the post covers the

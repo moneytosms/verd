@@ -126,6 +126,8 @@ func dispatchAPI(ctx context.Context, path string, args []string) (any, error) {
 		return apiStress(ctx, cfg, s, rest)
 	case "big":
 		return apiBig(ctx, cfg, s, rest)
+	case "template":
+		return apiTemplate(cfg, rest)
 	case "editorial":
 		return apiEditorialFor(ctx, cfg, s, cf.New(cf.BaseURL), rest)
 	case "mark":

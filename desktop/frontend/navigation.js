@@ -8,7 +8,7 @@ import {activeRound, inRound, finishRound, openInRound, stepRound} from './round
 import {search, archive, lookup, pick, insights, setStatus, forgetInsights} from './archive.js';
 import {show, page} from './pages.js';
 import {offer} from './picker.js';
-import {closing, focusEditor, reviewLater, addTest, stressTest, next} from './reader.js';
+import {closing, focusEditor, reviewLater, addTest, stressTest, useAsStart, next} from './reader.js';
 
 // Other modules add their own palette entries here: {label, words, run, hint}.
 export const extraCommands = [];
@@ -87,6 +87,8 @@ function commands() {
     ...(coding ? [15,30,45,60].map(m => ['Time limit: ' + m + ' minutes',() => limitTimer(m),'timer countdown clock interview set minute','',true]) : []),
     ['Add a test',addTest,'own custom input case new','',coding],
     ['Stress test: find an input that breaks my code',stressTest,'random brute force generator compare counterexample','',coding],
+    ['Start new files with this code',() => useAsStart(),'my own template starter boilerplate snippet','',coding && p?.id !== '0First'],
+    ['Start new files with verd’s template again',() => useAsStart('reset'),'my own template starter default reset','',coding && p?.id !== '0First'],
     ['Timed practice',askDrill,'start a round timer interview mock contest clock countdown random virtual','',true,true],
     ['Next problem',next,'another continue forward skip','',Boolean(p) && coding],
     ...[...$('language').options].filter(o => o.value && o.value !== $('language').value && coding).map(o => ['Switch to ' + o.text,() => setSelect('language',o.value),'language lang ' + o.value,'',true]),

@@ -139,7 +139,8 @@ export function mountEditor(node, options) {
   const status = element(meta,'span','ve-status');
   const caret = element(meta,'span','ve-caret');
   const ending = element(meta,'span','ve-eol');
-  function onPosition(line,column) { noteSoon(); caret.textContent = 'Ln ' + line + ', Col ' + column; }
+  let here = 1;
+  function onPosition(line,column) { here = line; noteSoon(); caret.textContent = 'Ln ' + line + ', Col ' + column; }
   status.setAttribute('role','status');
   if (options.copyPath) {
     const copyPath = button(top,'ve-path','',options.copyPath);
@@ -343,7 +344,7 @@ export function mountEditor(node, options) {
   node.addEventListener('keydown',shortcut,true);
   load();
   return {
-    save, doc:()=>editor?.doc(), remember:note, focus:()=>editor?.focus(), dirty:()=>changed, autosaves:()=>autosave,
+    save, doc:()=>editor?.doc(), line:()=>here, remember:note, focus:()=>editor?.focus(), dirty:()=>changed, autosaves:()=>autosave,
     discard:load,
     goto:(line,column)=>editor?.goto(line,column),
     diagnostics(items) {

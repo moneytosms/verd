@@ -178,7 +178,7 @@ function actionBar() {
   $('bookmark').hidden = !page;
   // A way back to a run. A pass you have already seen needs none.
   if (lastRun && page === lastRun && !page.running) lastRun.seen = true;
-  $('running').hidden = !lastRun || (!lastRun.running && rounds()[0]?.ids.includes(lastRun.p.id)) || (!lastRun.running && (page?.p.id === lastRun.p.id || (lastRun.seen && lastRun.result?.verdict === 'AC')));
+  $('running').hidden = !lastRun || (!lastRun.running && page && inRound(page.p.id)) || (!lastRun.running && rounds()[0]?.ids.includes(lastRun.p.id)) || (!lastRun.running && (page?.p.id === lastRun.p.id || (lastRun.seen && lastRun.result?.verdict === 'AC')));
   if (!page) return;
   const {p,path,pending,running,lang} = page;
   $('language').value = lang;
@@ -446,6 +446,19 @@ async function prepare() {
   }
 }
 export const addTest = () => page?.bench?.addTest();
+// Your own start for new files, taken from the code on screen.
+export async function useAsStart(op = 'save') {
+  const state = page;
+  if (!state?.path || state.p.id === '0First') return;
+  const editor = state.editor;
+  if (op === 'save' && dirty() && !await editor.save()) return toast('Save your solution first.');
+  const name = $('language').selectedOptions[0]?.text || state.lang;
+  try {
+    const r = await request('template',[op,state.path,...(op === 'save' ? [String(editor.line())] : [])]);
+    if (!r.changed) return toast('New ' + name + ' files already start the way verd made them.');
+    toast({save:'New ' + name + ' files now start with this code.',reset:'New ' + name + ' files start the way verd made them again.',undo:'Undone.'}[op],...(op === 'undo' ? [] : [['Undo',() => useAsStart('undo')]]));
+  } catch (err) { toast(message(err)); }
+}
 export const stressTest = () => page?.bench?.stress();
 // Timed practice: open, start solving, set the clock.
 export async function solveIn(target, minutes) {

@@ -41,6 +41,7 @@ var (
 	problemID  = regexp.MustCompile(`(?i)^([1-9][0-9]{0,8}[A-Z][A-Z0-9]{0,7}|cses:?[1-9][0-9]{0,8}|0First)$`)
 	langName   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_+.-]{0,47}$`)
 	handleName = regexp.MustCompile(`^[A-Za-z0-9_.-]{1,24}$`)
+	lineNumber = regexp.MustCompile(`^[1-9][0-9]{0,6}$`)
 	customName = regexp.MustCompile(`^custom-[1-9][0-9]{0,5}$`)
 )
 
@@ -138,6 +139,8 @@ func command(action string, args []string) ([]string, bool) {
 		valid = n == 1 && filepath.IsAbs(args[0])
 	case "stress":
 		valid = (n == 2 && args[0] == "files" || args[0] == "run" && (n == 2 || n == 3 && args[2] == "--large")) && filepath.IsAbs(args[1])
+	case "template":
+		valid = n >= 2 && filepath.IsAbs(args[1]) && (n == 2 && (args[0] == "undo" || args[0] == "reset") || n == 3 && args[0] == "save" && lineNumber.MatchString(args[2]))
 	case "learn":
 		valid = language(args)
 	case "redo":

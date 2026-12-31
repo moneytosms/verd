@@ -563,7 +563,7 @@ function topics() {
   // The ones people practise first, then the rest, then the chapters of the CSES book.
   const chapters = new Set(archive().filter(p => p.source === 'cses').flatMap(p => p.tags));
   const list = [...counts].filter(([t]) => !t.startsWith('*')).sort((a,b) => a[0].localeCompare(b[0]));
-  const option = ([t,n]) => new Option(t + ' (' + n.toLocaleString() + ')',t);
+  const option = ([t]) => new Option(t,t);
   const part = (label, rows) => {
     const g = el('optgroup');
     g.label = label;
