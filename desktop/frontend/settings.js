@@ -35,7 +35,7 @@ const keys = [
   [mod + 'K','Search problems and commands, anywhere'],['/','Search the problem list'],['↑ ↓ Enter','Move through a list and open'],
   ['Alt ↑ ↓','Previous or next problem, also in a round'],['E','Start solving, or go to the editor'],[mod + 'Enter','Run tests'],[mod + 'Shift Enter','Submit'],['Alt 1 to 9','Show that test'],[mod + 'S','Save'],
   [mod + 'F','Find and replace in your code'],[mod + '= −','Larger or smaller code'],
-  ['F4','Show or hide the statement'],['F6','Focus on the code'],['B','Save the problem for later'],[mod + ',','Settings'],['?','This page']
+  ['F4','Show or hide the statement'],['Ctrl W, then H J K L','With Vim keys: move between statement, code and tests'],['F6','Focus on the code'],['B','Save the problem for later'],[mod + ',','Settings'],['?','This page']
 ];
 // Every change applies at once, so the header says it was kept.
 function acknowledge() {

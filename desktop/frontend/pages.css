@@ -206,6 +206,8 @@
 #drillForm .segments { border:0; flex-wrap:wrap }
 #drillForm .actions { margin-top:4px }
 
+.drillRange input { width:6rem }
+.field[hidden] { display:none }
 .folderSays { flex-basis:100%; margin:0; overflow-wrap:anywhere }
 .planSet { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px }
 .planSet select { width:auto }

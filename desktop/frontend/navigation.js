@@ -1,12 +1,12 @@
 /* Command palette and the app's global keys. */
-import {$, all, el, pressed, prefs, mod, request, message, toast} from './ui.js';
+import {$, all, el, pressed, prefs, mac, mod, request, message, toast} from './ui.js';
 import {focusSearch, listMove, step, recents, problemOption, reference, isReference, currentProblem, isSaved, setView, sync} from './catalog.js';
 import {askDrill} from './drill.js';
 import {limitTimer} from './timer.js';
 import {activeRound, finishRound, openInRound, stepRound} from './round.js';
 import {search, archive, lookup, pick, insights, setStatus, forgetInsights} from './archive.js';
 import {show, page} from './pages.js';
-import {focusEditor, reviewLater, stressTest, next} from './reader.js';
+import {closing, focusEditor, reviewLater, stressTest, next} from './reader.js';
 
 // Other modules add their own palette entries here: {label, words, run, hint}.
 export const extraCommands = [];
@@ -93,7 +93,7 @@ function commands() {
     ['Change theme',() => ($('themes') || $('settings')).click(),'dark light appearance color colour mode dracula nord solarized gruvbox mint ocean dusk','',true,true],
     ['Help and setup',click('setup'),'keyboard shortcuts keys compiler doctor folder workspace extension','?',true],
     ['Take the tour',click('tourStart'),'help introduction walkthrough guide','',true],
-    ['Update the problem list',sync,'refresh download sync fetch new','',true],
+    ['Update the problem list',() => { toast('Updating the problem list…'); sync(); },'refresh download sync fetch new','',true],
     ['Open the offline lesson',() => openProblem('0First'),'first tutorial learn example help','',true],
     [prefs.spoilers ? 'Show ratings and topics' : 'Hide ratings and topics',click('spoilers'),'spoilers tags difficulty','',true],
     [prefs.density === 'compact' ? 'Problem list: two lines' : 'Problem list: one line',
@@ -201,10 +201,27 @@ export function palette() {
   $('action').focus();
 }
 
-let firstG = 0;
+// Between the statement, the code and the tests, as between Vim's windows.
+function pane(to) {
+  const editor = () => document.querySelector('.cm-content')?.focus(), here = document.activeElement;
+  if (to === 'w') to = here?.closest('#task') ? 'l' : here?.closest('.cm-editor') && !$('testOutput').hidden ? 'j' : here?.closest('.cm-editor') ? 'h' : 'h';
+  if (to === 'h') {
+    if (!$('task')?.offsetParent) $('statementToggle').click();
+    $('task')?.focus();
+  } else if (to === 'j') {
+    if ($('testOutput').hidden) $('tests').click();
+    ($('testOutput').querySelector('[role=tab][aria-selected=true]') || $('tests')).focus();
+  } else editor();
+}
+document.addEventListener('verd:pane',e => pane(e.detail));
+let firstG = 0, windowKey = 0;
 function vim(e) {
   if (!prefs.vim || e.metaKey) return false;
   const key = e.key;
+  if (body.classList.contains('coding') && page() === 'problem') {
+    if (e.ctrlKey && key === 'w') { windowKey = Date.now(); return true; }
+    if (Date.now() - windowKey < 1500 && /^[hjklw]$/.test(key)) { windowKey = 0; pane(key); return true; }
+  }
   let how = e.ctrlKey ? {d:'halfDown',u:'halfUp'}[key] : {j:'down',k:'up',G:'last'}[key];
   const g = key === 'g' && !e.ctrlKey;
   if (g && Date.now() - firstG < 600) how = 'first';
@@ -214,7 +231,7 @@ function vim(e) {
   if (rows.length) rows[Math.min(rows.length - 1,Math.max(0,rows.indexOf(document.activeElement) + (how === 'up' ? -1 : 1)))].focus();
   else if (e.target.closest('#catalog')) listMove(how);
   else {
-    const view = page() === 'problem' ? $('task') || $('reader') : document.querySelector('.page:not([hidden])');
+    const view = page() === 'problem' ? e.target.closest('#testOutput') || $('task') || $('reader') : document.querySelector('.page:not([hidden])');
     const by = {down:48,up:-48,halfDown:view.clientHeight / 2,halfUp:-view.clientHeight / 2}[how];
     view.scrollTop = how === 'first' ? 0 : how === 'last' ? view.scrollHeight : view.scrollTop + by;
   }
@@ -253,6 +270,7 @@ export function shortcuts(open) {
     const command = (e.ctrlKey || e.metaKey) && !e.altKey;
     let fn;
     if (command && !e.shiftKey && key === 'k' || command && e.shiftKey && key === 'p') fn = palette;
+    else if (!mac && command && !e.shiftKey && key === 'q' && !(prefs.vim && e.target.closest('.cm-content'))) fn = closing;
     else if (command && key === ',') fn = () => { if (!$('prefs').open && !$('tour').open) { $('palette').close(); $('settings').click(); } };
     else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
       page() === 'problem' && !document.querySelector('dialog[open]')) fn = () => { const by = e.key === 'ArrowUp' ? -1 : 1; if (!stepRound(by)) step(by); };

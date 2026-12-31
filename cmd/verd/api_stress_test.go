@@ -119,3 +119,17 @@ func TestNegativeGenerator(t *testing.T) {
 		}
 	}
 }
+
+func TestSeveralTests(t *testing.T) {
+	for text, want := range map[string]bool{
+		"The first line of each test case contains an integer q, the number of operations.": false,
+		"The first line contains t, the number of <b>test</b> cases.":                       true,
+		"Then t test cases follow. Each test case is characterized by one integer n.":       true,
+		"Each test contains multiple test cases.":                                           true,
+		"All possible permutations in the first test case: (2, 3).":                         false,
+	} {
+		if got := severalTests(text); got != want {
+			t.Errorf("%q: %v", text, got)
+		}
+	}
+}

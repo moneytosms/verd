@@ -238,7 +238,10 @@ function renderActivity() {
 
 function renderPlan() {
   const line = planLine(begin,() => { show('stats'); requestAnimationFrame(() => document.querySelector('.planBox')?.scrollIntoView({block:'start'})); },!history(),stats?.rating);
-  slot('Plan').replaceChildren(...(line ? [line] : []));
+  // Someone with a past on Codeforces should not have to find this at the end of Progress.
+  const past = ready() && archive().length && stats && !stats.handle && !history() &&
+    group('planLine',el('span','','On Codeforces already?'),button('Bring in what you have solved',() => { $('settings').click(); $('handle').scrollIntoView({block:'center'}); $('handle').focus(); },'secondary'));
+  slot('Plan').replaceChildren(...[line,past].filter(Boolean));
 }
 // Two empty headings tell a newcomer nothing.
 function renderSide() {

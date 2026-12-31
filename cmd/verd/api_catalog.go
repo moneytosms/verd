@@ -231,13 +231,19 @@ func apiTarget(ctx context.Context, cfg config.Config, s *store.Store, action st
 	return r, nil
 }
 
-var manyTests = regexp.MustCompile(`(?i)\b(test cases?|data sets?|number of tests|testcases?)\b`)
+var manyTests = regexp.MustCompile(`(?i)(number of (the |independent )?(test ?cases?|tests|data ?sets?|scenarios)\b|(multiple|several) (independent )?(test ?cases|tests\b|data ?sets)|(test ?cases|tests|data ?sets|blocks) follow|(consists of|contains) \S+ (independent )?test ?cases)`)
+
+// severalTests reports whether the input starts with a number of tests. "Each test case" alone
+// does not say so: some problems write it about their only one.
+func severalTests(statement string) bool {
+	return manyTests.MatchString(strings.Join(strings.Fields(tagRE.ReplaceAllString(statement, " ")), " "))
+}
 
 // singleTest reports whether a cached statement clearly has one test per input. Unknown is false:
 // the usual loop then stays.
 func singleTest(s *store.Store, p cf.Problem) bool {
 	d, err := s.Detail(p.ContestID, p.Index)
-	return err == nil && d != nil && len(d.Statement) > 0 && !manyTests.MatchString(d.Statement)
+	return err == nil && d != nil && len(d.Statement) > 0 && !severalTests(d.Statement)
 }
 
 // Accept canonical main.<ext> only, not a sibling helper, arbitrary path or

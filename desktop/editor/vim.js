@@ -24,6 +24,14 @@ Vim.defineEx('xit','x',saveQuit);
 Vim.defineAction('saveQuit',saveQuit);
 Vim.mapCommand('ZZ','action','saveQuit',{},{context:'normal'});
 Vim.defineEx('submit','sub',call('submit'));
+// Tab is Ctrl+I, a jump, and never indents outside insert mode.
+for (const ctx of ['normal','visual']) {
+  Vim.map('<Tab>','<C-i>',ctx);
+  Vim.mapCommand('<S-Tab>','idle',undefined,undefined,{context:ctx});
+}
+// Ctrl+W h, j, k, l and w move between the statement, the code and the tests.
+Vim.defineAction('pane',(cm,{to})=>cm.cm6.dom.dispatchEvent(new CustomEvent('verd:pane',{detail:to,bubbles:true})));
+for (const to of 'hjklw') for (const keys of [to,'<C-'+to+'>']) Vim.mapCommand('<C-w>'+keys,'action','pane',{to},{context:'normal'});
 // Time to finish a mapping such as jk; the package's 200 ms is too quick for most.
 Vim.setOption('insertModeEscKeysTimeout',1000);
 // The user's own mappings. Only ours are taken back, so built-in commands stay.

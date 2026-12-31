@@ -17,6 +17,12 @@ const classes={name:'vim-classes',setup(b){b.onLoad({filter:/codemirror-vim-core
     ["var lineNum = motionArgs.forward ? cm.lastLine() : cm.firstLine();","var lineNum = motionArgs.forward ? cm.lastLine() : cm.firstLine();\n      if (motionArgs.forward && lineNum > cm.firstLine() && !cm.getLine(lineNum)) lineNum--;"],
     ["isEmpty(i) == startState || i == line) {\n        if (isBoundary(i, -1","isEmpty(i) == startState) {\n        if (isBoundary(i, -1"],
     ["var startState = isEmpty(line);\n    for (i = line; i <= max","if (line < max && isEmpty(max)) max--;\n    var startState = isEmpty(line);\n    for (i = line; i <= max"],
+    // In a replacement & is the whole match, and \U \L \u \l \E change case.
+    ["      } else if (escapeNextChar) {\n        // At any point","      } else if (c === '&' && !escapeNextChar) {\n        out.push('$&');\n      } else if (escapeNextChar) {\n        // At any point"],
+    ["          } else if (n !== '/' && n !== '\\\\') {\n            out.push('\\\\');","          } else if (n && 'ULEule'.includes(n)) {\n            out.push('\\uE000');\n          } else if (n !== '/' && n !== '\\\\' && n !== '&') {\n            out.push('\\\\');"],
+    ["      var unmodifiedLineNumber = searchCursor.to().line;\n      searchCursor.replace(newText);","      var held = '', once = '';\n      newText = newText.replace(/\\uE000([ULEule])|[^\\uE000]/gu, function(t, k) {\n        if (k) { if ('UL'.includes(k)) held = k; else if (k === 'E') held = ''; else once = k; return ''; }\n        var how = (once || held).toUpperCase(); once = '';\n        return how === 'U' ? t.toUpperCase() : how === 'L' ? t.toLowerCase() : t;\n      });\n      var unmodifiedLineNumber = searchCursor.to().line;\n      searchCursor.replace(newText);"],
+    // Ctrl+W starts a move between panes; alone it would end there.
+    ["    { keys: '<C-w>', type: 'idle', context: 'normal' },\n",""],
     ["showConfirm(cm, lineCount + ' lines yanked'","if (lineCount > 2) showConfirm(cm, lineCount + ' lines yanked'"]
   ]) {
     if (core.split(a).length!==2) throw Error('The Vim package changed: '+a);

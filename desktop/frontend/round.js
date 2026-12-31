@@ -1,9 +1,9 @@
-import {$, button, load, save, pressed, toast} from './ui.js';
+import {$, el, button, load, save, pressed, toast} from './ui.js';
 import {lookup} from './archive.js';
 
 // A contest of your own: a few problems, one clock that never pauses, and the
 // ICPC way of scoring. It is over when the time is, or when everything passes.
-let open = () => {}, ended = () => {}, alarm;
+let open = () => {}, ended = () => {}, alarm, second;
 export const PENALTY = 20;
 export const rounds = () => load('rounds',[]);
 const put = r => save('rounds',[r,...rounds().filter(o => o.at !== r.at)].slice(0,50));
@@ -70,12 +70,18 @@ export function finishRound() {
 export function paintRound(current = document.body.dataset.problem) {
   const node = $('round'), r = activeRound();
   clearTimeout(alarm);
+  clearInterval(second);
   const last = rounds()[0];
   if (!r && last && !last.over) return finishRound();
   node.hidden = !r;
   if (!r) return node.replaceChildren();
   alarm = setTimeout(finishRound,Math.max(0,roundLeft(r)) + 50);
-  node.replaceChildren(...r.ids.map((id,i) => {
+  // Away from the problems their clock is out of sight, so the round shows its own.
+  const left = el('span','roundLeft num');
+  const count = () => { const s = Math.max(0,Math.ceil(roundLeft(r) / 1000)), two = n => String(n).padStart(2,'0'); left.textContent = (s >= 3600 ? Math.floor(s / 3600) + ':' : '') + two(Math.floor(s / 60) % 60) + ':' + two(s % 60); };
+  count();
+  second = setInterval(count,1000);
+  node.replaceChildren(left,...r.ids.map((id,i) => {
     const p = lookup(id), b = button(String.fromCharCode(65 + i),() => open(id),r.passed[id] ? 'passed' : r.runs[id] ? 'tried' : '');
     b.title = (p?.name || id) + (r.passed[id] ? ', passed' : r.runs[id] ? ', not passed yet' : '');
     b.setAttribute('aria-label','Problem ' + b.title);

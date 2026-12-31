@@ -174,6 +174,16 @@ async function test() {
     await page.keyboard.type(':s/\\v(\\w) \\= (\\d)/\\2 = \\1/');
     await keys('Enter');
     assert.deepEqual(await code(),['1 = x','']);
+    // & is the match, \\& the character, and \\U changes case.
+    await start('my_alpha beta\n');
+    await page.keyboard.type(':s/\\v<my_(\\w+)/[&] \\U\\1\\E \\u\\1 \\&/');
+    await keys('Enter');
+    assert.deepEqual(await code(),['[my_alpha] ALPHA Alpha & beta','']);
+    // Tab never edits outside insert mode, and Ctrl+W asks for another pane.
+    await page.evaluate(()=>document.addEventListener('verd:pane',e=>window.asked=e.detail));
+    await keys('Tab Shift+Tab Tab Control+w h');
+    assert.deepEqual(await code(),['[my_alpha] ALPHA Alpha & beta','']);
+    assert.equal(await page.evaluate(()=>window.asked),'h');
     await start('aaa\nbbb\nccc');
     await keys('v');
     assert.deepEqual(await page.evaluate(()=>[modes[0],modes[2]]),['visual','']);

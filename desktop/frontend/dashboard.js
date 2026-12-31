@@ -257,17 +257,17 @@ function exporter() {
 }
 
 function solved() {
+  // The latest first; the statistics themselves only name six.
+  const list = archive().filter(p => p.status === 'solved');
+  if (!list.length) return '';
   const box = el('details','solvedList');
-  box.append(el('summary','','Solved problems (' + count(totals.problems.length) + ')'));
+  box.append(el('summary','','Solved problems (' + count(list.length) + ')'));
   const rows = group('rows');
   let shown = 0;
   const more = button('Show more',() => fill(),'link');
   function fill() {
-    for (const p of totals.problems.slice(shown,shown += 100)) {
-      const full = lookup(p.id) || {...p,status:'solved'};
-      rows.append(row(full,{open:() => read(reference(full))}));
-    }
-    more.hidden = shown >= totals.problems.length;
+    for (const p of list.slice(shown,shown += 100)) rows.append(row(p,{open:() => read(reference(p))}));
+    more.hidden = shown >= list.length;
   }
   box.ontoggle = () => { if (box.open && !shown) fill(); };
   box.append(rows,more);
