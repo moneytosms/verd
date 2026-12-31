@@ -51,7 +51,7 @@ func main() {
 		log.Fatal(err)
 	}
 	app.warm()
-	var dirty atomic.Bool
+	var dirty, asked atomic.Bool
 	err = wails.Run(&options.App{
 		Title: "Verd", Width: 1260, Height: 804, MinWidth: 840, MinHeight: 570,
 		BackgroundColour: options.NewRGB(25, 28, 26),
@@ -65,6 +65,7 @@ func main() {
 					}
 				}
 			})
+			runtime.EventsOn(ctx, "verd:heard", func(...any) { asked.Store(false) })
 			app.dialog.Lock()
 			app.save = func(format string) (string, error) {
 				return runtime.SaveFileDialog(ctx, runtime.SaveDialogOptions{
@@ -94,6 +95,12 @@ func main() {
 		OnBeforeClose: func(ctx context.Context) bool {
 			if !dirty.Load() {
 				return false
+			}
+			// The page saves and quits, or asks in its own words. The plain box is for when it
+			// has not answered: asked again while the first request is still open.
+			if asked.CompareAndSwap(false, true) {
+				runtime.EventsEmit(ctx, "verd:closing")
+				return true
 			}
 			if !app.dialog.TryLock() {
 				return true

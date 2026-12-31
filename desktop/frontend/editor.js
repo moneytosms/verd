@@ -196,6 +196,8 @@ export function mountEditor(node, options) {
     name.classList.toggle('modified',changed);
     reload.disabled = pending;
     write.disabled = pending || !changed;
+    // It saves itself; the button is for when it could not.
+    write.hidden = autosave && !failed;
     submit.disabled = pending || !editor;
   }
   function mark(value) {

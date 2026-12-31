@@ -50,11 +50,11 @@ export function editorSettings() {
 
 // One button on the file's own bar. Everything about how code looks and types is behind it.
 export function editorControls(toolbar, metadata, editor) {
-  const find = button('',() => editor.find(),'','find');
+  const find = button('Find',() => editor.find(),'','find');
   find.id = 'findInCode';
   find.title = 'Find and replace (' + mod + 'F)';
   find.setAttribute('aria-label',find.title);
-  const open = button('',() => show(panel.hidden),'','settings');
+  const open = button('Options',() => show(panel.hidden),'','settings');
   open.id = 'editorOptions';
   open.title = 'Editor options';
   open.setAttribute('aria-label',open.title);

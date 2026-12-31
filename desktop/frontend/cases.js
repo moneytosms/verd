@@ -31,6 +31,8 @@ function fault(stderr = '') {
   const m = /^((?:\w+\.)*\w*(?:Error|Exception|Interrupt)): ?(.*)$/m.exec(stderr.trimEnd().split('\n').at(-1) || '');
   if (!m) return null;
   const line = [...stderr.matchAll(/File ".*?", line (\d+)/g)].at(-1)?.[1];
+  // Python takes % on text for old-style formatting, which nobody here meant.
+  if (/^not all arguments converted/.test(m[2])) m[2] = 'this is text, not a number';
   return {kind:m[1],text:m[1] + (m[2] ? ': ' + m[2] : ''),line,syntax:/^(Syntax|Indentation|Tab)Error$/.test(m[1])};
 }
 // Samples often hold several cases; when line N answers case N, say so.
@@ -110,7 +112,8 @@ export function testPanel(state, ctx) {
     else if (error) { title.textContent = error; title.classList.add('bad','report'); }
     else if (result?.verdict === 'AC') {
       const old = outdated(), slow = state.big?.status === 'slow' && !old;
-      title.textContent = slow ? 'Passed, but too slow' : (result.total === 1 && /^sample/i.test(result.tests?.[0]?.name) ? 'The sample passed' : 'All tests passed, ' + result.passed + ' of ' + result.total);
+      const given = result.tests?.length === result.total && result.tests.every(t => /^sample/i.test(t.name));
+      title.textContent = slow ? 'Passed, but too slow' : given ? result.total === 1 ? 'The sample passed' : 'All ' + result.total + ' samples passed' : 'All tests passed, ' + result.passed + ' of ' + result.total;
       title.classList.add(slow ? 'warn' : 'good','accepted');
       if (old) head.append(el('span','tp-old','You changed the code since this run'));
       else if (state.solvedIn) head.append(el('span','quiet num','in ' + state.solvedIn + (state.timed && !slow ? ', ' + state.timed : '')));
@@ -354,7 +357,7 @@ export function testPanel(state, ctx) {
         el('p','tp-hint','Look for the loop inside a loop. Sorting first, running totals, two pointers or a set often remove one.'));
       else if (b?.status === 'running') body.append(el('p','quiet tp-big','Now timing it on the largest input the problem allows…'));
       else if (b) body.append(el('p','quiet tp-big','Fast enough: ' + size + ' took ' + b.time_ms.toLocaleString() + ' of ' + b.limit_ms.toLocaleString() + ' ms. That answer was not checked, only timed.'));
-      else if (p.id !== '0First' && list.length === 1) body.append(el('p','quiet tp-big','One small sample proves little. Add a test with the smallest input allowed, and one with an odd case.'));
+      if (p.id !== '0First' && b?.status !== 'slow' && b?.status !== 'running' && !list.some(r => r.test?.custom)) body.append(el('p','quiet tp-big','Samples are examples, and wrong code often passes them. Add a test of your own: the smallest input allowed, equal values, or one long step.'));
     }
     if (p.interactive) body.append(el('p','report','Interactive problems cannot be tested locally.'));
     else if (draft) body.append(form());

@@ -93,6 +93,13 @@ export function ranTimer(problem, passed) {
   keep({runs:drill.runs + 1,ms:Math.round(elapsed()),passed});
   return passed ? drill : undefined;
 }
+// It passed the samples, then failed a test of one's own: the clock goes on.
+export function reopenTimer(problem) {
+  if (problem !== id) return;
+  if (drill?.passed) keep({passed:false});
+  manual = done = false;
+  resume();
+}
 // It passed the samples but not the clock.
 export function slowTimer(problem) {
   save('drills',load('drills',[]).map((d,i,all) => i === all.findIndex(d => d.id === problem) && d.passed ? {...d,slow:true} : d));

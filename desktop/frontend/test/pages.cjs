@@ -177,8 +177,9 @@ module.exports = async (open, assert) => {
     await page.evaluate(() => document.getElementById('spoilers').click());
     // The study plan: a goal, a date, and what comes now.
     await page.evaluate(async () => (await import('./pages.js')).show('stats'));
+    assert.equal(await page.locator('.plan').count(),0);
+    await click('.planBox button:has-text("Plan for interviews")');
     await page.waitForSelector('.planBox .plan tr >> nth=3');
-    await click('.planBox button:has-text("Interviews")');
     await page.waitForSelector('.planBox:has-text("Pure contest puzzles are left out")');
     assert.equal(await page.locator('.planBox select[aria-label="How long"]').inputValue(),'4');
     assert.deepEqual(await page.evaluate(() => { const {goal,weeks,pace} = JSON.parse(localStorage.getItem('verd.plan')); return [goal,weeks,pace]; }),['interview',4,2]);
@@ -186,6 +187,18 @@ module.exports = async (open, assert) => {
     await click('#stats');
     await click('.plan button');
     await page.waitForSelector('#detail h2');
+    // Someone who never said which language they write is asked once.
+    await page.evaluate(() => { for (const k of ['langs','started']) localStorage.removeItem('verd.' + k); });
+    await click('#prepare');
+    await click('.pickMenu [role=option]:has-text("Python")');
+    await page.waitForSelector('.cm-content');
+    assert.ok((await sent('edit')).at(-1).includes('python'));
+    // Closing the window saves instead of asking.
+    await page.focus('.cm-content');
+    await page.keyboard.type('x');
+    await page.evaluate(() => window.closeWindow());
+    await page.waitForFunction(() => window.quits === 1);
+    assert.ok(await page.evaluate(() => calls.some(c => c[0] === 'save')));
     // Saving from a list, without opening the problem.
     await click('#goHome');
     await click('.keepRow');

@@ -22,6 +22,7 @@ exports.open = async ({width = 1260,height = 804,theme = 'dark',scale = 1,prefs}
   });
   await page.addInitScript(fixture);
   if (prefs) await page.addInitScript(p => sessionStorage.getItem('fixture.prefs') || sessionStorage.setItem('fixture.prefs',p),JSON.stringify(prefs));
+  await page.addInitScript(() => localStorage.getItem('verd.langs') || localStorage.setItem('verd.langs','{"":"cpp"}'));
   await page.goto('https://verd.invalid/index.html');
   await page.waitForFunction(() => window.calls?.some(c => c[0] === 'handoff'));
   return {page,errors,close:()=>browser.close()};

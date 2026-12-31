@@ -58,7 +58,7 @@ export function toast(text, ...actions) {
   node.replaceChildren(el('span','',text),...actions.map(([label,fn]) => button(label,() => { hide(); fn(); },'')));
   node.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(hide,stay ? 30000 : actions.length ? 7000 : 2600);
+  toastTimer = setTimeout(hide,stay ? 30000 : actions.length ? 7000 : Math.max(2600,text.length * 70));
 }
 // Codeforces colours: newbie, pupil, specialist, expert, master, grandmaster, legend.
 export const ratingHelp = 'Difficulty rating. 800 is the easiest, 3500 the hardest.';
@@ -201,6 +201,7 @@ export const isLight = () => themes.find(t => t[0] === root.dataset.theme)?.[2] 
 function apply() {
   root.dataset.theme = prefs.theme === 'system' ? (light.matches ? 'day' : 'dark') : prefs.theme;
   for (const key of ['surface','font','density','reduce']) root.dataset[key] = prefs[key];
+  root.dataset.size = prefs.size;
   root.style.fontSize = prefs.size + 'px';
   root.style.setProperty('--code-size',prefs.codeSize + 'px');
   save('boot',[root.dataset.theme,prefs.size]);

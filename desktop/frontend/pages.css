@@ -16,7 +16,7 @@
 .prow>* { min-width:0 }
 .prow .pid,.caseHead .pid { font-family:var(--mono); font-size:.8rem; color:var(--quiet) }
 .prow .note { font-size:.8rem; color:var(--quiet) }
-:root[data-size="20"] .prow .note,:root[data-size="20"] .prow .name { white-space:normal; overflow:visible }
+:root[data-size="20"] .prow .note,:root[data-size="20"] .prow .pname { white-space:normal; overflow:visible }
 .prow>.num { text-align:right }
 @container (max-width:560px) {
   .prow { grid-template-columns:5.5rem minmax(0,1fr) 3rem 17px; grid-template-rows:auto auto; align-content:center; row-gap:2px; min-height:48px }
@@ -206,6 +206,7 @@
 #drillForm .segments { border:0; flex-wrap:wrap }
 #drillForm .actions { margin-top:4px }
 
+.folderSays { flex-basis:100%; margin:0; overflow-wrap:anywhere }
 .planSet { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px }
 .planSet select { width:auto }
 .plan .when { padding-right:20px; font-size:.82rem; white-space:nowrap }

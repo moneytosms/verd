@@ -234,3 +234,9 @@ body.coding #bookmark span { display:none }
 #round button[aria-pressed=true] { background:var(--lift); color:var(--ink); box-shadow:inset 0 -2px var(--accent) }
 #round .passed,.roundIds .passed { color:var(--good) !important }
 #round .tried,.roundIds .tried { color:var(--bad) !important }
+
+/* Words where there is room, icons where there is not. */
+.workbench .ve-toolbar #findInCode,.workbench .ve-toolbar #editorOptions { gap:6px; padding-inline:8px; color:var(--text) }
+.workbench { container-type:inline-size; container-name:bench }
+@container bench (max-width:30rem) { .workbench .ve-toolbar #findInCode,.workbench .ve-toolbar #editorOptions { font-size:0; gap:0 } }
+.coding #copyLink { display:none }

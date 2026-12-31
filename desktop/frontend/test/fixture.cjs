@@ -27,7 +27,9 @@ function fixture() {
   let revision = '1'.repeat(64);
   window.runtime = {
     ClipboardSetText:text => { window.copied = text; return true; },
-    EventsOn:(_, fn) => window.deliver = value => { pending = value; fn(); }
+    EventsOn:(name, fn) => { if (name === 'verd:closing') window.closeWindow = fn; else window.deliver = value => { pending = value; fn(); }; },
+    EventsEmit:(...e) => (window.emitted ||= []).push(e),
+    Quit:() => window.quits = (window.quits || 0) + 1
   };
   window.go = {main:{App:{
     Cancel:() => { cancel(fail('Run cancelled.')); return true; },

@@ -39,7 +39,11 @@ export function schedule(rating = 0) {
   return {...s,rows,each,now,next,steps};
 }
 const span = r => r.week === r.last ? 'Week ' + r.week : 'Weeks ' + r.week + ' to ' + r.last;
+const offers = open => Object.entries(goals).map(([key,{name}]) => button('Plan for ' + name.toLowerCase(),() => { save('plan',{goal:key,weeks:key === 'interview' ? 4 : 8,pace:2,at:Date.now()}); open(); },'secondary'));
 export function planView(begin, redraw, rating) {
+  // Someone here to try a few problems need not see a table of topics they do not know yet.
+  if (!myPlan()) return group('planBox',group('head',el('h2','','Study plan')),
+    el('p','quiet','Preparing for something? Say how many weeks you have, and verd spreads the topics over them and tells you what to do each day.'),group('actions',...offers(redraw)));
   const p = schedule(rating), node = group('planBox');
   const set = change => { save('plan',{goal:p.goal,weeks:p.weeks,pace:p.pace,at:p.at || Date.now(),...change}); redraw(); };
   const go = p.next && button('Practise ' + p.next.name + ', ' + levels[p.next.level][0].toLowerCase(),() => begin(p.next.tag,levels[p.next.level][1],levels[p.next.level][2]),'secondary','play');
@@ -56,10 +60,10 @@ export function planView(begin, redraw, rating) {
     return s;
   };
   node.append(group('head',el('h2','','Study plan'),group('spacer'),...(go ? [go] : [])),
-    group('planSet',goal,choose('How long',p.weeks,[[2,'in 2 weeks'],[4,'in 4 weeks'],[6,'in 6 weeks'],[8,'in 8 weeks'],[12,'in 12 weeks']],'weeks'),
+    group('planSet',goal,choose('How long',p.weeks,[2,3,4,5,6,8,10,12].map(n => [n,'in ' + n + ' weeks']),'weeks'),
       choose('Problems a day',p.pace,[[1,'1 problem a day'],[2,'2 problems a day'],[3,'3 problems a day'],[5,'5 problems a day']],'pace')),
     el('p','quiet','Basics first. Do ' + p.steps.map(i => p.each + ' ' + levels[i][0].toLowerCase()).join(' and ') + ' in each topic, then go on to the next. Click a box to practise it.' +
-      (p.goal === 'interview' ? ' Pure contest puzzles are left out.' : '')));
+      (p.goal === 'interview' ? ' Pure contest puzzles are left out.' : '') + ' A problem counts in each of its topics.'));
   const table = el('table','plan'), head = el('tr');
   head.append(...['When','Topic',...levels.map(l => l[0])].map(t => { const h = el('th','',t); h.scope = 'col'; return h; }));
   table.append(head);
@@ -79,13 +83,13 @@ export function planView(begin, redraw, rating) {
     }));
     table.append(tr);
   }
-  node.append(table);
+  node.append(table,group('actions',button('Remove this plan',() => { save('plan',null); redraw(); },'link')));
   return node;
 }
 // One line for Home: where the plan stands, or the offer to make one.
 export function planLine(begin, open, fresh, rating) {
   if (prefs.spoilers || !archive().length || !myPlan() && !fresh) return null;
-  if (!myPlan()) return group('planLine',el('span','','Preparing for an interview or a contest?'),button('Make a study plan',open,'link'));
+  if (!myPlan()) return group('planLine',el('span','','Preparing for something? Get a week by week plan.'),...offers(open));
   const p = schedule(rating), week = p.rows.filter(r => r.week <= p.now && r.last >= p.now).map(r => r.name);
   return group('planLine',el('b','','Week ' + p.now + ' of ' + p.weeks),el('span','quiet',week.join(', ')),
     ...(p.next ? [button('Practise ' + p.next.name + ', ' + levels[p.next.level][0].toLowerCase(),() => begin(p.next.tag,levels[p.next.level][1],levels[p.next.level][2]),'link','play')] : []),

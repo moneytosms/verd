@@ -2,7 +2,7 @@ import {$, decorate, appearance, restorePreferences, request, toast, message} fr
 import {show, page} from './pages.js';
 import {loadArchive, lookup} from './archive.js';
 import {catalog, renderRows, reference} from './catalog.js';
-import {reader, dirty, read, redraw, solveIn} from './reader.js';
+import {reader, closing, dirty, read, redraw, solveIn} from './reader.js';
 import {drill} from './drill.js';
 import {rounder} from './round.js';
 import {home} from './home.js';
@@ -59,6 +59,7 @@ await first;
 // Looks for compilers, so it waits until the first screen has its data.
 doctor();
 window.runtime?.EventsOn?.('verd:solve',handoff);
+window.runtime?.EventsOn?.('verd:closing',closing);
 window.addEventListener('focus',() => { handoff(); loadArchive().catch(() => {}); });
 document.addEventListener('close',handoff,true);
 handoff();

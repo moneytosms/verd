@@ -2,9 +2,10 @@ import {$, save, load, el, group, button, block, icon, pressed, copy, message, r
 import {formatted,clearDiagrams} from './statement.js';
 import {workbench} from './workbench.js';
 import {testPanel} from './cases.js';
-import {startTimer, parkTimer, stopTimer, refreshTimer, limitTimer, ranTimer, slowTimer} from './timer.js';
+import {startTimer, parkTimer, stopTimer, refreshTimer, limitTimer, ranTimer, slowTimer, reopenTimer} from './timer.js';
 import {outcome} from './drill.js';
 import {hints} from './hints.js';
+import {offer} from './picker.js';
 import {hasNudges} from './nudges.js';
 import {ranRound, slowRound, nextInRound, paintRound, inRound} from './round.js';
 import {archive, insights, lookup, pick, setStatus, forgetInsights} from './archive.js';
@@ -261,6 +262,20 @@ export async function reviewLater() {
 }
 // Never discard a local draft as a side effect of changing problems, workspace,
 // language, or a handoff from a browser. Let the editor resolve it explicitly.
+// The window was asked to close with something unsaved. Saving is quicker than asking.
+export async function closing() {
+  const {runtime} = window, quit = () => { runtime.EventsEmit('verd:dirty',false); runtime.Quit(); };
+  runtime.EventsEmit('verd:heard');
+  const editor = page?.editor;
+  if (!editor?.dirty() || editor.autosaves() && await editor.save()) return quit();
+  stay();
+  const box = $('closing');
+  box.querySelector('.actions').replaceChildren(
+    button('Save and quit',async () => { if (await editor.save()) quit(); else box.close(); },'primary'),
+    button('Keep editing',() => box.close(),'secondary'),
+    button('Quit without saving',quit,'link'));
+  if (!box.open) box.showModal();
+}
 export function dirty() { return Boolean(page?.editor?.dirty()); }
 function teardown() {
   if (!page) return;
@@ -375,8 +390,21 @@ async function shortStart() {
 // Problems you have code for, so Home and the button can say Continue.
 const started = id => Boolean(load('started',{})[id]);
 export const focusEditor = () => page?.editor?.focus();
+// Nobody has said which language they write, so ask once, at the moment it matters.
+const unspoken = () => !load('langs',{})[''] && !Object.keys(load('started',{})).length && $('language').options.length > 1;
+function ask() {
+  return new Promise(done => {
+    const options = [...$('language').options];
+    offer($('prepare'),options.map(o => 'Write it in ' + o.textContent),options.findIndex(o => o.value === page.lang),i => done(options[i].value));
+  });
+}
 async function prepare() {
   const state = page;
+  if (unspoken() && !state.chosen) {
+    const lang = await ask();
+    if (page !== state) return;
+    state.lang = $('language').value = lang;
+  }
   state.pending = true;
   state.problemError = '';
   actionBar();
@@ -451,6 +479,7 @@ async function run() {
     // An answer only a person can check has neither passed nor failed yet.
     if (state.result && state.result.verdict !== '??') { ranRound(state.p.id,state.result.verdict === 'AC'); state.timed = outcome(ranTimer(state.p.id,state.result.verdict === 'AC')); }
     if (state.result?.verdict === 'AC') won(state);
+    else if (state.result) lost(state);
     if (page === state) {
       // A run may write the samples to disk; list them again next time.
       if (page.bench) page.bench.updateTests(false);
@@ -459,6 +488,15 @@ async function run() {
     }
     actionBar();
   }
+}
+// A test of your own fails: passing the samples proved nothing yet.
+function lost(state) {
+  const {id} = state.p, tests = state.result.tests || [], given = t => /^sample/i.test(t.name);
+  if (!load('passed',{})[id] || !tests.some(t => !given(t) && t.verdict !== 'AC' && t.verdict !== '??') || tests.some(t => given(t) && t.verdict !== 'AC')) return;
+  const {[id]:_,...passed} = load('passed',{});
+  save('passed',passed);
+  reopenTimer(id);
+  forgetInsights();
 }
 function won(state) {
   const {id} = state.p;
@@ -552,7 +590,7 @@ export function reader() {
     $('language').value = page.lang;
     leave(() => {
       const coding = Boolean(page.path);
-      page = {p,lang,tab:'statement'};
+      page = {p,lang,tab:'statement',chosen:true};
       redraw();
       // Already solving: go straight to the file in the other language.
       if (coding) prepare();

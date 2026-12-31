@@ -102,10 +102,10 @@ function passedHere(lead) {
   const list = Object.entries(load('passed',{})).sort((a,b) => b[1] - a[1]).filter(([id]) => id !== '0First').map(([id,at]) => ({p:lookup(id) || {id,name:id,tags:[]},at}));
   const lesson = load('passed',{})['0First'];
   if (!list.length && !lesson) return null;
-  const node = el('section');
+  const node = el('section'), marked = list.filter(i => i.p.status === 'solved').length;
   node.id = 'passedHere';
-  node.append(group('statsIntro',el(lead ? 'h1' : 'h2','',!list.length ? 'First lesson done' : list.length === 1 ? 'One problem passes its tests' : list.length + ' problems pass their tests'),
-    el('p','quiet',list.length ? 'Run on this computer. A judge may use more tests; submit there, or mark a problem as solved yourself.' : 'You found a failing test and fixed it. Every problem you get right from now on is counted here.')));
+  node.append(group('statsIntro',el(lead ? 'h1' : 'h2','',!list.length ? 'First lesson done' : marked === list.length ? marked === 1 ? 'You solved a problem' : 'You solved ' + marked + ' problems' : (list.length === 1 ? 'One problem passes its tests' : list.length + ' problems pass their tests') + (marked ? ', ' + marked + ' solved' : '')),
+    el('p','quiet',list.length ? marked === list.length ? 'They pass their tests here and you marked them as solved.' : 'A judge may use more tests than verd has. When you are sure of one, choose Mark as solved under its name.' : 'You found a failing test and fixed it. Every problem you get right from now on is counted here.')));
   const midnight = new Date().setHours(0,0,0,0), today = list.filter(i => i.at >= midnight).length + (lesson >= midnight ? 1 : 0);
   const facts = el('dl','facts');
   const fact = (label, value) => facts.append(group('',el('dt','',label),el('dd','num',value)));
@@ -113,7 +113,7 @@ function passedHere(lead) {
   if (!prefs.spoilers) for (const [name] of levels) fact(name,list.filter(({p}) => p.rating && (levels.find(l => p.rating <= l[2] + 50) || levels[2])[0] === name).length);
   node.append(facts);
   const rows = group('rows'), times = load('times',{});
-  for (const {p,at} of list.slice(0,50)) rows.append(row(p,{note:'passed ' + ago(at) + (times[p.id] ? ', in ' + times[p.id] : ''),open:() => read(reference(p))}));
+  for (const {p,at} of list.slice(0,50)) rows.append(row(p,{note:(p.status === 'solved' ? 'solved, passed ' : 'passed ') + ago(at) + (times[p.id] ? ', in ' + times[p.id] : ''),open:() => read(reference(p))}));
   if (lesson) rows.append(row({id:'Lesson',name:'First lesson',tags:[]},{note:'passed ' + ago(lesson),open:() => read('0First')}));
   node.append(group('head',el('h2','','Passed here')),rows);
   return node;

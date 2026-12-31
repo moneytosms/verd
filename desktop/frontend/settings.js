@@ -86,7 +86,14 @@ export function settings() {
   all('#keys dt').forEach((dt,i) => dt.append(el('kbd','',keys[i][0])));
   $('setup').onclick = () => $('guide').showModal();
   $('check').onclick = doctor;
-  for (const b of all('.openFolder,#openFolder')) b.onclick = () => request('folder').then(({path}) => toast('Opened ' + path)).catch(err => toast(message(err)));
+  for (const b of all('.openFolder,#openFolder')) b.onclick = () => {
+    // The answer stays beside the button: a passing message is easy to miss.
+    const says = b.parentElement.querySelector('.folderSays') || el('p','folderSays quiet');
+    says.setAttribute('role','status');
+    b.parentElement.append(says);
+    says.textContent = 'Opening…';
+    request('folder').then(({path}) => says.textContent = 'Opened in your file manager: ' + path).catch(err => says.textContent = message(err));
+  };
   $('choose').onclick = async () => {
     if (dirty()) { $('workspace').textContent = 'Save or reload your solution first.'; return; }
     try {
