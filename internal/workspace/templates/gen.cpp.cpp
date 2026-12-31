@@ -1,5 +1,10 @@
 // Prints one random input. argv[1] is the seed; $SIZE grows from 1 to 10 so early failures are small.
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <cstdlib>
+#include <iostream>
+#include <random>
+#include <string>
+#include <vector>
 using namespace std;
 
 int main(int argc, char** argv) {

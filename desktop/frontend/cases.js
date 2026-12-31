@@ -297,6 +297,8 @@ export function testPanel(state, ctx) {
     const text = state.result.compile_error.replace(/(^|\s)\/\S*\/(?=[\w.-]+:(?:\d| In ))/g,'$1');
     const box = group('tp-compile');
     const list = diagnostics || [];
+    // Apple's own compiler does not have it, whatever name it goes by.
+    if (/bits\/stdc\+\+\.h.*not found/.test(text)) box.append(el('p','tp-why','This compiler has no bits/stdc++.h, a file that comes with GCC. Either write the parts you use, such as #include <iostream> and #include <vector>, or install GCC. On a Mac: brew install gcc.'));
     if (!list.length) box.append(el('p','tp-why','Your program did not compile. The compiler says:'));
     for (const d of list) {
       const line = button('',() => ctx.goLine(d.line,d.column),'tp-diag');
