@@ -147,13 +147,6 @@ module.exports = async (open, assert) => {
     await page.waitForSelector('#toast:has-text("No network.")');
     assert.ok(await page.locator('#results [role=option]:visible').count() > 5);
 
-    // First run: nothing downloaded yet.
-    await page.addInitScript(() => window.emptyArchive = true);
-    await page.reload();
-    await page.waitForSelector('#goHome svg');
-    await page.click('nav [data-view=library]');
-    await page.click('#download');
-    await page.waitForFunction(() => window.calls.some(c => c[0] === 'list' && c[1].includes('--refresh')));
     // "easy" is a rating, whatever the titles say, and the list explains it.
     const levels = await page.evaluate(async () => {
       const {search} = await import('./archive.js');
@@ -161,6 +154,14 @@ module.exports = async (open, assert) => {
     });
     assert.ok(levels.every(l => l[0] > 0 && l[3]));
     assert.ok(levels[0][2] <= 1200 && levels[1][1] >= 1300 && levels[1][2] <= 1700);
+
+    // First run: nothing downloaded yet.
+    await page.addInitScript(() => window.emptyArchive = true);
+    await page.reload();
+    await page.waitForSelector('#goHome svg');
+    await page.click('nav [data-view=library]');
+    await page.click('#download');
+    await page.waitForFunction(() => window.calls.some(c => c[0] === 'list' && c[1].includes('--refresh')));
     assert.deepEqual(errors,[]);
   } finally { await close(); }
 };
