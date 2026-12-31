@@ -156,6 +156,9 @@
 .sheet p { margin:6px 0; max-width:60ch }
 .field { display:grid; grid-template-columns:9rem minmax(0,1fr); align-items:center; gap:12px; min-height:40px; font-size:.86rem }
 .field select { width:100%; max-width:18rem }
+#vimrcBox { display:grid; gap:4px; margin:4px 0 8px; font-size:.86rem }
+#vimrcBox[hidden] { display:none }
+#vimrc { width:100%; resize:vertical; white-space:pre; font:.84rem/1.5 var(--mono) }
 #prefSaved { margin-left:auto; margin-right:8px; font-size:.82rem; color:var(--good) }
 .sheetEnd { border-top:1px solid var(--line); padding-top:16px }
 #handle { flex:1; max-width:18rem }

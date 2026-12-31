@@ -1,4 +1,5 @@
-import {$, all, el, group, request, message, mod, toast} from './ui.js';
+import {$, all, el, group, request, message, mod, toast, prefs, change} from './ui.js';
+import {parseVimrc, fitsVimrc} from './vimrc.js';
 import {setLanguages, dirty, workspaceChanged} from './reader.js';
 import {editorSettings} from './controls.js';
 import {archive, loadArchive, forgetInsights} from './archive.js';
@@ -46,8 +47,35 @@ function acknowledge() {
   $('prefs').addEventListener('change',saved);
   $('prefs').addEventListener('click',saved);
 }
+function vimMappings() {
+  const box = $('vimrc');
+  let timer;
+  function check() {
+    const [first,...more] = parseVimrc(box.value).bad;
+    $('vimrcError').textContent = !fitsVimrc(box.value) ? 'Too long to save. Keep it under 4096 bytes.' : !first ? '' :
+      'Can’t read line ' + first.line + ': “' + first.text + '”.' + (more.length ? ' Also line ' + more.map(b => b.line).join(', ') + '.' : '') + ' The other lines still work.';
+  }
+  function apply() {
+    clearTimeout(timer);
+    check();
+    if (fitsVimrc(box.value) && box.value !== prefs.vimrc) change({vimrc:box.value});
+  }
+  function sync() {
+    $('vimrcBox').hidden = !prefs.vim;
+    if (document.activeElement === box) return;
+    box.value = prefs.vimrc;
+    check();
+  }
+  // Applies after a pause, so a half-typed line is not called wrong.
+  box.oninput = () => { clearTimeout(timer); $('vimrcError').textContent = ''; timer = setTimeout(apply,700); };
+  box.onchange = apply;
+  document.addEventListener('verd:prefs',sync);
+  $('reset').addEventListener('click',() => { box.blur(); sync(); });
+  sync();
+}
 export function settings() {
   editorSettings();
+  vimMappings();
   acknowledge();
   for (const [key,text] of keys) $('keys').append(el('dt'),el('dd','',text));
   all('#keys dt').forEach((dt,i) => dt.append(el('kbd','',keys[i][0])));

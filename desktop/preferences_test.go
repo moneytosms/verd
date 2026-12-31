@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 
@@ -45,6 +46,24 @@ func TestPreferencesPersistence(t *testing.T) {
 	for _, data := range []string{`{"statementWidth":51}`, `{"statementWidth":29.9}`, `{"testHeight":19}`, `{"testHeight":"32"}`, `{"statementView":false}`, `{"theme":"unknown"}`, `{"intelligence":"other"}`, `{"secret":"test"}`, `{"spoilers":"false"}`, `{"after":{}}`, `{"vim":null}`, `null`, `[]`, `{}` + `{}`, string(bytes.Repeat([]byte(" "), maxPreferences+1))} {
 		requireFailure(t, app.Request("savePreferences", []string{data}), "arguments")
 	}
+	// Vim mappings: up to 4096 bytes of text, however much JSON escapes it.
+	save := func(vimrc string) payload {
+		data, err := json.Marshal(payload{"theme": "dusk", "vimrc": vimrc})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return app.Request("savePreferences", []string{string(data)})
+	}
+	for _, data := range []string{strings.Repeat("x", maxVimrc+1), "imap\x00jk"} {
+		requireFailure(t, save(data), "arguments")
+	}
+	for _, vimrc := range []string{strings.Repeat("\x01", maxVimrc), "inoremap jk <Esc>\n"} {
+		requireResult(t, save(vimrc))
+		if got := requireResult(t, reopened.Request("preferences", nil))["preferences"].(payload)["vimrc"]; got != vimrc {
+			t.Fatal("mappings lost")
+		}
+	}
+	requireFailure(t, app.Request("savePreferences", []string{`{"vimrc":1}`}), "arguments")
 	requireFailure(t, app.Request("preferences", []string{configPath()}), "arguments")
 	requireFailure(t, app.Request("savePreferences", []string{path, current}), "arguments")
 	if requireResult(t, reopened.Request("preferences", nil))["preferences"].(payload)["theme"] != "dusk" {

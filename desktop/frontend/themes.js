@@ -54,7 +54,8 @@ export function themePicker() {
   dialog.oncancel = dialog.onclose = () => root.dataset.theme = shown(prefs.theme);
   list.onkeydown = e => {
     const nodes = all('.themeRow'), at = nodes.findIndex(n => n.dataset.id === current);
-    const next = {ArrowDown:at+1,ArrowUp:at-1,Home:0,End:nodes.length-1}[e.key];
+    const vim = prefs.vim && !e.ctrlKey && !e.metaKey && !e.altKey && {j:'ArrowDown',k:'ArrowUp'}[e.key];
+    const next = {ArrowDown:at+1,ArrowUp:at-1,Home:0,End:nodes.length-1}[vim || e.key];
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); keep(); }
     if (next == null) return;
     e.preventDefault();

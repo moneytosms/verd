@@ -104,7 +104,7 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
   else if (anchor >= 0) view.dispatch({selection:{anchor},effects:EditorView.scrollIntoView(anchor,{y:'center'})});
   position(view.state);
   const steps = back && left.steps || []; // Vim's own undo steps
-  let toggle=0, generation=0, session;
+  let toggle=0, generation=0, session, keys, maps=[];
   return {
     doc:()=>view.state.doc,
     focus:()=>view.focus(),
@@ -128,10 +128,13 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
       view.dispatch({selection:{anchor:at},effects:EditorView.scrollIntoView(at,{y:'center'})});
       view.focus();
     },
+    remap(next){maps=next;keys?.remap(maps);},
     async vim(enabled){
       const seq=++toggle;
-      const keys = enabled && await import('./vim.js');
+      const loaded = enabled && await import('./vim.js');
       if (seq!==toggle) return;
+      keys=loaded;
+      keys?.remap?.(maps);
       view.dispatch({effects:mode.reconfigure(keys ? keys.bindings(view,{save:onSave,run:onRun,submit:onReview,quit:onQuit},steps) : [])});
       if (keys) keys.watch(view,onMode || (() => {}));
     },

@@ -80,8 +80,9 @@ export function editorControls(toolbar, metadata, editor) {
   let wasOn = prefs.vim;
   mode.id = 'vimMode';
   metadata.append(mode);
-  function vimMode(name = '', keys = '') {
-    mode.textContent = !prefs.vim ? 'Vim off' : (name || 'normal').toUpperCase() + (keys ? ' ' + keys : '');
+  function vimMode(name = '', keys = '', kind) {
+    const shown = {linewise:'V-LINE',blockwise:'V-BLOCK'}[kind] || (name || 'normal').toUpperCase();
+    mode.textContent = !prefs.vim ? 'Vim off' : shown + (keys ? ' ' + keys : '');
     mode.dataset.mode = prefs.vim ? name || 'normal' : '';
     pressed(mode,prefs.vim);
     mode.title = prefs.vim ? 'Vim keys are on. Click to turn them off.' : 'Turn on Vim keys';

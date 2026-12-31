@@ -4,7 +4,7 @@ import {workbench} from './workbench.js';
 import {testPanel} from './cases.js';
 import {startTimer, parkTimer, stopTimer, refreshTimer} from './timer.js';
 import {archive, insights, lookup, pick, setStatus, forgetInsights} from './archive.js';
-import {crumb, sourceName, reference, mark} from './catalog.js';
+import {crumb, sourceName, reference, mark, backToList} from './catalog.js';
 import {show} from './pages.js';
 
 let sequence = 0, page, lastRun;
@@ -139,7 +139,7 @@ function next() {
     toast('Real problems come from a list you download once.',['Download it',() => { show('home'); document.querySelector('.getList')?.click(); }]);
   read(found.url || found.id);
 }
-const context = {heading,story,request,reviewed,next,run:() => run(),submit:() => $('reviewSolution')?.click(),edited:() => actionBar()};
+const context = {heading,story,request,reviewed,next,run:() => run(),submit:() => $('reviewSolution')?.click(),edited:() => actionBar(),quit:() => close()};
 
 function renderTab() {
   if (!page) return;
@@ -197,6 +197,7 @@ export function redraw() {
   if (!page) return;
   const {p} = page;
   crumb(p);
+  page.editor?.updateVimrc(prefs.vimrc);
   page.editor?.updateVim(prefs.vim);
   page.editor?.updateLook(prefs);
   page.editor?.updateIntelligence(prefs.intelligence);
@@ -268,15 +269,30 @@ function stay() {
   document.body.classList.remove('browsing');
   page?.editor?.focus();
 }
+// Vim's :q. Nothing stays open: the list has the keyboard, on the problem just left.
+function close() {
+  leave(() => {
+    ++sequence;
+    page = undefined;
+    $('detail').replaceChildren();
+    $('detail').hidden = true;
+    $('blank').hidden = false;
+    $('crumb').replaceChildren();
+    $('crumb').title = '';
+    actionBar();
+    backToList();
+    mark();
+  },'Save and leave');
+}
 // Runs `then` once the open draft is safe, now if it already is.
-function leave(then) {
+function leave(then, label = 'Save and open') {
   if (!dirty()) { teardown(); return then(); }
   const state = page, {editor} = page;
   const go = () => { if (page === state) { teardown(); return then(); } };
   const saveAndGo = () => Promise.resolve(editor.save()).then(ok => ok ? go() : stay());
   if (editor.autosaves()) return saveAndGo();
   stay();
-  toast('This solution has unsaved changes.',['Save and open',saveAndGo],['Discard',go]);
+  toast('This solution has unsaved changes.',[label,saveAndGo],['Discard',go]);
 }
 function activate(state) {
   ++sequence;

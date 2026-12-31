@@ -7,12 +7,17 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"syscall"
 
 	"github.com/moneytosms/verd/internal/config"
 )
 
-const maxPreferences = 2048
+// Room for the Vim mappings, even if every byte is escaped in JSON.
+const (
+	maxPreferences = 32 << 10
+	maxVimrc       = 4096
+)
 
 // Whole numbers and their limits.
 var ranges = map[string][2]float64{"statementWidth": {24, 50}, "testHeight": {20, 65}, "codeSize": {11, 26}}
@@ -47,6 +52,11 @@ func decodePreferences(data []byte) (payload, error) {
 			}
 		case "spoilers", "vim", "reduce", "autosave", "showTimer", "wrap", "relative", "brackets":
 			if _, ok := value.(bool); !ok {
+				return nil, invalid
+			}
+		case "vimrc":
+			s, ok := value.(string)
+			if !ok || len(s) > maxVimrc || strings.ContainsRune(s, 0) {
 				return nil, invalid
 			}
 		default:
@@ -95,6 +105,8 @@ func storePreferences(path string, settings payload) error {
 	defer os.Remove(tmp.Name())
 	enc := json.NewEncoder(tmp)
 	enc.SetIndent("", "  ")
+	// <Esc> stays readable, and the file stays near the size it was checked at.
+	enc.SetEscapeHTML(false)
 	err = enc.Encode(settings)
 	if err == nil {
 		err = tmp.Sync()

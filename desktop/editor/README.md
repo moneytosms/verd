@@ -15,7 +15,9 @@ solution and tests.
   you edit its line.
 - **Ctrl/Cmd + F** opens find and replace. **Tab** indents; **Escape**, then
   **Tab** lets keyboard users move out. Enable Vim in settings for normal,
-  insert and visual modes, motions, operators, search, undo and `:w`.
+  insert and visual modes (block too: **Ctrl + V**), motions, operators,
+  search, undo and `:w`. `:q` returns to the problem list; `:wq`, `:x` and `ZZ`
+  save first. Your own mappings go in **Settings**, under the Vim keys switch.
 - **Reload** requires confirmation when the editor has unsaved changes. If
   another program has saved the same file, copy your draft before reloading.
 - **Submit** saves and rereads the file. **Copy code and open** puts its

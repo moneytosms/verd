@@ -61,7 +61,7 @@ The problem list folds away when the built-in editor opens. Choose Problems, Sav
 - Your code saves shortly after you stop typing. Turn off **Save while you type** to save by hand with **Ctrl/Cmd + S**. A file changed by another program is never overwritten silently.
 - The sliders button beside the file name holds the **editor options**: code size, indent, theme, Vim keys, line wrapping, relative line numbers and bracket closing. **Ctrl/Cmd + =**, **−** and **0** change the code size.
 - **Ctrl/Cmd + F** finds, with match case, whole word and regular expressions. **Ctrl + H** (**⌘⌥F** on a Mac) adds replace.
-- With Vim keys on, the status line shows the mode. `:w` saves, `:run` runs your tests and `:submit` opens the submit steps. Click the mode to turn Vim off.
+- With Vim keys on, the status line shows the mode. `:w` saves, `:q` returns to the problem list (`:wq`, `:x` and `ZZ` save first), `:run` runs your tests and `:submit` opens the submit steps. Click the mode to turn Vim off. Mappings in vimrc form (`inoremap jk <Esc>`) go in **Settings**, under Vim keys.
 - Drag a divider or focus it and use arrows, Home or End. Enter collapses that pane. Sizes are remembered.
 
 New files start with a few lines until you add a Codeforces handle, then with verd's full contest template. Choose one for good under **Settings → New files start with**. A template of your own is always used.
@@ -87,7 +87,7 @@ The app reads Verd's usual XDG config and data directories. It never executes a 
 Desktop, TUI and CLI use the same `$XDG_CONFIG_HOME/verd/` directory, defaulting to `~/.config/verd/` on both Linux and macOS. If you override XDG paths in a shell, make sure a GUI launch inherits the same environment. Otherwise launch the desktop executable from that shell.
 
 - `config.toml` is the existing shared configuration. Workspace, language profiles and the browser port belong here.
-- `desktop.json` holds only desktop appearance, splitter positions, statement visibility, editor mode, optional code intelligence, spoiler visibility, Vim navigation and reduced-motion settings. Desktop saves this file atomically with mode `0600`. The first launch after upgrading imports known fields from the legacy WebView `verd.prefs` key when no native preferences file exists. A damaged or unsafe file is not overwritten: inspect it and check its permissions before restarting.
+- `desktop.json` holds only desktop appearance, splitter positions, statement visibility, editor mode, optional code intelligence, spoiler visibility, Vim navigation and mappings, and reduced-motion settings. Desktop saves this file atomically with mode `0600`. The first launch after upgrading imports known fields from the legacy WebView `verd.prefs` key when no native preferences file exists. A damaged or unsafe file is not overwritten: inspect it and check its permissions before restarting.
 - Saved and recently viewed problems are WebView history, not configuration. Source code, credentials and pairing keys are never stored in `desktop.json`. Code intelligence starts off and requires explicit opt-in, even after migration.
 
 ## Review before submitting

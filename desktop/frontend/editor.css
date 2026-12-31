@@ -15,6 +15,7 @@
 .ve-pane .cm-line { padding-inline:10px }
 .ve-pane .cm-activeLine,.ve-pane .cm-activeLineGutter { background:var(--lift) }
 .ve-pane .cm-activeLineGutter { color:var(--accent) }
+.ve-pane .cm-selecting .cm-activeLine { background:none }
 .ve-pane .cm-cursor { border-color:var(--accent) }
 .ve-pane .cm-editor .cm-selectionBackground,.ve-pane .cm-focused .cm-selectionBackground { background:var(--blue); opacity:.35 }
 /* These wrap the letters themselves, so tint them and leave the text alone. */

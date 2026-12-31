@@ -41,7 +41,7 @@ function balanced(text) {
 // People type their own closing brace out of habit. When the editor has already
 // written it on the next line, step onto that one instead of adding another.
 export const stepOver = Prec.high(EditorView.inputHandler.of((view, from, to, text) => {
-  if (text !== '}' || from !== to) return false;
+  if (text !== '}' || from !== to || view.state.selection.ranges.length > 1) return false;
   const {doc} = view.state, line = doc.lineAt(from);
   if (line.text.trim() || line.number === doc.lines) return false;
   const next = doc.line(line.number + 1), column = next.text.search(/\S/);
@@ -81,7 +81,8 @@ const runs = new WeakMap();
 export const byHand = Prec.high(EditorView.inputHandler.of((view, from, to, text) => {
   const run = runs.get(view);
   runs.delete(view);
-  if (from !== to || text.length !== 1) return false;
+  // With several cursors, each gets exactly what was typed.
+  if (from !== to || text.length !== 1 || view.state.selection.ranges.length > 1) return false;
   const held = run?.at === from ? run.count : 0;
   if (text === ' ') { runs.set(view,{at:from + 1,count:held + 1}); return false; }
   const line = view.state.doc.lineAt(from), lead = from - line.from, unit = getIndentUnit(view.state);
