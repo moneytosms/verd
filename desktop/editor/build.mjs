@@ -42,6 +42,8 @@ const classes={name:'vim-classes',setup(b){b.onLoad({filter:/codemirror-vim-core
     ["        if (lastChange.ignoreCount > 1) {","        if (changeObj.near === 0) {\n        } else if (changeObj.near && !cm.state.overwrite) {\n          if (lastChange.maybeReset) { lastChange.changes = []; lastChange.maybeReset = false; }\n          lastChange.changes.push({near:changeObj.near});\n        } else if (lastChange.ignoreCount > 1) {"],
     ["      lastChange.changes.push(new InsertModeKey(keyName, e));","      if (vimApi.typedKeys?.()) lastChange.changes.push(new InsertModeKey(keyName, e));"],
     ["        } else if (typeof change == \"string\") {\n          cm.replaceSelection(change);","        } else if (change.near) {\n          vimApi.typeNear(cm, change.near);\n        } else if (typeof change == \"string\") {\n          cm.replaceSelection(change);"],
+    // P, like p, ends on the last character it put down.
+    ["text.length - (actionArgs.after ? 1 : 0)","text.length - 1"],
     // Ctrl+W and Ctrl+U while typing are part of the typing, not the command to repeat.
     ["      if (macroModeState.isPlaying) { return; }\n      vim.lastEditInputState = inputState;","      if (macroModeState.isPlaying || vim.insertMode) { return; }\n      vim.lastEditInputState = inputState;"],
     // The letters of a mapping such as jk were never part of the text.

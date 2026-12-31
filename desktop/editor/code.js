@@ -88,6 +88,10 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
       }
     })
   ];
+  // Shown again after another page, WebKit reports a selection at the top of the file that nobody
+  // made. Just after focus, without a key or a click, the caret stays where it was.
+  let arrived=-1e9;
+  extensions.push(EditorState.transactionFilter.of(tr=>tr.isUserEvent('select') && !tr.docChanged && performance.now()-arrived<300 ? [] : tr));
   // Back on a file left a moment ago: same caret, same undo, unless it changed since.
   const back = left?.state.doc === doc;
   let state = back ? EditorState.fromJSON(left.state,{extensions},{history:historyField}) : EditorState.create({doc,extensions});
@@ -102,6 +106,7 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
     onPosition(row.number,at-row.from+1);
   }
   const view = new EditorView({parent,state});
+  for (const act of ['keydown','pointerdown','mousedown']) view.dom.addEventListener(act,()=>{ arrived=-1e9; },true);
   let dead = false;
   grammars[extension]?.().then(
     ({grammar}) => { if (!dead) view.dispatch({effects:syntax.reconfigure(grammar())}); },
@@ -129,7 +134,7 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
   let toggle=0, generation=0, session, keys, maps=[];
   return {
     doc:()=>view.state.doc,
-    focus:()=>view.focus(),
+    focus:()=>{ arrived=performance.now(); view.focus(); },
     look(next){view.dispatch({effects:looks.reconfigure(appearance(next))});view.requestMeasure();},
     undo(){undo(view);},
     leave:()=>({state:view.state.toJSON({history:historyField}),top:view.scrollDOM.scrollTop,steps,vim:keys ? keys.remember(view) : left?.vim}),

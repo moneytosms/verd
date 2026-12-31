@@ -278,6 +278,8 @@ async function test() {
     await again('a',['o','if (x) {','+Enter','y();','+Enter','}','+Escape'],['.'],['a','if (x) {','    y();','}','if (x) {','    y();','}']);
     await again('a\nb\nc\nd',['+Control+v j Shift+I','f(1)','+Escape'],['2j','.'],['f(1)a','f(1)b','f(1)c','f(1)d']);
 
+    await again('ab cd',['yw','P'],['x'],['ab ab cd'.replace('ab ab','abab')]);
+
     // A mark outlives the word under it and goes with its line.
     const marked=()=>page.evaluate(()=>document.querySelector('.cm-activeLine').textContent);
     await start('one\ntwo words\nthree');
