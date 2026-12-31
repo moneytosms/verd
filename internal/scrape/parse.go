@@ -31,7 +31,9 @@ var (
 	// In the output section the instruction is about the answer, so less is enough. In the story
 	// "chooses any element" or "any of these minutes" says nothing about it.
 	anyOutput = regexp.MustCompile(`(?i)\b(print|output|find|report|return) any\b|if there (are|exist) (multiple|several)`)
-	limitNum  = regexp.MustCompile(`[0-9]+(?:\.[0-9]+)?|\.[0-9]+`)
+	// Some statements never say it: an output that lists the choices you made has others as good.
+	choices  = regexp.MustCompile(`(?i)\b(numbers|integers|indices|positions|elements|lines)\b[^.]{0,80}\b(chosen|chose|erased|swapped|swapping|in each operation|for the (\w+ ){1,3}operation|describ\w+ (the|an|each|your) (\w+ )?(operation|move))\b`)
+	limitNum = regexp.MustCompile(`[0-9]+(?:\.[0-9]+)?|\.[0-9]+`)
 )
 
 // Parse extracts a Detail from a problem page.
@@ -125,7 +127,8 @@ func preText(pre *goquery.Selection) string {
 
 // anyAnswer reports whether the problem accepts more than one answer.
 func anyAnswer(st *goquery.Selection, text string) bool {
-	return anyHint.MatchString(text) || anyOutput.MatchString(strings.Join(strings.Fields(st.Find(".output-specification").Text()), " "))
+	output := strings.Join(strings.Fields(st.Find(".output-specification").Text()), " ")
+	return anyHint.MatchString(text) || anyOutput.MatchString(output) || choices.MatchString(output)
 }
 
 // DefaultMode is the Comparison Mode to start with: the parsed hint, else tokens.

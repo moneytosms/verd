@@ -25,6 +25,8 @@ type apiBigResult struct {
 	LimitMS int    `json:"limit_ms"`
 	// Debug is how much a slow program had written to stderr, when that alone may explain it.
 	Debug int `json:"debug,omitempty"`
+	// Small is the smallest input the problem allows, to try by hand; "" when verd is not sure.
+	Small string `json:"small,omitempty"`
 }
 
 func apiBig(ctx context.Context, cfg config.Config, s *store.Store, args []string) (apiBigResult, error) {
@@ -52,6 +54,7 @@ func apiBig(ctx context.Context, cfg config.Config, s *store.Store, args []strin
 	for _, x := range d.Samples {
 		samples = append(samples, x.Input)
 	}
+	r.Small = big.Small(d.Statement, samples)
 	inputs := big.Make(d.Statement, samples)
 	if len(inputs) == 0 || d.TimeLimitMS <= 0 {
 		return r, nil

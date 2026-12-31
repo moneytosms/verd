@@ -107,7 +107,7 @@ main { position:relative; background:var(--surface); container:main/inline-size 
 #operations { margin-left:6px; gap:6px }
 #operations,#operations>* { flex:none }
 /* Measured against the space left beside the list, in rem so larger text collapses sooner. */
-@container main (max-width:41rem) { #commands>:is(span,kbd),.crumbSource { display:none } }
+@container main (max-width:41rem) { #commands>kbd,body[data-page=problem] #commands>span,.crumbSource { display:none } }
 @container main (max-width:52rem) { .coding .crumbSource { display:none } }
 @container main (max-width:29rem) { #copyLink { display:none } }
 #crumb { min-width:0 }
@@ -170,7 +170,7 @@ progress::-webkit-progress-value { background:var(--accent) }
 
 #reader,.page,.block pre,#workspace,#pairing { --wails-draggable:no-drag }
 @media (max-width:1040px) {
-  #commands span,#commands kbd { display:none }
+  body[data-page=problem] #commands span,#commands kbd { display:none }
   #detail { padding:24px 24px 48px }
 }
 @media (max-height:640px) { nav button { height:min(2.6rem,48px); gap:1px } }

@@ -64,7 +64,7 @@ export function bindings(view,handlers,steps) {
   actions.set(view,handlers);
   spans.set(view,{steps,base:undoDepth(view.state)});
   // Visual block is one range per line.
-  return [vim(),EditorState.allowMultipleSelections.of(true),guard,settle];
+  return [vim(),EditorState.allowMultipleSelections.of(true),guard,settle,stay];
 }
 // In Vim one command is one undo: "ciw", the new word and all. The history splits it
 // by time and cursor, so remember where each command began and undo back to there.
@@ -77,6 +77,20 @@ const settle=EditorView.updateListener.of(u=>{
   for (let i=own.steps.length-1;i>=0;i--) if (own.steps[i].top>depth) own.steps.splice(i,1);
   if (u.transactions.some(tr=>/^(undo|redo)$/.test(tr.annotation(Transaction.userEvent)))) own.base=depth;
   else if (!cm?.state.vim?.insertMode && !cm?.curOp?.isVimOp) own.base=depth;
+});
+// A mark goes only with its whole line, as in Vim. The package drops it with the character it
+// stood on, so changing or undoing one word lost it.
+const stay=EditorView.updateListener.of(u=>{
+  const own=getCM(u.view)?.state.vim?.marks;
+  if (!own || !u.docChanged) return;
+  for (const [name,mark] of Object.entries(own)) {
+    if (!/^[a-z]$/.test(name)) continue;
+    if (mark.offset!=null || mark.stood==null) { mark.stood=mark.offset; continue; }
+    const line=u.startState.doc.lineAt(mark.stood);
+    let gone=false;
+    u.changes.iterChangedRanges((from,to)=>{ gone=gone || from<=line.from && to>line.to || from<line.from && to>=line.to; });
+    mark.stood=mark.offset=gone ? null : u.changes.mapPos(mark.stood,-1);
+  }
 });
 function finish(view) {
   const own=spans.get(view), depth=undoDepth(view.state);
@@ -126,7 +140,7 @@ export function remember(view) {
 }
 export function recall(view,{marks={},registers={}}) {
   const cm=getCM(view), vim=cm?.state.vim, all=Vim.getRegisterController();
-  if (vim) for (const [name,[line,ch]] of Object.entries(marks)) vim.marks[name]=cm.setBookmark({line:Math.min(line,cm.lastLine()),ch});
+  if (vim) for (const [name,[line,ch]] of Object.entries(marks)) { const mark=vim.marks[name]=cm.setBookmark({line:Math.min(line,cm.lastLine()),ch}); mark.stood=mark.offset; }
   for (const [name,r] of Object.entries(registers)) {
     const to=all.getRegister(name), [text,linewise,blockwise,keys,typed,searches]=r;
     if (to.toString()) continue;

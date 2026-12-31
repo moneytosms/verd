@@ -1,5 +1,5 @@
 /* Editor settings, drawn from one list so the popover and Settings agree. */
-import {$, el, group, button, prefs, pressed, change, themeName, mod, toast} from './ui.js';
+import {$, el, group, button, prefs, pressed, change, themeName, mod, toast, load, save as store} from './ui.js';
 
 const sizes = [11,26];
 const resize = by => change({codeSize:by ? Math.max(sizes[0],Math.min(sizes[1],prefs.codeSize + by)) : 15});
@@ -85,6 +85,9 @@ export function editorControls(toolbar, metadata, editor) {
     mode.textContent = !prefs.vim ? 'Vim off' : shown + (keys ? ' ' + keys : '');
     mode.dataset.mode = prefs.vim ? name || 'normal' : '';
     pressed(mode,prefs.vim);
+    // To someone who has never used Vim the word says nothing; Options has the switch.
+    if (prefs.vim) store('vimUsed',true);
+    mode.hidden = !prefs.vim && !load('vimUsed',false);
     mode.title = prefs.vim ? 'Vim keys are on. Click to turn them off.' : 'Turn on Vim keys';
   }
   function show(visible, focus = true) {

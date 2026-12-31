@@ -7,7 +7,7 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 .coding #reader:focus-visible { box-shadow:inset 0 0 0 2px var(--blue) }
 .coding #reader #detail { margin:0; padding:0; max-width:none; height:100% }
 .coding .toolbar { height:48px; gap:4px; padding:0 12px; background:var(--panel) }
-.coding .toolbar button,.coding #operations select { font-size:13px; min-height:30px; border-radius:6px; padding:5px 8px; white-space:nowrap }
+.coding .toolbar button,.coding #operations select { font-size:max(13px,.72rem); min-height:30px; border-radius:6px; padding:5px 8px; white-space:nowrap }
 .coding .toolbar .icon { height:16px; width:16px }
 .coding #crumb { margin-left:12px; font-size:13px; font-weight:500; color:var(--text) }
 .coding #operations { flex-wrap:nowrap; order:6; padding-left:12px; margin-left:8px; border-left:1px solid var(--outline); gap:8px }
@@ -21,7 +21,7 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 .task { flex:0 0 var(--share); min-width:0; padding-inline:20px; overflow:auto; background:var(--surface) }
 .task:focus-visible,.results:focus-visible { outline-offset:-2px }
 .taskBar,.workbench .ve-toolbar,.testDock,.metadata { display:flex; align-items:center; color:var(--quiet); gap:6px }
-.taskBar,.workbench .ve-toolbar { height:40px; background:var(--panel); border-bottom:1px solid var(--line); font-size:13px; font-weight:550 }
+.taskBar,.workbench .ve-toolbar { height:40px; background:var(--panel); border-bottom:1px solid var(--line); font-size:max(13px,.72rem); font-weight:550 }
 .taskBar { position:sticky; top:0; z-index:1; margin:0 -20px; padding:0 12px 0 18px; color:var(--text) }
 .taskBar .icon,.workbench .ve-toolbar .icon,.testDock .icon { width:16px; height:16px }
 .taskBar .link { font-size:12px; color:var(--quiet) }
@@ -68,8 +68,8 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 .workbench .ve-warning { padding:6px 14px; margin:0; max-height:15vh; overflow:auto }
 .workbench .ve-hint { margin-top:0; border-radius:0 }
 .workbench .ve-docs { max-height:18vh }
-.testDock { min-height:34px; flex:none; padding:0 13px 0 5px; border-top:1px solid var(--line); background:var(--panel); font-size:12px }
-.testDock button { font-size:13px; padding:5px 9px; gap:9px; border-radius:5px; color:var(--text); white-space:nowrap }
+.testDock { min-height:34px; flex:none; padding:0 13px 0 5px; border-top:1px solid var(--line); background:var(--panel); font-size:max(12px,.68rem) }
+.testDock button { font-size:max(13px,.72rem); padding:5px 9px; gap:9px; border-radius:5px; color:var(--text); white-space:nowrap }
 .testDock button[aria-expanded=true] { color:var(--accent); background:none }
 .testDock button[aria-expanded=true] .icon:last-child { transform:rotate(180deg) }
 .verdict:empty,.testDock button[aria-expanded=true] .verdict { display:none }
@@ -110,6 +110,8 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 .tp-head .tp-verdict { font-size:1.06rem }
 .tp-head .tp-verdict.bad { color:var(--bad) }
 .tp-head .tp-verdict.report { font-size:.9rem; margin:0 }
+.tp-several { padding:0 10px 4px }
+.tp-more { font-weight:500; color:var(--ink) }
 .tp-body>.tp-slow,.tp-body>.tp-big { padding:4px 10px }
 .tp-head .tp-verdict.accepted { color:var(--good); font-size:1.6rem; line-height:1.2; letter-spacing:-.02em; animation:enter .14s var(--ease) }
 .tp-head .tp-verdict.warn,.tp-head .tp-verdict.accepted.warn { color:var(--warm) }
@@ -129,6 +131,7 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 .tp-seg[aria-selected=true] { background:var(--lift); color:var(--ink) }
 /* The open test carries the same underline as every other tab. */
 .tp-seg[aria-selected=true]::after { content:''; position:absolute; inset:auto 0 0; height:2px; background:var(--ink) }
+.tp-seg:focus-visible { outline:2px solid var(--blue); outline-offset:-3px; z-index:1 }
 .tp-seg.fill { animation:fill .12s var(--ease) backwards }
 .tp-seg.busy { animation:wait 1s ease-in-out infinite alternate }
 @keyframes fill { from { opacity:0; transform:translateX(-6px) } }
@@ -240,6 +243,7 @@ body.coding #bookmark span { display:none }
 #round button { min-width:28px; min-height:28px; padding:0; justify-content:center; font-weight:650; color:var(--quiet); border-radius:3px }
 #round button[aria-pressed=true] { background:var(--lift); color:var(--ink); box-shadow:inset 0 -2px var(--accent) }
 #round .endRound { padding:0 8px; font-weight:500 }
+:root[data-narrow] .task .story { font-size:1rem } /* large text was asked for, and as a sheet it has the room */
 :root[data-narrow] #round .endRound { display:none } /* the clock ends it too */
 #round .passed { color:var(--good) !important }
 #round .tried { color:var(--bad) !important }

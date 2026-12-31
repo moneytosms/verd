@@ -71,7 +71,9 @@ func TestHintDetection(t *testing.T) {
 		"If a ring is scheduled for any of these minutes, it is postponed.":                      "",
 		"You may print any of them.":                                                             "none",
 		"Any valid answer is accepted.":                                                          "none",
-		"Print the number of ways modulo 998244353.":                                             "",
+		`Merge.</p></div><div class="output-specification"><p>Print the minimum number left after n - 1 operations. The next lines should contain two integers — numbers a and b chosen and erased in each operation.`: "none",
+		`Merge.</p></div><div class="output-specification"><p>Print one integer — the minimum number of operations needed.`:                                                                                            "",
+		"Print the number of ways modulo 998244353.": "",
 	} {
 		d, err := Parse(page(text))
 		if err != nil || d.Hint != want {

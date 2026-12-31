@@ -193,7 +193,7 @@ func (a *App) showFolder() payload {
 	}
 	cmd := exec.Command(opener, dir)
 	if err := cmd.Start(); err != nil {
-		return failure("folder", "No file manager was found. Your solutions are in "+dir)
+		return failure("folder", "This computer has no app for showing folders. Your solutions are in "+dir)
 	}
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
@@ -201,7 +201,7 @@ func (a *App) showFolder() payload {
 	select {
 	case err := <-done:
 		if err != nil {
-			return failure("folder", "No file manager answered. Your solutions are in "+dir)
+			return failure("folder", "The folder could not be shown. Your solutions are in "+dir)
 		}
 	case <-time.After(time.Second):
 	}

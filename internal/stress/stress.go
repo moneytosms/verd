@@ -100,6 +100,26 @@ func Run(ctx context.Context, spec Spec) <-chan Event {
 }
 
 func exec1(ctx context.Context, argv []string, stdin string, limit time.Duration, env ...string) (out, errOut string, code int, tle bool) {
+	out, errOut, code, _, tle = exec2(ctx, argv, stdin, limit, env...)
+	return out, errOut, code, tle
+}
+
+// helperError says how gen or brute ended, which a crash without a message leaves open.
+func helperError(errOut, how string, limit time.Duration, tle bool, env ...string) string {
+	if tle {
+		how = "stopped after " + limit.String()
+	}
+	s := how
+	if len(env) > 0 {
+		s += " with " + strings.Join(env, ", ") + ". Sizes start at 1 and grow, so it has to work for the smallest too"
+	}
+	if errOut = strings.TrimSpace(errOut); errOut != "" {
+		s += "\n" + errOut
+	}
+	return s
+}
+
+func exec2(ctx context.Context, argv []string, stdin string, limit time.Duration, env ...string) (out, errOut string, code int, how string, tle bool) {
 	c, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	cmd := exec.CommandContext(c, argv[0], argv[1:]...)
@@ -110,15 +130,15 @@ func exec1(ctx context.Context, argv []string, stdin string, limit time.Duration
 	}
 	err := cmd.Run()
 	if c.Err() == context.DeadlineExceeded {
-		return o.String(), e.String(), -1, true
+		return o.String(), e.String(), -1, "", true
 	}
 	if err != nil {
-		code = 1
+		code, how = 1, err.Error()
 		if ee, ok := err.(*exec.ExitError); ok {
 			code = ee.ExitCode()
 		}
 	}
-	return o.String(), e.String(), code, false
+	return o.String(), e.String(), code, how, false
 }
 
 // hunt is one counterexample search: the built argv of each program and the limits.
@@ -323,7 +343,11 @@ func (h *hunt) genCase(wctx context.Context, i int) (in, errOut string, ok bool)
 // gen returns the Input for seed i. With Batch, one gen run serves a chunk of seeds.
 func (h *hunt) gen(wctx context.Context, i int) (in, errOut string, ok bool) {
 	if h.spec.Batch <= 1 {
-		in, ge, gc, gtle := exec1(wctx, append(append([]string{}, h.argv[0]...), strconv.Itoa(i)), "", h.limit, "SIZE="+strconv.Itoa(h.spec.sizeFor(i)))
+		size := "SIZE=" + strconv.Itoa(h.spec.sizeFor(i))
+		in, ge, gc, how, gtle := exec2(wctx, append(append([]string{}, h.argv[0]...), strconv.Itoa(i)), "", h.limit, size)
+		if gc != 0 || gtle {
+			ge = helperError(ge, how, h.limit, gtle, size)
+		}
 		return in, ge, gc == 0 && !gtle
 	}
 	n, k := (i-1)/h.spec.Batch, (i-1)%h.spec.Batch
@@ -368,12 +392,12 @@ func (h *hunt) solve(wctx context.Context, i int, in string, limit time.Duration
 
 // brute runs the brute force on in. A failure comes back as the Result; ok is false if ctx was cancelled.
 func (h *hunt) brute(wctx context.Context, i int, in string, limit time.Duration) (want string, r *Result, ok bool) {
-	want, be, bc, btle := exec1(wctx, h.argv[2], in, 10*limit)
+	want, be, bc, how, btle := exec2(wctx, h.argv[2], in, 10*limit)
 	switch {
 	case wctx.Err() != nil:
 		return "", nil, false
 	case bc != 0 || btle:
-		return "", &Result{Kind: Error, Iterations: i, Seed: i, Input: in, Err: "brute failed: " + be}, true
+		return "", &Result{Kind: Error, Iterations: i, Seed: i, Input: in, Err: "brute failed: " + helperError(be, how, 10*limit, btle)}, true
 	}
 	return want, nil, true
 }

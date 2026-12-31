@@ -220,7 +220,7 @@ module.exports = async (open,assert) => {
       tests:[{name:'sample-1',verdict:'??',input:'1',expected:'1 2',actual:'2 1',time_ms:1}]}; });
     await click('#run');
     await page.waitForSelector('.tp-verdict.warn:has-text("Not checked")');
-    assert.match(await page.textContent('.tp-why'),/accepts more than one answer/);
+    assert.match(await page.textContent('.tp-why'),/more than one right answer/);
     await click('.tp-head button:has-text("I checked it")');
     await page.waitForSelector('.tp-verdict.good');
     await page.evaluate(() => window.toggles.result = window.kept);
@@ -250,6 +250,30 @@ module.exports = async (open,assert) => {
       tests:[{name:'sample-1',verdict:'AC',input:'1',expected:'2',actual:'2',time_ms:1}]});
     await click('#run');
     await page.waitForSelector('.tp-submit.primary');
+    // The statement does not say that other answers count; the person can.
+    await page.evaluate(() => window.toggles.result = {verdict:'WA',passed:0,total:1,diagnostics:[],
+      tests:[{name:'sample-1',verdict:'WA',input:'4',expected:'2 4\n3 1',actual:'2 3\n4 1',time_ms:1}]});
+    await click('#run');
+    await click('.tp-several button');
+    await page.waitForSelector('.tp-verdict:has-text("Not checked")');
+    await click('#toast button');
+    await page.waitForSelector('.tp-verdict:has-text("Wrong answer")');
+    // Passing offers the smallest input, ready to fill in, until there is a test of your own.
+    await page.evaluate(() => { window.toggles.big = {status:'unclear',small:'1 1\n0\n'}; window.toggles.result = {verdict:'AC',passed:1,total:1,diagnostics:[],
+      tests:[{name:'sample-1',verdict:'AC',input:'1',expected:'2',actual:'2',time_ms:1}]}; });
+    await click('#run');
+    await page.waitForSelector('.tp-submit.primary');
+    assert.equal(await page.locator('.tp-more').count(),0); // there are tests of their own
+    for (let n = await page.locator('.tp-seg:has-text("Custom")').count(); n; n--) {
+      await click('.tp-seg:has-text("Custom")');
+      await click('.tp-tools button:has-text("Delete")');
+      await page.waitForFunction(left => [...document.querySelectorAll('.tp-seg')].filter(t => /Custom/.test(t.textContent)).length === left,n - 1);
+    }
+    await click('.tp-more button');
+    assert.equal(await page.inputValue('#tp-input'),'1 1\n0\n');
+    await click('.tp-form button:has-text("Cancel")');
+    await click('#toast button');
+    await page.waitForSelector('.tp-seg:has-text("Custom")');
     // Stress test: the helpers open as tabs, and what it finds becomes a test.
     await click('.tp-openStress');
     await page.waitForSelector('.tp-stress');

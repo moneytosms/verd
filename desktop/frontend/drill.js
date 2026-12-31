@@ -16,7 +16,7 @@ export function outcome(d) {
   if (!d) return '';
   const over = d.ms - d.minutes * 60000;
   return (over <= 0 ? 'inside your ' + d.minutes + ' minutes' : clock(over) + ' over your ' + d.minutes + ' minutes') +
-    (d.runs > 1 ? ', on run ' + d.runs : ', first run');
+    (d.runs > 1 ? ', on run ' + d.runs : ', first run') + (d.hint ? ', with a hint' : '');
 }
 export function record(d) {
   if (d.slow) return 'too slow for the largest input, ' + clock(d.ms);

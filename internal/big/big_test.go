@@ -66,3 +66,25 @@ func TestMakeQueries(t *testing.T) {
 		}
 	}
 }
+
+func TestSmall(t *testing.T) {
+	const pair = input + "The first line contains $$$n$$$ and $$$k$$$ ($$$1 \\le k \\le n \\le 50$$$). "
+	for _, tc := range []struct {
+		name, statement string
+		samples         []string
+		want            string
+	}{
+		{"array", pair + "Then $$$a_1, \\ldots, a_n$$$ ($$$0 \\le a_i \\le 100$$$).", []string{"8 5\n10 9 8 7 7 7 5 5\n", "4 2\n0 0 0 0\n"}, "1 1\n0\n"},
+		{"one number", input + "$$$w$$$ ($$$1 \\le w \\le 100$$$)", []string{"8\n"}, "1\n"},
+		{"tests", input + "The number of test cases $$$t$$$ ($$$1 \\le t \\le 1000$$$). Each has $$$n$$$ and $$$k$$$ ($$$2 \\le n \\le 10^9$$$, $$$1 \\le k \\le 10^9$$$).", []string{"2\n3 7\n4 12\n"}, "1\n2 1\n"},
+		{"below zero", input + "$$$x$$$ ($$$-10^9 \\le x \\le 10^9$$$)", []string{"8\n"}, "0\n"},
+		{"the sample already", input + "$$$w$$$ ($$$1 \\le w \\le 100$$$)", []string{"8\n", "1\n"}, ""},
+		{"parity", input + "$$$w$$$ ($$$1 \\le w \\le 100$$$), an even number", []string{"8\n"}, ""},
+		{"a promise", input + "$$$w$$$ ($$$1 \\le w \\le 100$$$). It is guaranteed that an answer exists.", []string{"8\n"}, ""},
+		{"another shape", input + "$$$n$$$ ($$$1 \\le n \\le 100$$$)", []string{"2\nab cd\n"}, ""},
+	} {
+		if got := Small(tc.statement, tc.samples); got != tc.want {
+			t.Errorf("%s: %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}

@@ -75,7 +75,7 @@ var specificHints = []struct {
 	{regexp.MustCompile(`TypeError: can only concatenate str`), func([]string) string {
 		return joinHint
 	}},
-	{regexp.MustCompile(`TypeError: .*?('str' and '(int|float|str|list)'|'list' and 'str'|'(int|float)' and 'str'|'str' object cannot be interpreted as an integer|not all arguments converted during string formatting)`), func([]string) string {
+	{regexp.MustCompile(`TypeError: .*?('str' and '(int|float|str|list)'|'list' and 'str'|'(int|float)' and 'str'|'str' object cannot be interpreted as an integer|indices must be integers or slices, not str|not all arguments converted during string formatting)`), func([]string) string {
 		return textHint
 	}},
 	{regexp.MustCompile(`TypeError: (int|float)\(\) argument must be .*? not 'list'`), func(m []string) string {

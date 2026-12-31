@@ -1,4 +1,5 @@
 import {openBasics} from './basics.js';
+import {drillHint} from './timer.js';
 import {el, group, button, request, message, copy, prefs} from './ui.js';
 import {formatted} from './statement.js';
 import {meanings, recipes} from './topics.js';
@@ -70,7 +71,7 @@ export function hints(p) {
     if (next) {
       const label = state.shown < base.length ? state.shown ? 'Another hint' : 'Show a hint' :
         part.hint ? 'Show the authors’ ' + (part.title || 'hint').toLowerCase() : 'Show the answer: ' + (part.title || 'explanation').toLowerCase();
-      tools.append(button(label,() => { state.shown++; render(true); },'secondary'));
+      tools.append(button(label,() => { state.shown++; drillHint(p.id); render(true); },'secondary'));
       if (state.shown < base.length) tools.append(el('span','quiet num',state.shown + ' of ' + base.length));
     }
     if (!state.parts && !state.note && !p.id.startsWith('cses:') && (state.shown || !next)) {
@@ -107,6 +108,7 @@ export function hints(p) {
     state.open = box.open;
     // Opening it is asking for the first one.
     if (box.open && !state.shown && base.length) state.shown = 1;
+    if (box.open && state.shown) drillHint(p.id);
     if (box.open) render();
   };
   if (box.open) render();

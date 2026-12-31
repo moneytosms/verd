@@ -117,7 +117,8 @@ not a verdict. Use `verd help api` for human-readable usage.
   `kind` is `limit` (no difference found), `mismatch`, `solution-re`,
   `solution-tle` or `error` (a helper failed).
 - **big FILE** times a solution on one made-up input as large as the problem
-  allows, and returns `{status, name, n, time_ms, limit_ms}`. `status` is
+  allows, and returns `{status, name, n, time_ms, limit_ms, small}`. `small` is
+  the smallest input the statement allows, left out when unsure. `status` is
   `fast`, `slow`, or `unclear` when the format could not be worked out or the
   program stopped. The answer is not checked.
 - **editorial ID** (network, then cached) returns `{status, url, parts:

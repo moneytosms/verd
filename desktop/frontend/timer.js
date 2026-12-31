@@ -98,6 +98,8 @@ export function ranTimer(problem, passed) {
   keep({runs:drill.runs + 1,ms:Math.round(elapsed()),passed,slow:false});
   return passed ? drill : undefined;
 }
+// Help counts too: an interview has none.
+export const drillHint = problem => { if (problem === id && drill && !drill.passed && !drill.hint) keep({hint:true}); };
 // The practice this clock belongs to is not over yet.
 export const drilling = () => drill && !drill.passed ? drill.at : 0;
 // It passed the samples, then failed a test of one's own: the clock goes on.

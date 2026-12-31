@@ -1,5 +1,5 @@
 import {archive} from './archive.js';
-import {button, copy, el, group, message, mod, request, toast,pressed} from './ui.js';
+import {button, copy, el, group, message, mod, request, toast,pressed, prefs} from './ui.js';
 import {canStress, openStress, stressView} from './stress.js';
 import {compare, pane, reveal, sentence} from './diff.js';
 
@@ -80,7 +80,7 @@ function why(result, diff, p) {
   const f = v === 'RE' && fault(result.stderr);
   if (f) return (f.line ? 'Line ' + f.line + ': ' : '') + f.text + (/[.?!]$/.test(f.text) ? '' : '.');
   if (v === 'RE') return 'Your program crashed' + (result.detail ? ' (' + result.detail + ')' : '') + '.';
-  if (v === '??') return (result.expected || '').trim() ? 'Your answer differs from the sample. This problem accepts more than one answer, so yours may be right too: check it against the rules in the statement.' : 'This test has no expected output to compare with.';
+  if (v === '??') return (result.expected || '').trim() ? 'Your answer differs from the sample. This problem can have more than one right answer, so yours may be right too: check it against the rules in the statement.' : 'This test has no expected output to compare with.';
   return '';
 }
 function column(label, text, pre) {
@@ -167,8 +167,8 @@ export function testPanel(state, ctx) {
     });
     painted = state.result;
     bar.onkeydown = e => {
-      const step = {ArrowRight:1,ArrowLeft:-1}[e.key];
-      if (!step) return;
+      const step = {ArrowRight:1,ArrowLeft:-1,...(prefs.vim && {l:1,h:-1})}[e.key];
+      if (!step || e.ctrlKey || e.metaKey || e.altKey) return;
       e.preventDefault();
       const at = list.findIndex(r => r.key === state.selected);
       select(list[(at + step + list.length) % list.length].key);
@@ -315,6 +315,12 @@ export function testPanel(state, ctx) {
       only.title = 'Opens a new test with just that case, ready to run';
       box.querySelector('.tp-why').after(only);
     }
+    // Not every statement says that other answers count. Only the person reading it can tell.
+    if (ran && result.verdict === 'WA' && !test?.custom && (result.actual || '').trim() && expected.trim().split('\n').some(l => /\S\s+\S/.test(l)) && !outdated()) {
+      const also = button('Could yours be right too?',ctx.several,'link');
+      also.title = 'For problems with several right answers: a different one then shows as Not checked instead of wrong';
+      box.append(group('tp-several',also));
+    }
     const cols = group('tp-cols' + (ran ? '' : ' two'),column('Input',input,pane(input,part ? [part.mark] : [],part?.mark[0],false,'part')),
       column('Expected',expected,pane(expected,diff?.want,diff?.first?.wantAt)));
     if (ran) cols.append(column('Yours',result.actual || '',
@@ -362,8 +368,16 @@ export function testPanel(state, ctx) {
       if (b?.status === 'slow') body.append(el('p','tp-why tp-slow','With ' + size + ', the largest the problem allows, your program was still running after ' + b.time_ms.toLocaleString() + ' ms. The limit is ' + b.limit_ms.toLocaleString() + ' ms, and the judge tests inputs that large.'),
         el('p','tp-hint',b.debug ? 'It also printed ' + b.debug.toLocaleString() + ' characters or more of debug output, which is slow by itself. Take those lines out and run again before you doubt the idea.' : (b.also || b.n <= 10000) && /\.py$/.test(state.path) ? 'Your idea may well be right: for limits like these, a loop inside a loop is often intended. Plain Python is slow at it. Keep the inner loop as short as you can, or write the same idea in C++.' : 'Look for the loop inside a loop. Sorting first, running totals, two pointers or a set often remove one.'));
       else if (b?.status === 'running') body.append(el('p','quiet tp-big','Now timing it on the largest input the problem allows…'));
-      else if (b) body.append(el('p','quiet tp-big','Fast enough: the largest input verd could make, with ' + size + ', took ' + b.time_ms.toLocaleString() + ' of ' + b.limit_ms.toLocaleString() + ' ms. That answer was not checked, only timed.'));
-      if (p.id !== '0First' && !ctx.broken?.() && b?.status !== 'slow' && b?.status !== 'running' && !list.some(r => r.test?.custom)) body.append(el('p','quiet tp-big','Samples are examples, and wrong code often passes them. Add a test of your own: the smallest input allowed, equal values, or one long step.'));
+      else if (b) body.append(el('p','quiet tp-big',(b.time_ms > b.limit_ms * .7 ? 'Only just fast enough' : 'Fast enough') + ': the largest input verd could make, with ' + size + ', took ' + b.time_ms.toLocaleString() + ' of ' + b.limit_ms.toLocaleString() + ' ms.' + (b.time_ms > b.limit_ms * .7 ? ' That is close to the limit' + (list.some(r => r.result?.stderr) ? '. Take out the debug output before you submit.' : ', and the judge may be slower.') : '') + ' That answer was not checked, only timed.'));
+      if (p.id !== '0First' && !ctx.broken?.() && b?.status !== 'slow' && b?.status !== 'running' && !list.some(r => r.test?.custom)) {
+        const more = group('tp-big tp-more',el('span','','Samples are only examples, and wrong code often passes them. '));
+        if (result.small) {
+          const tiny = button('Try the smallest input',() => edit({name:'',input:result.small,expected:''}),'link','plus');
+          tiny.title = 'Opens a new test with it. Work out the answer by hand, then run';
+          more.append(tiny);
+        } else more.lastChild.append('Add a test of your own: the smallest input allowed, equal values, or one long step.');
+        body.append(more);
+      }
     }
     if (p.interactive) body.append(el('p','report','Interactive problems cannot be tested locally.'));
     else if (draft) body.append(form());

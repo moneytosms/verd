@@ -62,7 +62,8 @@ module.exports = async (open,assert) => {
     await press('Escape');
 
     // The status line shows the mode, a half-typed command, and turns Vim off.
-    await page.click('#vimMode');
+    assert.ok(await page.isHidden('#vimMode'));
+    await page.evaluate(() => document.querySelector('#vimMode').click());
     await page.waitForFunction(() => document.getElementById('vimMode').textContent === 'NORMAL');
     await page.click('.cm-content');
     await press('i');

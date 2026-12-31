@@ -143,7 +143,7 @@ export function next() {
   if (!found) { show('home'); toast('Downloading the list of real problems, once…',{stay:true}); return sync(); }
   read(found.url || found.id);
 }
-const context = {heading,story,request,reviewed,next,accept,run:() => run(),submit:() => $('reviewSolution')?.click(),edited:() => actionBar(),broken:() => broken(page),touched:() => mend(page),hunted,quit:() => close()};
+const context = {heading,story,request,reviewed,next,accept,several,run:() => run(),submit:() => $('reviewSolution')?.click(),edited:() => actionBar(),broken:() => broken(page),touched:() => mend(page),hunted,quit:() => close()};
 
 function renderTab() {
   if (!page) return;
@@ -485,7 +485,7 @@ async function run() {
   const timer = setInterval(tick,200);
   if (page.bench) { page.bench.updateTests(true); actionBar(); }
   else { redraw(); $('reader').scrollTop = 0; }
-  try { state.result = await request('test',[state.path]); }
+  try { state.result = lenient(state.p.id,await request('test',[state.path])); }
   catch (err) { state.error = message(err); }
   finally {
     clearInterval(timer);
@@ -543,6 +543,25 @@ function won(state) {
   forgetInsights();
   if (id !== '0First') large(state,state.result);
 }
+// Problems the person said have several right answers, though the statement does not.
+function lenient(id, result) {
+  if (!load('several',{})[id] || result.verdict !== 'WA') return result;
+  for (const t of result.tests) if (t.verdict === 'WA' && /^sample/i.test(t.name) && (t.actual || '').trim()) t.verdict = '??';
+  if (!result.tests.some(t => t.verdict !== 'AC' && t.verdict !== '??')) result.verdict = '??';
+  return result;
+}
+function several() {
+  const state = page, {id} = state.p, before = JSON.stringify(state.result);
+  const set = (on, result) => {
+    const {[id]:_,...rest} = load('several',{});
+    save('several',on ? {...rest,[id]:1} : rest);
+    state.result = result;
+    if (page === state) { state.bench?.updateTests(false); actionBar(); }
+  };
+  save('several',{...load('several',{}),[id]:1});
+  set(true,lenient(id,JSON.parse(before)));
+  toast('Here a different answer now shows as Not checked. Compare yours with the rules in the statement.',['Undo',() => set(false,JSON.parse(before))]);
+}
 // The person looked at an answer verd cannot judge, and says it is right.
 function accept() {
   const state = page, {result} = state;
@@ -569,7 +588,8 @@ async function large(state, result) {
   try { big = await request('big',[state.path]); } catch {}
   clearTimeout(wait);
   if (state.result !== result) return;
-  const said = state.big;
+  result.small = big?.small;
+  const said = state.big || result.small;
   state.big = null;
   if (state.editedAfter === result || !big || big.status === 'unclear') { if (said) show(); return; }
   state.big = big;

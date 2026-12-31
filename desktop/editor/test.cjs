@@ -259,6 +259,17 @@ async function test() {
     await keys('u g g 0 Control+v 2 j r z');
     assert.deepEqual(await code(),['zaa','zbb','zcc']);
 
+    // A mark outlives the word under it and goes with its line.
+    const marked=()=>page.evaluate(()=>document.querySelector('.cm-activeLine').textContent);
+    await start('one\ntwo words\nthree');
+    await keys('j w m a c i w');
+    await page.keyboard.type('X');
+    await press('Escape');
+    await keys('u g g ` a');
+    assert.equal(await marked(),'two words');
+    await keys('g g \' a d d \' a');
+    assert.equal(await marked(),'three');
+
     // Own mappings. j on its own is still a letter.
     await page.evaluate(()=>app.updateVimrc('" mine\nlet mapleader = " "\ninoremap jk <Esc>\nnnoremap <leader>d dd\nnmap <Leader>w :w<cr>\nnnoremap H ^\nvnoremap L $\nimap <c-b> x\nset nu\nnnoremap :w dd'));
     await start('one\ntwo\nthree');

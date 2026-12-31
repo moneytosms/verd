@@ -232,6 +232,98 @@ func Make(statement string, samples []string) []Input {
 	return out
 }
 
+// smallest is the build variant that goes the other way.
+const smallest = -1
+
+// Promises about numbers that the lowest one allowed may break.
+var parityRE = regexp.MustCompile(`(?i)\b(even|odd|divisible|multiple of|power of|prime)\b`)
+
+// Small returns the smallest input the statement allows, or "" when it cannot be sure. Off by one
+// and "nothing left" mistakes pass the samples and stop here.
+func Small(statement string, samples []string) string {
+	section := statement
+	if i := strings.Index(section, "input-specification"); i >= 0 {
+		section = section[i:]
+		if j := strings.Index(section, "output-specification"); j >= 0 {
+			section = section[:j]
+		}
+	}
+	if len(samples) == 0 || parityRE.MatchString(tagRE.ReplaceAllString(section, " ")) {
+		return ""
+	}
+	text := ""
+	if in, ok := build(statement, samples, smallest); ok {
+		text = in.Text
+	} else {
+		text = numbers(statement, samples)
+	}
+	for _, s := range samples {
+		if strings.Join(strings.Fields(s), " ") == strings.Join(strings.Fields(text), " ") {
+			return ""
+		}
+	}
+	return text
+}
+
+// numbers is Small for a few numbers on one line, on their own or once for each test.
+func numbers(statement string, samples []string) string {
+	for _, m := range promiseRE.FindAllString(tagRE.ReplaceAllString(statement, " "), -1) {
+		if !strings.Contains(m, "sum") {
+			return ""
+		}
+	}
+	multi := casesRE.MatchString(tagRE.ReplaceAllString(statement, " "))
+	var single []limit
+	for i, l := range limits(statement) {
+		if l.many {
+			return ""
+		}
+		if !multi || i > 0 {
+			single = append(single, l)
+		}
+	}
+	for _, s := range samples {
+		lines := strings.Split(strings.TrimSpace(s), "\n")
+		if multi {
+			t := ints(lines[0])
+			if len(t) != 1 || t[0] != len(lines)-1 {
+				return ""
+			}
+			lines = lines[1:]
+		} else if len(lines) != 1 {
+			return ""
+		}
+		for _, line := range lines {
+			v := ints(line)
+			if len(v) == 0 || len(v) != len(single) || len(v) > 4 {
+				return ""
+			}
+			for i, x := range v {
+				if x < single[i].lo || single[i].top && x > single[i].hi {
+					return ""
+				}
+			}
+		}
+	}
+	words := make([]string, len(single))
+	for i, l := range single {
+		words[i] = strconv.Itoa(l.low())
+	}
+	text := strings.Join(words, " ") + "\n"
+	if multi {
+		text = "1\n" + text
+	}
+	return text
+}
+
+// low is the smallest size, or zero where the numbers go below it.
+func (l limit) low() int {
+	if l.lo < 0 && (!l.top || l.hi >= 0) {
+		return 0
+	}
+	return l.lo
+}
+
 // queries reads cases that end in their own number of rows: "n", an array, "q", then q rows.
 // It returns each case without that tail, and the tails.
 func queries(lines []string, t int) (body []string, tails [][][]int) {
@@ -369,6 +461,9 @@ func build(statement string, samples []string, variant int) (Input, bool) {
 	if tails != nil {
 		if i := slices.IndexFunc(single, func(l limit) bool { return l.top && (l.name == "q" || l.name == "m") }); i >= len(heads[0]) {
 			ask = min(single[i].hi, values/4)
+			if variant == smallest {
+				ask = max(1, single[i].low())
+			}
 		} else {
 			return none, false
 		}
@@ -381,12 +476,12 @@ func build(statement string, samples []string, variant int) (Input, bool) {
 			}
 		}
 	}
-	if !names[size].top {
+	if variant != smallest && !names[size].top {
 		return none, false
 	}
 	// A knapsack: neither the books nor the money is much, but the two together are.
 	pair := false
-	if names[size].hi < small {
+	if variant != smallest && names[size].hi < small {
 		work := float64(names[size].hi)
 		for c, l := range names {
 			if c != size && l.top && !slices.ContainsFunc(rows, func(r row) bool { return r.count == c }) {
@@ -415,6 +510,14 @@ func build(statement string, samples []string, variant int) (Input, bool) {
 				head[c] = min(head[c], l.hi)
 			}
 			head[c] = max(head[c], l.lo)
+		}
+	}
+	if variant == smallest {
+		for c, l := range names {
+			head[c] = l.low()
+		}
+		if n = head[size]; n < 1 || head[0] < 1 {
+			return none, false
 		}
 	}
 	rnd := rand.New(rand.NewPCG(1, 2))
@@ -450,11 +553,18 @@ func build(statement string, samples []string, variant int) (Input, bool) {
 			array++
 			// In a short sample values differ by chance; with this few to choose from they cannot.
 			unique := every(r.seen, distinct) && (within || !l.top || l.hi-l.lo+1 > k)
-			v := make([]int, k)
+			v := make([]int, max(0, k))
 			switch {
 			case within && unique: // a permutation
 				for i, x := range rnd.Perm(k) {
 					v[i] = x + 1
+				}
+			case variant == smallest:
+				if l.name == "" || unique && k > 1 {
+					return none, false
+				}
+				for i := range v {
+					v[i] = l.low()
 				}
 			case l.top && l.hi > l.lo && (!unique || l.hi-l.lo > 4*k):
 				if variant > 0 {
