@@ -1,18 +1,74 @@
-import {$, el, group, button, block, icon, pressed, copy, message, request, prefs, toast} from './ui.js';
+import {$, el, group, button, block, icon, pressed, copy, message, request, prefs, toast, ratingClass} from './ui.js';
 import {formatted,clearDiagrams} from './statement.js';
 import {workbench} from './workbench.js';
+import {testPanel} from './cases.js';
+import {startTimer, parkTimer, stopTimer, refreshTimer} from './timer.js';
+import {lookup, pick, setStatus, forgetInsights} from './archive.js';
 import {sourceName, reference, mark} from './catalog.js';
 import {show} from './pages.js';
 
 let sequence = 0, page, lastRun;
-const verdict = {
-  AC:'Passed', WA:'Wrong answer', CE:'Compilation failed', TLE:'Time limit exceeded',
-  MLE:'Memory limit exceeded', RE:'Runtime error', '??':'Not judged'
-};
+
+// Statements already read this session. Reopening one is immediate.
+const cache = new Map(), inflight = new Map();
+const KEEP = 40;
+function idOf(target) {
+  const cf = /codeforces\.com\/(?:problemset\/problem\/(\d+)\/|(?:contest|gym)\/(\d+)\/problem\/)(\w+)/i.exec(target);
+  if (cf) return (cf[1] || cf[2]) + cf[3].toUpperCase();
+  const cses = /^(?:https?:\/\/cses\.fi\/problemset\/task\/|cses:?)(\d+)\/?$/i.exec(target);
+  if (cses) return 'cses:' + cses[1];
+  if (/^0first$/i.test(target)) return '0First';
+  return /^\d+[a-z]\d*$/i.test(target) ? target.toUpperCase() : target;
+}
+function recall(id) {
+  const p = cache.get(id);
+  if (!p) return;
+  cache.delete(id);
+  cache.set(id,p);
+  return p;
+}
+function fetchProblem(target, id) {
+  let job = inflight.get(id);
+  if (job) return job;
+  job = request('problem',[target]).then(p => {
+    cache.set(id,p);
+    if (cache.size > KEEP) cache.delete(cache.keys().next().value);
+    return p;
+  }).finally(() => inflight.delete(id));
+  inflight.set(id,job);
+  return job;
+}
+// Called on hover and focus. A pause of 120 ms is a sign of interest; one
+// fetch runs at a time and a failure is left for the click to report.
+let interest, prefetching = false;
+export function prefetch(target) {
+  clearTimeout(interest);
+  if (!target) return;
+  const id = idOf(target);
+  if (cache.has(id)) return;
+  interest = setTimeout(() => {
+    if (prefetching || cache.has(id)) return;
+    prefetching = true;
+    fetchProblem(target,id).catch(() => {}).finally(() => prefetching = false);
+  },120);
+}
+
+function unavailable(p, reason) {
+  const url = p.url || lookup(p.id)?.url;
+  const judge = url?.includes('cses.fi') ? 'CSES' : 'Codeforces';
+  const actions = group('actions',button('Try again',() => {
+    cache.delete(p.id);
+    reopen(url || p.id,p.id);
+  },'secondary','refresh'));
+  if (url) actions.append(button('Copy ' + judge + ' link',() => copy(url),'link','copy'));
+  return group('unavailable',el('h3','','Statement unavailable'),el('p','report',reason),actions);
+}
 function story(p) {
+  if (!p.rich?.length && !p.statement?.trim() && !p.samples?.length)
+    return unavailable(p,'verd has no statement text for this problem. It could not be downloaded or read from the judge.');
   const node = p.rich?.length ? formatted(p.rich,p.url) : group('story');
   // Older snapshots and the offline lesson retain the plain reader.
-  const sections = (p.statement || 'No statement available.').split(/^(Input|Output|Constraints|Note|Notes|Interaction|Scoring)\s*:?\s*$/gmi);
+  const sections = (p.statement || '').split(/^(Input|Output|Constraints|Note|Notes|Interaction|Scoring)\s*:?\s*$/gmi);
   for (let i = 0; !p.rich?.length && i < sections.length; i++) {
     if (sections[i].trim()) node.append(el(i % 2 ? 'h3' : 'p','',sections[i].trim()));
   }
@@ -25,45 +81,62 @@ function story(p) {
   }
   return group('',node,samples);
 }
-function testReport(data) {
-  const {tests = [], verdict:result, compile_error, diagnostics, passed, total} = data;
-  const box = group('tests');
-  const label = verdict[result] || result || 'Test run';
-  box.append(el('h3',result === 'AC' ? 'good' : 'warn',label + (total ? ' · ' + passed + '/' + total : '')));
-  if (data.truncated) box.append(el('p','warn','Preview shortened. Totals include all completed tests.'));
-  if (compile_error) box.append(block('Compiler output',compile_error));
-  for (const diag of diagnostics || []) {
-    box.append(el('p','report',[diag.file,diag.line,diag.column].filter(Boolean).join(':') + '  ' + diag.message));
+function heading(p) {
+  const limits = group('limits');
+  limits.append(el('span','num',p.id),el('span','',sourceName(p)));
+  if (!prefs.spoilers && p.rating) {
+    const rating = el('b',ratingClass(p.rating),String(p.rating));
+    rating.title = 'Rating';
+    limits.append(rating);
   }
-  // Materialize only the expanded test's output. A single run may contain MB of text.
-  let expanded = false;
-  for (const t of tests || []) {
-    const d = el('details','case');
-    const title = el('summary');
-    title.append(el('strong',t.verdict === 'AC' ? 'good' : 'warn',t.verdict),
-      el('span','cut',t.name),group('spacer'),el('small','quiet',[t.time_ms != null ? t.time_ms + ' ms' : '', t.memory_mb ? Number(t.memory_mb.toFixed(1)) + ' MB' : ''].filter(Boolean).join(' · ')));
-    d.append(title);
-    d.ontoggle = () => {
-      if (!d.open || d.children.length > 1) return;
-      if (t.detail) d.append(el('p','',t.detail));
-      if (t.hint) d.append(el('p','good',t.hint));
-      d.append(group('comparison',block('Input',t.input),group('pair',block('Expected',t.expected),block('Actual',t.actual))));
-      if (t.stderr) d.append(block('Standard error',t.stderr));
-    };
-    if (t.verdict !== 'AC' && !expanded) d.open = expanded = true;
-    box.append(d);
+  if (p.time_limit_ms) limits.append(group('row',icon('clock'),p.time_limit_ms / 1000 + ' s'));
+  if (p.memory_limit_mb) limits.append(group('row',icon('memory'),p.memory_limit_mb + ' MB'));
+  if (p.status === 'solved') limits.append(group('row good',icon('solved'),'Solved'));
+  if (p.status === 'attempted') limits.append(group('row warn',icon('attempted'),'Attempted'));
+  // Only once the problem itself has loaded, and never for the lesson.
+  if (page?.p === p && p.id !== '0First') {
+    const b = button(p.status === 'solved' ? 'Mark as unsolved' : 'Mark as solved',() => toggleSolved(p),'link markSolved');
+    b.title = 'Change the status verd keeps on this computer';
+    limits.append(b);
   }
-  box.append(el('p','quiet','These are local results, not a submission.'));
-  return box;
+  if (!prefs.spoilers && p.tags?.length) {
+    const tags = el('details','topics');
+    tags.append(el('summary','','Topics'),group('tags',...p.tags.map(t => el('span','',t))));
+    limits.append(tags);
+  }
+  return [el('h2','',p.name || p.id),limits];
 }
-function report() {
-  const {running,error,result,p,path} = page;
-  if (running) return el('p','report','Running locally…');
-  if (error) return el('p','report bad',error);
-  if (result) return testReport(result);
-  return el('p','report',p.interactive ? 'Interactive problems cannot be tested locally.' :
-    path ? 'Run tests to check this solution locally.' : 'Choose Start solving to create or reopen your solution.');
+function refreshHeading() {
+  if (page.bench) return page.bench.refresh();
+  const [title,limits] = heading(page.p);
+  $('detail').querySelector('h2')?.replaceWith(title);
+  $('detail').querySelector('.limits')?.replaceWith(limits);
 }
+async function toggleSolved(p) {
+  try {
+    const {status} = await request('mark',[p.id,p.status === 'solved' ? 'clear' : 'solved']);
+    p.status = status;
+    setStatus(p.id,status);
+    forgetInsights();
+    if (page?.p === p) { mark(p); refreshHeading(); }
+    toast(status === 'solved' ? 'Marked as solved.' : 'Marked as ' + status + '.');
+  } catch (err) { toast(message(err)); }
+}
+// After the judge page, the one thing verd cannot know is the verdict.
+function reviewed() {
+  const p = page?.p;
+  if (p && p.status !== 'solved') toast('When the judge accepts it, mark it here.',['Mark as solved',() => toggleSolved(p)]);
+}
+function next() {
+  const {p} = page;
+  const source = lookup(p.id)?.source || (p.id.startsWith('cses:') ? 'cses' : 'cf');
+  const near = p.rating ? {min:p.rating,max:p.rating + 200} : {};
+  const found = (p.tags?.length && pick({...near,tags:p.tags,source,avoid:p.id})) || pick({...near,source,avoid:p.id});
+  if (!found) return toast('No unsolved problem near this one. Pick from the list.');
+  read(found.url || found.id);
+}
+const context = {heading,story,queue,request,reviewed,next,run:() => run(),submit:() => $('reviewSolution')?.click()};
+
 function renderTab() {
   if (!page) return;
   const {p,tab,path} = page;
@@ -71,17 +144,23 @@ function renderTab() {
     if (tab === 'tests') page.bench.updateTests(true);
     return;
   }
-  clearDiagrams();
   if (tab === 'editor' && path) {
+    clearDiagrams();
     page.builtIn = true;
-    page.bench = workbench(page,{heading,story,queue,request,report});
+    page.bench = workbench(page,context);
     actionBar();
     return;
   }
-  pressed($('statement'),tab === 'statement');
+  const content = $('content');
+  if (!content) return;
+  clearDiagrams();
+  if (!page.path) return content.replaceChildren(story(p));
+  pressed($('statement'),tab !== 'tests');
   pressed($('tests'),tab === 'tests');
-  if ($('editor')) pressed($('editor'),false);
-  $('content').replaceChildren(tab === 'statement' ? story(p) : report());
+  if (tab !== 'tests') return content.replaceChildren(story(p));
+  page.panel ||= testPanel(page,{...context,goLine() { openFile(); }});
+  content.replaceChildren(page.panel.node);
+  page.panel.update();
 }
 function actionBar() {
   $('operations').hidden = !page;
@@ -97,32 +176,23 @@ function actionBar() {
   $('open').hidden = !path || prefs.after !== 'open';
   $('run').disabled = !path || p.interactive || Boolean(lastRun?.running);
   $('run').hidden = !path || Boolean(running);
+  // After an accepted run the next step is in the panel, not here.
+  $('run').classList.toggle('primary',page.result?.verdict !== 'AC');
+  $('run').classList.toggle('secondary',page.result?.verdict === 'AC');
   $('prepare').className = path ? 'secondary' : 'primary';
   $('cancel').hidden = !running;
   if (page.bench) return;
   if (page.problemError) toast(page.problemError);
 }
-function heading(p) {
-  const limits = group('limits');
-  if (p.time_limit_ms) limits.append(group('row',icon('clock'),p.time_limit_ms / 1000 + ' s'));
-  if (p.memory_limit_mb) limits.append(group('row',icon('memory'),p.memory_limit_mb + ' MB'));
-  if (!prefs.spoilers && p.rating) limits.append(el('span','',p.rating + ' rating'));
-  if (p.status && p.status !== 'unsolved') limits.append(el('span','good',p.status));
-
-  if (!prefs.spoilers && p.tags?.length) {
-    const tags = el('details','topics');
-    tags.append(el('summary','','Topics'),group('tags',...p.tags.map(t => el('span','',t))));
-    limits.append(tags);
-  }
-  return [el('h2','',p.name || p.id),limits];
-}
 export function redraw() {
+  refreshTimer();
   if (!page) return;
   const {p} = page;
   $('crumb').textContent = sourceName(p) + '  /  ' + p.id;
   $('crumb').title = p.name || p.id;
   page.editor?.updateVim(prefs.vim);
   page.editor?.updateIntelligence(prefs.intelligence);
+  page.editor?.updateAutosave(prefs.autosave);
   if (page.bench) {
     page.bench.refresh();
     actionBar();
@@ -131,22 +201,24 @@ export function redraw() {
   if (page.tab === 'editor' && page.path) return renderTab();
   const detail = $('detail');
   detail.replaceChildren(...heading(p));
-  const tabs = group('tabs');
-  const labels = [['statement','Statement'],['tests','Local tests']];
-  if (page.path) labels.splice(1,0,['editor','Solution']);
-  for (const [key,label] of labels) {
-    const b = button(label,() => {
-      page.tab = key;
-      renderTab();
-      $('reader').scrollTop = 0;
-    },'');
-    b.id = key;
-    tabs.append(b);
+  // Tabs only when there is something to switch to: the code is elsewhere.
+  if (page.path) {
+    const tabs = group('tabs segments');
+    for (const [key,label] of [['statement','Statement'],['tests','Local tests']]) {
+      const b = button(label,() => {
+        page.tab = key;
+        renderTab();
+        $('reader').scrollTop = 0;
+      },'');
+      b.id = key;
+      tabs.append(b);
+    }
+    tabs.append(group('spacer'),button('Queue redo',queue,'link'));
+    detail.append(tabs);
   }
-  if (page.path) tabs.append(group('spacer'),button('Queue redo', queue, 'link'));
   const content = group('');
   content.id = 'content';
-  detail.append(tabs,content);
+  detail.append(content);
   renderTab();
   actionBar();
 }
@@ -157,31 +229,59 @@ async function queue() {
 // Never discard a local draft as a side effect of changing problems, workspace,
 // language, or a handoff from a browser. Let the editor resolve it explicitly.
 export function dirty() { return Boolean(page?.editor?.dirty()); }
-function release() {
-  if (!page) return true;
-  if (dirty()) {
-    document.body.classList.remove('browsing');
-    page.editor.focus();
-    toast('Save or reload your solution before leaving.');
-    return false;
-  }
+function teardown() {
+  if (!page) return;
   clearDiagrams();
+  parkTimer();
   page.editor?.dispose();
   page.bench?.dispose();
-  page.editor = page.bench = undefined;
-  return true;
+  page.panel?.dispose();
+  page.editor = page.bench = page.panel = undefined;
+}
+function stay() {
+  show('problem');
+  document.body.classList.remove('browsing');
+  page?.editor?.focus();
+}
+// Runs `then` once the open draft is safe, now if it already is.
+function leave(then) {
+  if (!dirty()) { teardown(); return then(); }
+  const state = page, {editor} = page;
+  const go = () => { if (page === state) { teardown(); return then(); } };
+  const saveAndGo = () => Promise.resolve(editor.save()).then(ok => ok ? go() : stay());
+  if (editor.autosaves()) return saveAndGo();
+  stay();
+  toast('This solution has unsaved changes.',['Save and open',saveAndGo],['Discard',go]);
 }
 function activate(state) {
   ++sequence;
   page = state;
+  const row = lookup(page.p.id);
+  if (row) page.p.status = row.status;
   mark(page.p);
   redraw();
+  if (page.path) startTimer(page.p.id,{pauseAway:prefs.after !== 'open'});
   $('reader').scrollTop = 0;
-  $('reader').focus({preventScroll:true});
+  if (!page.bench) $('reader').focus({preventScroll:true});
 }
-export async function read(target) {
-  if (!release()) return;
+export function read(target) {
   target = target.replace(/^0first$/i,'0First').replace(/^cses:?(\d+)$/i,'cses:$1');
+  const id = idOf(target);
+  // The open solution is already here; choosing it again only returns to it.
+  if (page?.p.id === id && page.path) {
+    stay();
+    return Promise.resolve();
+  }
+  return Promise.resolve(leave(() => reopen(target,id)));
+}
+function settle(p) {
+  if (lastRun?.p.id === p.id && lastRun.running) {
+    if (lastRun.builtIn) lastRun.tab = 'editor';
+    activate(lastRun);
+    lastRun.bench?.updateTests(true);
+  } else activate({p,lang:$('language').value,tab:'statement'});
+}
+async function reopen(target, id) {
   const ticket = ++sequence;
   page = undefined;
   mark();
@@ -189,22 +289,30 @@ export async function read(target) {
   show('problem');
   $('blank').hidden = true;
   $('detail').hidden = false;
+  const cached = recall(id);
+  if (cached) return settle(cached);
+  // What the archive already knows appears at once; the text follows.
+  const row = lookup(id);
   $('crumb').title = '';
-  $('crumb').textContent = 'Opening problem…';
-  $('detail').replaceChildren(el('p','quiet','Loading statement…'));
-  try {
-    const p = await request('problem',[target]);
+  $('crumb').textContent = row ? sourceName(row) + '  /  ' + row.id : 'Opening problem…';
+  $('detail').replaceChildren(...(row ? heading(row) : [el('h2','',id.startsWith('http') ? 'Opening problem' : id)]));
+  $('reader').scrollTop = 0;
+  const slow = setTimeout(() => {
     if (ticket !== sequence) return;
-    if (lastRun?.p.id === p.id && lastRun.running) {
-      if (lastRun.builtIn) lastRun.tab = 'editor';
-      activate(lastRun);
-      lastRun.bench?.updateTests(true);
-    } else activate({p,lang:$('language').value,tab:'statement'});
+    const bones = group('skeleton',...Array.from({length:7},() => el('i')));
+    bones.setAttribute('role','status');
+    bones.setAttribute('aria-label','Loading statement');
+    $('detail').append(bones);
+  },150);
+  try {
+    const p = await fetchProblem(target,id);
+    if (ticket === sequence) settle(p);
   } catch (err) {
     if (ticket !== sequence) return;
     $('crumb').textContent = 'Problem unavailable';
-    $('detail').replaceChildren(el('p','report',message(err)),button('Try again',() => read(target),'link'));
-  }
+    const known = row || {id,url:/^https:/.test(target) ? target : undefined};
+    $('detail').replaceChildren(...(row ? heading(row) : []),unavailable(known,message(err)));
+  } finally { clearTimeout(slow); }
 }
 async function openFile() {
   if (dirty()) return toast('Save or reload your solution first.');
@@ -224,11 +332,15 @@ async function prepare() {
     state.line = solution.line;
     state.lang = solution.lang || state.lang;
     if (state === page && prefs.after === 'open') await openFile();
-    else state.tab = 'editor';
+    else { state.tab = 'editor'; state.focus = true; }
   } catch (err) { state.problemError = message(err); }
   finally {
     state.pending = false;
-    if (page === state) { redraw(); $('reader').scrollTop = 0; }
+    if (page === state) {
+      redraw();
+      if (state.path) startTimer(state.p.id,{pauseAway:prefs.after !== 'open'});
+      $('reader').scrollTop = 0;
+    }
   }
 }
 async function run() {
@@ -249,7 +361,9 @@ async function run() {
   state.running = true;
   state.tab = 'tests';
   state.error = '';
-  state.result = null;
+  state.result = state.draft = null;
+  state.solvedIn = '';
+  state.editor?.diagnostics([]);
   $('cancel').disabled = false;
   const start = performance.now();
   function tick() {
@@ -265,14 +379,25 @@ async function run() {
     clearInterval(timer);
     state.running = false;
     $('running').textContent = state.p.id + ' · ' + (state.result?.verdict || 'Run ended');
-    if (page === state && page.bench) page.bench.updateTests(false);
-    else if (page === state && state.tab === 'tests') renderTab();
+    if (state.result?.verdict === 'AC') {
+      state.solvedIn = prefs.showTimer ? stopTimer(state.p.id) : '';
+      forgetInsights();
+    }
+    if (page === state) {
+      // A run may write the samples to disk; list them again next time.
+      if (page.bench) page.bench.updateTests(false);
+      else if (state.tab === 'tests') renderTab();
+      state.editor?.diagnostics(state.result?.diagnostics);
+    }
     actionBar();
   }
 }
 export function workspaceChanged() {
   lastRun = undefined;
-  if (page && release()) activate({p:page.p,tab:'statement',lang:$('language').value});
+  if (page) {
+    const {p} = page;
+    leave(() => activate({p,tab:'statement',lang:$('language').value}));
+  }
   actionBar();
 }
 export function setLanguages(languages, lang) {
@@ -297,14 +422,27 @@ export function reader() {
     catch (err) { $('cancel').disabled = false; toast(message(err)); }
   };
   $('running').onclick = () => {
-    if (lastRun !== page && !release()) return;
-    lastRun.tab = lastRun.builtIn ? 'editor' : 'tests';
-    activate(lastRun);
-    lastRun.bench?.updateTests(true);
+    const back = () => {
+      lastRun.tab = lastRun.builtIn ? 'editor' : 'tests';
+      activate(lastRun);
+      lastRun.bench?.updateTests(true);
+    };
+    if (lastRun === page) return back();
+    leave(back);
   };
   $('language').onchange = () => {
-    if (!release()) { $('language').value = page.lang; return; }
-    page = {p:page.p,lang:$('language').value,tab:'statement'};
-    redraw();
+    const lang = $('language').value, {p} = page;
+    $('language').value = page.lang;
+    leave(() => {
+      page = {p,lang,tab:'statement'};
+      redraw();
+    });
   };
+  // Ctrl/Cmd+Enter runs from anywhere on an open solution.
+  document.addEventListener('keydown',e => {
+    if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented || e.repeat || e.isComposing) return;
+    if (document.body.dataset.page !== 'problem' || !page?.path || document.querySelector('dialog[open]:not(.statementSheet)')) return;
+    e.preventDefault();
+    run();
+  });
 }

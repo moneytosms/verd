@@ -30,3 +30,24 @@
 .diagramView .diagramSurface { overflow:auto; max-height:calc(90vh - 90px); background:white; border-radius:5px }
 .diagramSurface img { display:block; margin-inline:auto; max-width:100%; max-height:calc(90vh - 90px) }
 .diagramSurface.actual img { max-width:none; max-height:none }
+
+/* The reader page: title, facts, then a comfortable measure of text. */
+#detail>h2 { text-wrap:balance }
+.limits { row-gap:2px }
+.limits b { font-weight:700 }
+.limits .row .icon { width:14px; height:14px }
+.limits .markSolved { min-height:24px; padding:0; font-size:inherit; font-weight:500 }
+.limits .topics summary { min-height:24px; font-size:inherit }
+.limits .topics[open] { flex-basis:100% }
+#detail .story { max-width:70ch }
+#detail .samples .block { padding:6px 12px 8px }
+#detail .samples .block pre { max-height:16em }
+#detail .tabs { margin:0 0 18px }
+#detail>#content>.tp { margin-inline:-12px }
+.skeleton { display:grid; gap:12px; margin-top:8px; max-width:70ch }
+.skeleton i { height:12px; border-radius:3px; background:var(--lift); animation:wait 1s ease-in-out infinite alternate }
+.skeleton i:nth-child(3n) { width:82% }
+.skeleton i:nth-child(4) { width:55%; margin-bottom:14px }
+.skeleton i:last-child { width:40% }
+.unavailable { display:grid; gap:8px; justify-items:start; margin-top:12px; max-width:60ch }
+.unavailable .report { margin:0; color:var(--text) }

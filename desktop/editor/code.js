@@ -4,35 +4,53 @@ import {
 } from '@codemirror/view';
 import {defaultKeymap, history, historyKeymap, indentWithTab} from '@codemirror/commands';
 import {searchKeymap, highlightSelectionMatches} from '@codemirror/search';
+import {closeBrackets, closeBracketsKeymap} from '@codemirror/autocomplete';
 import {
-  bracketMatching, HighlightStyle, indentUnit, StreamLanguage, syntaxHighlighting
+  bracketMatching, HighlightStyle, indentOnInput, indentUnit, StreamLanguage, syntaxHighlighting
 } from '@codemirror/language';
 import {tags as t} from '@lezer/highlight';
-import {c, cpp, java, csharp, kotlin} from '@codemirror/legacy-modes/mode/clike';
-import {python} from '@codemirror/legacy-modes/mode/python';
-import {rust} from '@codemirror/legacy-modes/mode/rust';
-import {go} from '@codemirror/legacy-modes/mode/go';
-import {javascript, typescript} from '@codemirror/legacy-modes/mode/javascript';
+import {c, csharp, kotlin} from '@codemirror/legacy-modes/mode/clike';
+import {typescript} from '@codemirror/legacy-modes/mode/javascript';
+import {entryPoint} from './caret.js';
+import {diagnostics, mark} from './diagnostics.js';
 
-const languages = {c,cpp,cc:cpp,cxx:cpp,py:python,java,cs:csharp,kt:kotlin,rs:rust,go,js:javascript,ts:typescript};
+// Real grammars load per language. The rest use the small stream modes.
+const cpp = () => import('./grammars/cpp.js');
+const grammars = {
+  c:cpp, cpp, cc:cpp, cxx:cpp, h:cpp, hpp:cpp,
+  py:() => import('./grammars/python.js'), java:() => import('./grammars/java.js'),
+  rs:() => import('./grammars/rust.js'), go:() => import('./grammars/go.js'),
+  js:() => import('./grammars/javascript.js')
+};
+// Shown if a grammar chunk cannot load, and for languages without one.
+const modes = {c,cs:csharp,kt:kotlin,ts:typescript};
+const color = (tag,name,extra) => ({tag,color:'var(--syn-' + name + ')',...extra});
 const colors = HighlightStyle.define([
-  {tag:[t.keyword,t.modifier,t.controlKeyword], color:'var(--blue)'},
-  {tag:[t.string,t.character,t.regexp,t.number,t.bool], color:'var(--warm)'},
-  {tag:[t.function(t.variableName),t.typeName,t.className,t.meta], color:'var(--type,var(--accent))'},
-  {tag:t.comment, color:'var(--quiet)',fontStyle:'italic'}
+  color([t.keyword,t.modifier,t.controlKeyword,t.definitionKeyword,t.moduleKeyword,t.operatorKeyword,t.self],'kw'),
+  color([t.typeName,t.className,t.namespace,t.standard(t.typeName)],'type'),
+  color([t.function(t.variableName),t.function(t.propertyName),t.function(t.definition(t.variableName)),t.macroName,t.standard(t.variableName)],'fn'),
+  color([t.string,t.character,t.special(t.string),t.regexp,t.escape],'str'),
+  color([t.number,t.bool,t.null,t.atom],'num'),
+  color([t.meta,t.processingInstruction,t.annotation],'meta'),
+  color(t.comment,'com',{fontStyle:'italic'}),
+  color([t.operator,t.definitionOperator,t.compareOperator,t.arithmeticOperator,t.logicOperator,t.updateOperator],'op'),
+  {tag:[t.punctuation,t.separator,t.bracket],color:'var(--quiet)'},
+  {tag:[t.variableName,t.propertyName],color:'var(--ink)'}
 ]);
 
 export function createView(parent,{source,path,onChange,onSave,onPosition,line=1}) {
   const mode = new Compartment();
   const intel = new Compartment();
-  const language = languages[path.split('.').pop()];
+  const syntax = new Compartment();
+  const extension = path.split('.').pop();
+  const legacy = () => modes[extension] ? StreamLanguage.define(modes[extension]) : [];
   const doc = source.replace(/\r\n?/g,'\n');
   const state = EditorState.create({doc,extensions:[
     mode.of([]), intel.of([]), lineNumbers(), highlightActiveLineGutter(), highlightActiveLine(),
-    history(), drawSelection(), highlightSelectionMatches(), bracketMatching(),
+    history(), drawSelection(), highlightSelectionMatches(), bracketMatching(), closeBrackets(), indentOnInput(),
     indentUnit.of('    '),EditorState.tabSize.of(4),
-    language ? StreamLanguage.define(language) : [], syntaxHighlighting(colors),
-    keymap.of([...defaultKeymap,...historyKeymap,...searchKeymap,indentWithTab]),
+    syntax.of(grammars[extension] ? [] : legacy()), syntaxHighlighting(colors), diagnostics,
+    keymap.of([...closeBracketsKeymap,...defaultKeymap,...historyKeymap,...searchKeymap,indentWithTab]),
     EditorView.contentAttributes.of({
       'aria-label':'Solution source. Escape then Tab moves focus out of the editor.',
       'aria-multiline':'true', spellcheck:'false', autocapitalize:'off', autocorrect:'off'
@@ -49,15 +67,29 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,line=1
     onPosition(row.number,at-row.from+1);
   }
   const view = new EditorView({parent,state});
-  position(state);
-  if (line>1 && line<=state.doc.lines) {
-    const anchor = state.doc.line(line).to;
-    view.dispatch({selection:{anchor},scrollIntoView:true});
-  }
+  let dead = false;
+  grammars[extension]?.().then(
+    ({grammar}) => { if (!dead) view.dispatch({effects:syntax.reconfigure(grammar())}); },
+    () => { if (!dead) view.dispatch({effects:syntax.reconfigure(legacy())}); });
+  const anchor = line>1 && line<=state.doc.lines ? state.doc.line(line).to : entryPoint(doc,extension === 'py');
+  if (anchor >= 0) view.dispatch({selection:{anchor},effects:EditorView.scrollIntoView(anchor,{y:'center'})});
+  position(view.state);
   let toggle=0, generation=0, session;
   return {
     doc:()=>view.state.doc,
     focus:()=>view.focus(),
+    // Compiler messages; brings the first error into view.
+    diagnostics(items){
+      const {effect,first}=mark(view.state,items || []);
+      view.dispatch({effects:first ? [effect,EditorView.scrollIntoView(first.from,{y:'center'})] : effect});
+    },
+    goto(number,column=1){
+      if (!(number>=1) || number>view.state.doc.lines) return;
+      const row=view.state.doc.line(number);
+      const at=Math.min(row.to,row.from+Math.max(0,column-1));
+      view.dispatch({selection:{anchor:at},effects:EditorView.scrollIntoView(at,{y:'center'})});
+      view.focus();
+    },
     async vim(enabled){
       const seq=++toggle;
       const extensions = enabled ? (await import('./vim.js')).bindings(view,onSave) : [];
@@ -75,6 +107,6 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,line=1
       view.dispatch({effects:intel.reconfigure(session.extensions)});
     },
     command(name){return session?.command(name);},
-    destroy(){++toggle;++generation;session?.disconnect();view.destroy();}
+    destroy(){dead=true;++toggle;++generation;session?.disconnect();view.destroy();}
   };
 }

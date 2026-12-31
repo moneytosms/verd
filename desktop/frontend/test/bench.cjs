@@ -1,0 +1,232 @@
+// The reader, editor, test panel, timer and submission dialog.
+module.exports = async (open,assert) => {
+  const {page,errors,close} = await open();
+  try {
+    const click = s => page.locator(s).first().click();
+    const press = k => page.keyboard.press(k);
+    const calls = action => page.evaluate(a => window.calls.filter(c => c[0] === a).map(c => c[1]),action);
+    // A wrapper over the fixture: canned results, conflicts and slow statements.
+    await page.evaluate(() => {
+      const real = window.go.main.App.Request;
+      window.toggles = {};
+      window.go.main.App.Request = async (a,args) => {
+        const t = window.toggles;
+        if (a === 'test' && t.result) { window.calls.push([a,args]); return {schema_version:1,ok:true,result:t.result}; }
+        if (a === 'save' && t.conflict) return {schema_version:1,ok:false,error:{message:'File changed.'}};
+        if (a === 'problem' && t.slow) await new Promise(r => t.release = r);
+        const response = await real(a,args);
+        if (a === 'problem' && t.hostile) response.result = {...response.result,name:'<img src=x id=pwn>',rich:undefined,statement:'<img src=x id=pwn>',samples:[{input:'<img src=x id=pwn>',output:'1'}]};
+        if (a === 'problem' && t.empty) response.result = {id:response.result.id,url:response.result.url,name:'Empty',statement:''};
+        return response;
+      };
+    });
+    const openProblem = async id => {
+      await click('[data-view=library]');
+      await page.fill('#search',id);
+      await press('Enter');
+    };
+    // The header comes from the archive before the statement arrives.
+    await page.evaluate(() => window.toggles.slow = true);
+    await openProblem('1400A');
+    await page.waitForSelector('#detail h2:has-text("Pair Sum")');
+    assert.equal(await page.locator('#detail .story').count(),0);
+    await page.waitForSelector('.skeleton');
+    await page.evaluate(() => { window.toggles.slow = false; window.toggles.release(); });
+    await page.waitForSelector('#detail .rich');
+    assert.equal(await page.locator('#detail .tabs').count(),0);
+    await page.waitForSelector('.rich .display math');
+    await page.waitForSelector('.rich .diagram img');
+    await click('.rich .diagram');
+    await click('.diagramView button:has-text("2×")');
+    assert.equal(await page.locator('.diagramView .actual img').evaluate(img => img.offsetWidth),2000);
+    await press('Escape');
+    await page.evaluate(async () => {
+      const {formatted} = await import('./statement.js');
+      const sample = formatted([{kind:'script',children:[{kind:'text',text:'other'}]},
+        {kind:'text',text:'$$$\\frac{1}{2}$$$ $$$\\unknownMath{x}$$$'},
+        {kind:'code',children:[{kind:'text',text:'$$$x$$$'}]},
+        {kind:'link',url:'javascript:alert(1)',children:[{kind:'text',text:'not a button'}]},
+        {kind:'text',text:'<img src=x onerror=alert(1)>'}]);
+      sample.id = 'untrusted';
+      document.body.append(sample);
+    });
+    await page.waitForSelector('#untrusted math mfrac',{state:'attached'});
+    assert.equal(await page.locator('#untrusted :is(script,button,iframe,img,a)').count(),0);
+    assert.equal(await page.locator('#untrusted code').textContent(),'$$$x$$$');
+    assert.match(await page.locator('#untrusted .raw').textContent(),/unknownMath/);
+    await page.locator('#untrusted').evaluate(n => n.remove());
+    await click('.samples .block button');
+    assert.equal(await page.evaluate(() => window.copied),'4 8\n2 7 5 1\n');
+    // Reopening is synchronous: no second request.
+    const asked = (await calls('problem')).length;
+    const synchronous = await page.evaluate(async () => {
+      const {read} = await import('./reader.js');
+      read('1400A');
+      return Boolean(document.querySelector('#detail .rich'));
+    });
+    assert.ok(synchronous);
+    assert.equal((await calls('problem')).length,asked);
+    // Prefetch waits for interest, then fetches once.
+    await page.evaluate(async () => {
+      const {prefetch} = await import('./reader.js');
+      prefetch('1401A'); prefetch('1403A'); prefetch('1403A');
+    });
+    await page.waitForFunction(() => window.calls.filter(c => c[0] === 'problem').some(c => c[1][0] === '1403A'));
+    assert.ok(!(await calls('problem')).some(a => a[0] === '1401A'));
+    // Untrusted text stays text, and a missing statement says so.
+    await page.evaluate(() => window.toggles.hostile = true);
+    await openProblem('1406A');
+    await page.waitForSelector('#detail .samples');
+    assert.equal(await page.locator('#pwn').count(),0);
+    await page.evaluate(() => window.toggles = Object.assign(window.toggles,{hostile:false,empty:true}));
+    await openProblem('1409A');
+    await page.waitForSelector('.unavailable button:has-text("Try again")');
+    await click('.unavailable button:has-text("Copy Codeforces link")');
+    assert.match(await page.evaluate(() => window.copied),/problem\/1409\/A/);
+    await page.evaluate(() => window.toggles.empty = false);
+    await click('.unavailable button:has-text("Try again")');
+    await page.waitForSelector('#detail .story');
+    await openProblem('1400A');
+    await click('.markSolved');
+    await page.waitForSelector('.markSolved:has-text("unsolved")');
+    assert.deepEqual((await calls('mark')).at(-1),['1400A','solved']);
+
+    // Start solving by key: the caret is ready and colours are on.
+    await page.focus('#reader');
+    await press('e');
+    await page.waitForSelector('.cm-content:focus');
+    await page.waitForFunction(() => document.querySelectorAll('.cm-content .cm-line span').length > 4);
+    assert.equal(await page.textContent('.ve-caret'),'Ln 5, Col 24');
+    assert.ok(await page.isVisible('#timer button'));
+    await press('Enter');
+    await page.keyboard.type('f(');
+    assert.match(await page.textContent('.cm-content'),/f\(\)/);
+    // Splitters work from the keyboard. A narrow window moves the statement
+    // into a sheet; the editor, its text and caret stay where they were.
+    const col = page.locator('.splitter[aria-orientation=vertical]');
+    await col.focus();
+    await press('End');
+    assert.equal(await col.getAttribute('aria-valuenow'),'50');
+    await press('Home');
+    await press('Enter');
+    assert.equal(await page.isVisible('#task'),false);
+    assert.equal(await page.evaluate(() => document.activeElement.id),'statementToggle');
+    await press('Enter');
+    await page.focus('.cm-content');
+    const editor = await page.locator('.cm-content').elementHandle();
+    await page.setViewportSize({width:840,height:570});
+    await page.waitForSelector('#task',{state:'hidden'});
+    await press('F4');
+    await page.waitForSelector('.statementSheet[open] #task');
+    await press('Escape');
+    await page.waitForSelector('.cm-content:focus');
+    await press('F6');
+    await press('F6');
+    assert.ok(await editor.evaluate(n => n === document.querySelector('.cm-content')));
+    await page.setViewportSize({width:1260,height:804});
+    // Autosave, and a conflict keeps the draft and offers both ways out.
+    await page.waitForFunction(() => window.calls.some(c => c[0] === 'save'),null,{timeout:3000});
+    await page.waitForSelector('.ve-status:has-text("Saved")');
+    await page.evaluate(() => window.toggles.conflict = true);
+    await page.keyboard.type('x');
+    await press('Control+s');
+    await page.waitForSelector('#toast button:has-text("Discard my changes")');
+    assert.match(await page.textContent('.ve-status'),/Not saved/);
+    await openProblem('1401A');
+    await page.waitForSelector('.cm-content:focus');
+    assert.match(await page.textContent('#crumb'),/1400A/);
+    await page.evaluate(() => window.toggles.conflict = false);
+    await click('#toast button:has-text("Save again")');
+    await page.waitForSelector('.ve-status:has-text("Saved")');
+
+    // A failed run lands on the first differing token, visible at the smallest window.
+    await page.setViewportSize({width:840,height:570});
+    await press('Control+Enter');
+    await page.waitForSelector('.tp-why');
+    assert.equal(await page.textContent('.tp-why'),'Wrong answer: expected 1, got 2 at line 1.');
+    assert.equal(await page.textContent('.tp-seg[aria-selected=true] b'),'Custom 1');
+    assert.equal(await page.textContent('.tp-col:nth-child(3) mark.first'),'2');
+    for (const s of ['.tp-col:nth-child(2) mark.first','.tp-col:nth-child(3) mark.first']) {
+      const box = await page.locator(s).boundingBox();
+      assert.ok(box.y + box.height <= 570,s + ' is below the window');
+    }
+    for (const s of ['body','main','#toolbar','.results'])
+      assert.ok(await page.locator(s).evaluate(n => n.scrollWidth <= n.clientWidth + 1),s + ' overflows');
+    await page.setViewportSize({width:1260,height:804});
+    // Add a test, then delete it and take that back.
+    await click('.tp-add');
+    await page.keyboard.type('1 2');
+    await page.fill('#tp-expected','<img src=x id=pwn>');
+    const runs = (await calls('test')).length;
+    await press('Control+Enter');
+    await page.waitForSelector('.tp-seg b:has-text("Custom 2")');
+    await page.waitForFunction(n => window.calls.filter(c => c[0] === 'test').length === n + 1,runs);
+    assert.equal(await page.locator('#pwn').count(),0);
+    await click('.tp-seg:has-text("Custom 2")');
+    await click('.tp-tools button:has-text("Delete")');
+    await click('#toast button:has-text("Undo")');
+    await page.waitForSelector('.tp-seg b:has-text("Custom 2")');
+    // A running test can be stopped, and the panel says so.
+    await page.evaluate(() => window.block = true);
+    await click('#run');
+    await click('#cancel');
+    await page.waitForSelector('.report.bad:has-text("Run cancelled.")');
+    await page.evaluate(() => window.block = false);
+    // Compile error: message first, line marked, marker gone once the line changes.
+    await page.evaluate(() => window.toggles.result = {verdict:'CE',passed:0,total:0,compile_error:'boom <img src=x id=pwn>',tests:[],
+      diagnostics:[{file:'main.cpp',line:4,column:5,severity:'error',message:'bad <img src=x id=pwn>'}]});
+    await click('#run');
+    await page.waitForSelector('.cm-diag:has-text("bad <img")');
+    await click('.tp-diag');
+    assert.equal(await page.textContent('.ve-caret'),'Ln 4, Col 5');
+    await page.keyboard.type(' ');
+    assert.equal(await page.locator('.cm-diag').count(),0);
+    assert.equal(await page.locator('#pwn').count(),0);
+    // Accepted: the moment, the next step, and the timer stops.
+    await page.evaluate(() => window.toggles.result = {verdict:'AC',passed:1,total:1,diagnostics:[],
+      tests:[{name:'sample-1',verdict:'AC',input:'1',expected:'2',actual:'2',time_ms:1,memory_mb:1}]});
+    await click('#run');
+    await page.waitForSelector('.tp-verdict:has-text("Accepted, 1 of 1")');
+    await page.waitForSelector('#timer button.done');
+    assert.match(await page.textContent('.tp-head'),/in \d\d:\d\d/);
+
+    // Submission: nothing leaves until the one primary button.
+    await click('.tp-submit');
+    await page.waitForSelector('.ve-source');
+    assert.equal((await calls('submitPage')).length,0);
+    await click('.ve-compact');
+    await page.waitForFunction(() => window.calls.some(c => c[0] === 'submitPage'));
+    assert.match(await page.evaluate(() => window.copied),/int main/);
+    await click('.ve-close');
+    await page.waitForSelector('.tp-next');
+    await click('.tp-next');
+    await page.waitForFunction(() => !document.querySelector('#crumb').textContent.includes('1400A'));
+
+    // With autosave off, leaving a changed file asks first.
+    await click('#settings');
+    await page.locator('label:has(#autosave)').click();
+    await press('Escape');
+    await click('#prepare');
+    await page.waitForSelector('.cm-content:focus');
+    await page.keyboard.type('// draft');
+    await openProblem('1400A');
+    await click('#toast button:has-text("Discard")');
+    await page.waitForSelector('#crumb:has-text("1400A")');
+
+    // The diff and its pane stay quick on 256 KiB.
+    const ms = await page.evaluate(async () => {
+      const {compare,pane} = await import('./diff.js');
+      const big = Array.from({length:40000},(_,i) => i).join(' ').slice(0,256 << 10);
+      const other = big.replace('20000','x') + ' tail';
+      const start = performance.now();
+      const d = compare(big,other);
+      document.body.append(pane(other,d.got,d.first.gotAt));
+      void document.body.offsetHeight;
+      const spent = performance.now() - start;
+      document.body.lastChild.remove();
+      return d.first.got === 'x' ? spent : -1;
+    });
+    assert.ok(ms >= 0 && ms < 150,'256 KiB diff: ' + ms);
+    assert.deepEqual(errors,[]);
+  } finally { await close(); }
+};

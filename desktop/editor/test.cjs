@@ -30,7 +30,7 @@ async function test() {
         '<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="editor.css">'+
         '<body style="display:block;font-family:-apple-system,Inter,sans-serif;--sans:Arial,sans-serif"><div class="editorTab"></div><button id="after">After</button><script type="module" src="entry.js"></script></body>'});
       const asset=url.pathname.slice(1);
-      if(!/^[\w-]+\.(js|css)$/.test(asset)||!fs.existsSync(path.join(dir,asset)))return route.abort();
+      if(!/^[\w-]+\.(js|css|woff2)$/.test(asset)||!fs.existsSync(path.join(dir,asset)))return route.abort();
       loaded.push(asset);
       return route.fulfill({path:path.join(dir,asset)});
     });

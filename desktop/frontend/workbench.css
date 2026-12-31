@@ -1,18 +1,7 @@
 /* The workbench has one viewport. Only the problem, source and results scroll. */
-#closeCatalog { display:none }
-body.coding:not(.focus) { --rail:54px; grid-template-columns:var(--rail) minmax(0,1fr) }
-.coding nav { padding:10px 6px; gap:5px }
-.coding nav button { height:39px; padding:0; gap:0; font-size:0; border-radius:6px }
-.coding nav button .icon { width:20px; height:20px }
-.coding nav button[data-view][aria-pressed=true]:not(:hover) { background:transparent; color:var(--quiet) }
-.coding.browsing nav button[data-view][aria-pressed=true] { color:var(--accent); background:var(--tint) }
-.coding #logo { margin:0 0 13px }
-.coding #logo b { display:none }
-.coding #logo svg { width:31px; height:31px }
-.coding aside { display:none; position:fixed; inset:0 auto 0 var(--rail); width:min(360px,45vw);
-  z-index:10; box-shadow:14px 0 36px #0002 }
-.coding:not(.focus):is(.browsing,.tourCatalog) aside { display:flex }
-.coding #closeCatalog { display:flex; order:5 }
+body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
+/* The closed drawer takes no column; its open style lives with the list. */
+.coding:not(.browsing,.tourCatalog) aside { display:none }
 .coding #reader { overflow:hidden }
 .coding #reader:focus { outline:none }
 .coding #reader:focus-visible { box-shadow:inset 0 0 0 2px var(--blue) }
@@ -83,19 +72,9 @@ body.coding:not(.focus) { --rail:54px; grid-template-columns:var(--rail) minmax(
 .testDock button { font-size:13px; padding:5px 9px; gap:9px; border-radius:5px; color:var(--text); white-space:nowrap }
 .testDock button[aria-expanded=true] { color:var(--accent); background:none }
 .testDock button[aria-expanded=true] .icon:last-child { transform:rotate(180deg) }
-.verdict:empty { display:none }
+.verdict:empty,.testDock button[aria-expanded=true] .verdict { display:none }
 .metadata { gap:16px; font-variant-numeric:tabular-nums; white-space:nowrap }
 .metadata .ve-status { padding:0 }
-.results { flex:none; height:var(--share); padding:10px 14px; background:var(--surface); overflow:auto; border-top:1px solid var(--line) }
-.results .tests { gap:7px }
-.results .case summary { padding:6px 10px }
-.results .case p { padding:4px 12px; font-size:.82rem }
-.results .block { padding:5px 10px }
-.results .block pre { font-size:.85rem; margin:0 }
-@container (min-width:660px) {
-  .results .comparison { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr) }
-  .results .comparison .pair { border-left:1px solid var(--line) }
-}
 @media(max-width:1040px) {
   .coding .toolbar { gap:1px; padding-inline:6px }
   .coding #operations { gap:5px; padding-left:6px; margin-left:4px }
@@ -109,32 +88,73 @@ body.coding:not(.focus) { --rail:54px; grid-template-columns:var(--rail) minmax(
 }
 .solution { container-type:inline-size }
 
-/* Native selectors retain OS keyboards, type-ahead and menu accessibility. */
-select,.coding #operations select,.workbench .ve-toolbar select {
-  appearance:none; -webkit-appearance:none;
-  background-image:linear-gradient(45deg,transparent 48%,var(--quiet) 48% 68%,transparent 68%),
-    linear-gradient(-45deg,transparent 48%,var(--quiet) 48% 68%,transparent 68%);
-  background-size:5px 6px; background-repeat:no-repeat;
-  background-position:right 14px center,right 10px center; padding-right:28px;
-}
-select:hover { border-color:var(--quiet) }
-.coding #statementToggle[aria-expanded=true] { font-size:0; gap:0 }
-.coding #statementToggle[aria-expanded=true] .icon { width:17px; height:17px }
 .coding #panel[aria-pressed=true] { background:var(--tint); color:var(--accent) }
-@media (forced-colors:none) {
-  .toggle input,.ve-session input {
-    -webkit-appearance:none; appearance:none; position:relative; width:30px; height:17px; flex:none;
-    border:1px solid var(--outline); background:var(--panel); border-radius:12px; cursor:pointer
-  }
-  .toggle input::after,.ve-session input::after {
-    content:''; display:block; width:11px; height:11px; border-radius:50%; margin:2px; background:var(--quiet)
-  }
-  .toggle input:checked,.ve-session input:checked { border-color:var(--accent); background:var(--accent) }
-  .toggle input:checked::after,.ve-session input:checked::after { background:var(--on); transform:translateX(13px) }
-}
 .statementSheet { width:min(680px,90vw); padding:0; overflow:hidden }
 .statementSheet .task { max-height:84vh; padding-bottom:12px }
 .statementSheet .taskBar { height:44px }
 .statementSheet #taskDismiss { padding:6px; margin-left:8px }
 /* Reload remains available in Commands. Surface it beside file errors. */
 .workbench .editorTab:not(:has(.ve-warning:not(:empty))) .ve-reload { display:none }
+
+/* The timer keeps one width, so ticking never nudges the toolbar. */
+#timer button { min-width:5.6em; font-size:.82rem; font-weight:450; color:var(--text) }
+#timer button.paused { color:var(--quiet); text-decoration:underline dotted; text-underline-offset:.25em }
+#timer button.done { color:var(--good); text-decoration:none }
+
+/* Tests: one segment per test, then the selected one, side by side. */
+.results { flex:none; height:var(--share); overflow:auto; background:var(--surface); border-top:1px solid var(--line); container-type:inline-size }
+.results.failed { height:max(var(--share),min(15rem,58%)) }
+.tp { min-width:0; padding-bottom:10px; font-size:.84rem }
+.tp-head { display:flex; align-items:center; flex-wrap:wrap; gap:4px 12px; min-height:38px; padding:4px 12px }
+.tp-head .tp-verdict { font-size:1.06rem }
+.tp-head .tp-verdict.bad { color:var(--bad) }
+.tp-head .tp-verdict.report { font-size:.9rem; margin:0 }
+.tp-head .tp-verdict.accepted { color:var(--good); font-size:1.6rem; line-height:1.2; letter-spacing:-.02em; animation:enter .14s var(--ease) }
+.tp-strip { display:flex; align-items:center; gap:8px; padding:0 12px }
+.tp-segments { display:flex; flex:0 1 auto; min-width:0; gap:2px; overflow-x:auto; scrollbar-width:none }
+.tp-add { flex:none }
+.tp-seg { flex:none; justify-content:flex-start; gap:8px; min-width:7.5em; border-radius:0; background:var(--panel); box-shadow:inset 0 3px var(--outline); padding:3px 10px 0; font-weight:500; color:var(--text) }
+.tp-seg b { font-weight:600 }
+.tp-seg small { font-size:.74rem; color:var(--quiet) }
+.tp-seg.ac { box-shadow:inset 0 3px var(--good) }
+.tp-seg.ac b { color:var(--good) }
+.tp-seg.no { box-shadow:inset 0 3px var(--bad) }
+.tp-seg.no :is(b,small) { color:var(--bad) }
+.tp-seg[aria-selected=true] { background:var(--lift); color:var(--ink) }
+.tp-seg.fill { animation:fill .12s var(--ease) backwards }
+.tp-seg.busy { animation:wait 1s ease-in-out infinite alternate }
+@keyframes fill { from { opacity:0; transform:translateX(-6px) } }
+@keyframes wait { to { opacity:.45 } }
+.tp.won .tp-seg { background:var(--good); box-shadow:none }
+.tp.won .tp-seg :is(b,small) { color:var(--bg) }
+.tp.won .tp-seg[aria-selected=true] { box-shadow:inset 0 -3px var(--ink) }
+.tp-body { min-width:0; margin-top:4px }
+.tp-line { display:flex; align-items:baseline; gap:12px; padding:2px 12px 6px }
+.tp-why { flex:1; min-width:0; font-weight:600; color:var(--ink); overflow-wrap:anywhere }
+.tp-compile>.tp-why { padding:2px 12px 6px }
+.tp-usage { margin-left:auto; white-space:nowrap }
+.tp-hint { padding:0 12px 6px; color:var(--text); max-width:90ch }
+.tp-cols { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1px; background:var(--line); border-block:1px solid var(--line) }
+.tp-cols.two { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.tp-col { min-width:0; background:var(--bg); padding:2px 12px 6px }
+.tp-label { display:flex; align-items:center; justify-content:space-between; min-height:26px; font-size:.78rem; color:var(--quiet) }
+.tp-label button { min-height:24px; color:var(--quiet) }
+.tp-label .icon { width:14px; height:14px }
+.tp-text { margin:0; position:relative; max-height:9.4em; overflow:auto; font:.86rem/1.55 var(--mono); color:var(--text); white-space:pre; user-select:text; -webkit-user-select:text }
+.tp-text mark { background:color-mix(in srgb,var(--bad) 22%,transparent); color:var(--ink); border-radius:2px }
+.tp-col:nth-child(2) .tp-text mark { background:color-mix(in srgb,var(--good) 22%,transparent) }
+.tp-text mark.first { outline:1px solid var(--bad); font-weight:700 }
+.tp-col:nth-child(2) .tp-text mark.first { outline-color:var(--good) }
+.tp-text mark.gap { background:none; outline:1px dashed var(--bad); color:var(--bad); font-weight:400 }
+.tp-skip { color:var(--quiet); font-family:var(--sans); font-size:.78rem }
+.tp-stderr { padding:0 12px }
+.tp-stderr summary { font-size:.8rem; color:var(--quiet) }
+.tp-tools { display:flex; align-items:center; flex-wrap:wrap; gap:4px 14px; padding:4px 10px }
+.tp-tools .icon { width:14px; height:14px }
+.tp-form textarea { display:block; width:100%; min-height:6em; resize:vertical; white-space:pre; font:.86rem/1.55 var(--mono) }
+.tp-diag { display:flex; justify-content:flex-start; align-items:baseline; gap:12px; width:100%; padding:4px 12px; text-align:left; white-space:normal; border-radius:0; font-weight:450; color:var(--ink) }
+.tp-diag .num { flex:none }
+.tp-compile>.tp-col { border-top:1px solid var(--line); margin-top:4px }
+.tp-compile .tp-text { max-height:12em }
+.tp>.tp-body>.report,.tp>.tp-body>.quiet { padding:4px 12px; margin:0 }
+@container (max-width:520px) { .tp-cols,.tp-cols.two { grid-template-columns:minmax(0,1fr) } }

@@ -9,7 +9,7 @@
   /* bg: editor and wells. surface: the page. panel: chrome. lift: hover. */
   --bg:#121413; --panel:#161817; --surface:#191c1a; --lift:#242825;
   --line:#2a2f2c; --outline:#667069; --ink:#f0f3ef; --text:#ced4ce; --quiet:#97a199;
-  --accent:#7ccf9b; --tint:#1f3428; --fill:#23794c; --on:#fff;
+  --accent:#7ccf9b; --tint:#1f3428; --fill:#23794c; --on:#fff; --good:var(--accent);
   --blue:#8fb7ee; --warm:#e5b567; --bad:#f08a80; --type:#86cfc2;
   /* Codeforces rating bands, tuned for each background. */
   --r0:#a3aaa5; --r1:#77c884; --r2:#5fc7b8; --r3:#8cacf5; --r4:#cb93dd; --r5:#e9ac59; --r6:#f0837a;
@@ -59,7 +59,7 @@ h4 { font-size:.82rem; font-weight:600 }
 kbd,code,pre,.number { font-family:var(--mono) }
 kbd { font-size:.72rem; line-height:1.5; color:var(--quiet); border:1px solid var(--line); border-bottom-width:2px; padding:0 .4em; border-radius:3px; white-space:nowrap }
 .quiet { color:var(--quiet); font-size:.82rem }
-.good { color:var(--accent) } .warn { color:var(--warm) } .bad { color:var(--bad) }
+.good { color:var(--good) } .warn { color:var(--warm) } .bad { color:var(--bad) }
 .cut { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
 .num { font-family:var(--mono); font-variant-numeric:tabular-nums }
 .r0 { color:var(--r0) } .r1 { color:var(--r1) } .r2 { color:var(--r2) } .r3 { color:var(--r3) }

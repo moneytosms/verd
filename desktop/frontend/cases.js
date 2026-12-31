@@ -1,0 +1,253 @@
+import {button, copy, el, group, message, request, toast} from './ui.js';
+import {compare, pane, reveal, sentence} from './diff.js';
+
+// The test panel: a strip with one segment per test, and the selected test.
+// Everything from the judge, the disk or the compiler goes in as text.
+const names = {AC:'Accepted',WA:'Wrong answer',CE:'Compile error',TLE:'Time limit exceeded',
+  MLE:'Memory limit exceeded',RE:'Runtime error','??':'Not judged'};
+const key = name => String(name).toLowerCase().replace(/[\s_-]+/g,'-');
+const pretty = name => key(name).replace(/^(sample|custom)-/,(_,kind) => kind === 'sample' ? 'Sample ' : 'Custom ');
+const megabytes = n => Number(n.toFixed(1)) + ' MB';
+
+// Saved tests first, then anything the runner reported that is not listed.
+function rows(state) {
+  const saved = state.cases || (state.p.samples || []).map((s,i) => ({name:'sample-' + (i+1),input:s.input,expected:s.output}));
+  const ran = new Map((state.result?.tests || []).map(t => [key(t.name),t]));
+  const list = saved.map(c => {
+    const result = ran.get(key(c.name));
+    ran.delete(key(c.name));
+    return {key:key(c.name),test:c,result};
+  });
+  for (const [k,result] of ran) list.push({key:k,result});
+  return list;
+}
+// One plain sentence for why this test failed.
+function why(result, diff, p) {
+  const v = result.verdict;
+  if (v === 'WA') return 'Wrong answer: ' + (diff ? sentence(diff.first) : result.detail || 'the output differs') + '.';
+  if (v === 'TLE') return 'Too slow: stopped after ' + (result.time_ms ?? '?') + ' ms' + (p.time_limit_ms ? ', the limit is ' + p.time_limit_ms + ' ms' : '') + '.';
+  if (v === 'MLE') return 'Out of memory: used ' + megabytes(result.memory_mb || 0) + (p.memory_limit_mb ? ', the limit is ' + p.memory_limit_mb + ' MB' : '') + '.';
+  if (v === 'RE') return 'Runtime error: your program crashed' + (result.detail ? ' (' + result.detail + ')' : '') + '.';
+  if (v === '??') return 'Not judged: this test has no expected output.';
+  return '';
+}
+function column(label, text, pre) {
+  const head = button('',() => copy(text),'link','copy');
+  head.title = 'Copy ' + label.toLowerCase();
+  head.setAttribute('aria-label',head.title);
+  return group('tp-col',group('tp-label',el('span','',label),head),pre);
+}
+
+export function testPanel(state, ctx) {
+  const node = el('div','tp');
+  let dead = false, painted = state.result;
+  if (state.path && !state.cases && !state.p.interactive) {
+    request('cases',['list',state.path]).then(data => {
+      state.cases = data.tests;
+      if (!dead) update();
+    },() => {});
+  }
+  function usage(result) {
+    const out = [];
+    if (result.time_ms != null) out.push(result.time_ms + ' ms' + (state.p.time_limit_ms ? ' of ' + state.p.time_limit_ms : ''));
+    if (result.memory_mb) out.push(megabytes(result.memory_mb) + (state.p.memory_limit_mb ? ' of ' + state.p.memory_limit_mb : ''));
+    return out.join(' · ');
+  }
+  function headline(list) {
+    const head = group('tp-head');
+    const title = el('h3','tp-verdict');
+    head.append(title);
+    const {running,error,result} = state;
+    if (running) title.textContent = 'Running…';
+    else if (error) { title.textContent = error; title.classList.add('bad','report'); }
+    else if (result?.verdict === 'AC') {
+      title.textContent = 'Accepted, ' + result.passed + ' of ' + result.total;
+      title.classList.add('good','accepted');
+      if (state.solvedIn) head.append(el('span','quiet num','in ' + state.solvedIn));
+      head.append(el('div','spacer'));
+      if (state.p.url) head.append(button('Submit',ctx.submit,'primary tp-submit'));
+      head.append(button('Next problem',ctx.next,'secondary tp-next'));
+    } else if (result) {
+      title.textContent = (names[result.verdict] || result.verdict || 'Run ended') + (result.total ? ', ' + result.passed + ' of ' + result.total + ' passed' : '');
+      title.classList.add('bad');
+    } else {
+      const mine = list.filter(r => r.test?.custom).length, given = list.length - mine;
+      title.textContent = 'Tests';
+      head.append(el('span','quiet',given + (given === 1 ? ' sample' : ' samples') + (mine ? ', ' + mine + ' yours' : '')));
+    }
+    return head;
+  }
+  function strip(list) {
+    const tabs = group('tp-strip');
+    const bar = group('tp-segments');
+    bar.setAttribute('role','tablist');
+    bar.setAttribute('aria-label','Tests');
+    const fresh = state.result && painted !== state.result;
+    list.forEach((row,i) => {
+      const v = row.result?.verdict;
+      const tab = button('',() => select(row.key),'tp-seg ' + (state.running ? 'busy' : !v || v === '??' ? 'none' : v === 'AC' ? 'ac' : 'no'));
+      tab.setAttribute('role','tab');
+      tab.setAttribute('aria-selected',String(row.key === state.selected && !state.draft));
+      tab.tabIndex = row.key === state.selected ? 0 : -1;
+      tab.dataset.key = row.key;
+      tab.append(el('b','',pretty(row.key)),el('small','num',v ? [v === 'AC' ? '' : v,row.result.time_ms != null ? row.result.time_ms + ' ms' : ''].filter(Boolean).join(' ') : ''));
+      // The strip fills test by test, never taking more than a quarter second.
+      if (fresh) { tab.classList.add('fill'); tab.style.animationDelay = Math.round(i * Math.min(50,130 / list.length)) + 'ms'; }
+      bar.append(tab);
+    });
+    painted = state.result;
+    bar.onkeydown = e => {
+      const step = {ArrowRight:1,ArrowLeft:-1}[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const at = list.findIndex(r => r.key === state.selected);
+      select(list[(at + step + list.length) % list.length].key);
+      node.querySelector('.tp-seg[aria-selected=true]')?.focus();
+    };
+    tabs.append(bar);
+    if (state.path && !state.p.interactive) tabs.append(button('Add a test',() => edit({name:'',input:'',expected:''}),'link tp-add','plus'));
+    return tabs;
+  }
+  function select(k) {
+    state.selected = k;
+    state.draft = null;
+    update();
+  }
+  function edit(draft) {
+    state.draft = draft;
+    update();
+    node.querySelector('textarea')?.focus();
+  }
+  // An edited or removed test has not been run.
+  function forget(k) {
+    if (state.result?.tests) state.result.tests = state.result.tests.filter(t => key(t.name) !== k);
+  }
+  async function write(draft, thenRun) {
+    try {
+      const data = await request('cases',['save',state.path,draft.name,draft.input,draft.expected]);
+      state.cases = data.tests;
+      state.selected = key(data.name || draft.name);
+      state.draft = null;
+      forget(state.selected);
+      if (thenRun) ctx.run();
+    } catch (err) { toast(message(err)); }
+    if (!dead) update();
+  }
+  async function remove(test) {
+    try {
+      const data = await request('cases',['delete',state.path,test.name]);
+      state.cases = data.tests;
+      state.selected = undefined;
+      forget(key(test.name));
+      toast('Deleted ' + pretty(test.name).toLowerCase() + '.',['Undo',() => write({...test},false)]);
+    } catch (err) { toast(message(err)); }
+    if (!dead) update();
+  }
+  function form() {
+    const draft = state.draft;
+    const box = el('form','tp-form');
+    const fields = [['input','Input'],['expected','Expected output']].map(([field,label]) => {
+      const area = el('textarea','num');
+      area.id = 'tp-' + field;
+      area.value = draft[field];
+      area.name = field;
+      area.spellcheck = false;
+      area.rows = 4;
+      area.oninput = () => draft[field] = area.value;
+      const name = el('label','',label);
+      name.htmlFor = area.id;
+      return group('tp-col',group('tp-label',name),area);
+    });
+    const submit = el('button','secondary',draft.name ? 'Save test' : 'Add and run');
+    submit.type = 'submit';
+    const cancel = button('Cancel',() => { state.draft = null; update(); },'link');
+    cancel.type = 'button';
+    box.append(group('tp-cols two',...fields),group('tp-tools',submit,cancel));
+    box.onsubmit = e => { e.preventDefault(); write(draft,!draft.name); };
+    box.onkeydown = e => {
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); write(draft,true); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancel.click(); }
+    };
+    return box;
+  }
+  function compileError() {
+    const {compile_error:text,diagnostics} = state.result;
+    const box = group('tp-compile');
+    const list = diagnostics || [];
+    if (!list.length) box.append(el('p','tp-why','Your program did not compile. The compiler says:'));
+    for (const d of list) {
+      const line = button('',() => ctx.goLine(d.line,d.column),'tp-diag');
+      line.append(el('span','num ' + (d.severity === 'warning' ? 'warn' : 'bad'),'Line ' + d.line),el('span','',d.message));
+      box.append(line);
+    }
+    if (text) box.append(column('Compiler output',text,pane(text)));
+    return box;
+  }
+  function detail(row) {
+    const box = group('tp-detail');
+    const {result,test} = row;
+    const input = result?.input ?? test?.input ?? '';
+    const expected = result?.expected ?? test?.expected ?? '';
+    const ran = result && result.verdict !== 'CE';
+    const diff = ran && result.verdict === 'WA' ? compare(expected,result.actual || '') : null;
+    const text = ran ? why(result,diff,state.p) : '';
+    const spent = ran ? el('span','quiet num tp-usage',usage(result)) : null;
+    if (text) {
+      box.append(group('tp-line',el('p','tp-why',text),spent));
+      if (result.hint) box.append(el('p','tp-hint',result.hint));
+    }
+    const cols = group('tp-cols' + (ran ? '' : ' two'),column('Input',input,pane(input)),
+      column('Expected',expected,pane(expected,diff?.want,diff?.first?.wantAt)));
+    if (ran) cols.append(column('Yours',result.actual || '',
+      pane(result.actual || '',diff?.got,diff?.first?.gotAt,Boolean(diff?.first && !diff.first.got))));
+    box.append(cols);
+    if (result?.stderr) {
+      const d = el('details','tp-stderr');
+      d.open = result.verdict === 'RE';
+      d.append(el('summary','','Standard error'),pane(result.stderr));
+      box.append(d);
+    }
+    const tools = group('tp-tools');
+    if (state.path && test) {
+      if (test.custom) {
+        const change = button('Edit',() => edit({name:test.name,input:test.input,expected:test.expected}),'link','edit');
+        change.disabled = Boolean(test.truncated);
+        if (test.truncated) change.title = 'Too large to edit here';
+        tools.append(change);
+      }
+      if (!test.truncated) tools.append(button('Duplicate',() => edit({name:'',input:test.input,expected:test.expected}),'link','plus'));
+      if (test.custom) tools.append(button('Delete',() => remove(test),'link','trash'));
+      else tools.append(el('span','quiet','Samples are read-only.'));
+    }
+    if (spent && !text) tools.append(spent);
+    box.append(tools);
+    return box;
+  }
+  function update() {
+    const list = rows(state);
+    if (state.result && state.judged !== state.result) {
+      // A finished run lands on the first failure.
+      state.judged = state.result;
+      state.selected = (list.find(r => r.result && r.result.verdict !== 'AC') || list[0])?.key;
+    }
+    if (!list.some(r => r.key === state.selected)) state.selected = list[0]?.key;
+    const row = list.find(r => r.key === state.selected);
+    const body = group('tp-body');
+    const {result,draft,p} = state;
+    if (p.interactive) body.append(el('p','report','Interactive problems cannot be tested locally.'));
+    else if (draft) body.append(form());
+    else if (result?.compile_error) body.append(compileError());
+    else if (row) body.append(detail(row));
+    else body.append(el('p','report',state.path ? 'No tests yet. Add one to check your program.' : 'Start solving to run these tests.'));
+    if (result?.truncated) body.append(el('p','quiet','Long output was shortened here. Totals include every test.'));
+    if (result) body.append(el('p','quiet tp-note','These are local results. Nothing was sent to the judge.'));
+    node.classList.toggle('won',result?.verdict === 'AC' && !state.running);
+    node.replaceChildren(headline(list),...(list.length || state.path ? [strip(list)] : []),body);
+    // A failure shows its first difference without any scrolling by hand.
+    if (node.offsetParent) for (const pre of node.querySelectorAll('pre')) reveal(pre);
+  }
+  update();
+  return {node,update,dispose() { dead = true; }};
+}
+export const summary = state => state.running ? 'Running…' : state.error ? 'Stopped' : state.result ?
+  [names[state.result.verdict] || state.result.verdict,state.result.total ? state.result.passed + '/' + state.result.total : ''].filter(Boolean).join(' · ') : '';
