@@ -1,4 +1,4 @@
-import {icon} from './ui.js';
+import {$,icon,toast} from './ui.js';
 
 // Keep source out of localStorage, URLs and the working directory of the webview.
 // Only this prepared solution is accepted by the desktop bridge.
@@ -36,13 +36,19 @@ async function copy(source) {
 }
 
 // Only the URL and an explicit window choice ever reach the judge launcher.
-// The clipboard is a separate gesture; Verd never presses Submit.
-function review(parent,{request,id,url,lang},source) {
-  const dialog = modal(parent,'Review submission');
-  element(dialog,'p','ve-id',id+' · '+lang);
+// verd never presses Submit.
+const languageNames = {cpp:'C++',c:'C',python:'Python',go:'Go',java:'Java',rust:'Rust',kotlin:'Kotlin',javascript:'JavaScript',typescript:'TypeScript'};
+function review(parent,{request,id,url,lang,reviewed},source) {
+  const judge = url.includes('cses.fi') ? 'CSES' : 'Codeforces';
+  const language = languageNames[lang] || lang || 'your language';
+  const dialog = modal(parent,'Submit to ' + judge);
+  element(dialog,'p','ve-id',id+' · '+language);
+  const steps = element(dialog,'ol','ve-steps');
+  element(steps,'li','','verd copies your code and opens the '+judge+' submit page.');
+  element(steps,'li','','On that page, choose '+language+' and paste into the code box.');
+  element(steps,'li','','Press Submit there. verd never submits for you.');
   const code = element(dialog,'pre','ve-source',source);
   code.tabIndex = 0;
-  element(dialog,'p','','Copy the code, choose the language on the official form, then paste and submit there.');
   const label = element(dialog,'label','ve-session');
   const remember = element(label,'input');
   remember.type = 'checkbox';
@@ -50,33 +56,38 @@ function review(parent,{request,id,url,lang},source) {
   const result = element(dialog,'p','ve-feedback','');
   result.setAttribute('role','status');
   const row = element(dialog,'div','ve-actions');
+  let used = false;
   function action(css,title,fn) {
     const b = button(row,css,title,async()=>{
       b.disabled=true;
       try {
         result.textContent = '';
         result.textContent = await fn();
+        used = true;
       } catch(err) {
         result.textContent = err.message || String(err);
       } finally {
         b.disabled=false;
       }
     });
+    return b;
   }
-  action('primary ve-copy','Copy code',async()=>{
+  // The clipboard goes first: a judge window may take focus at once.
+  async function send(args) {
+    await copy(source);
+    await request('submitPage',args);
+    return 'Code copied. Choose '+language+', paste, and submit on '+judge+'.';
+  }
+  const primary = action('primary ve-compact','Copy code and open '+judge,()=>send([url,remember.checked?'remember':'compact']));
+  action('link ve-browser','Use my browser',()=>send([url]));
+  action('link ve-copy','Copy only',async()=>{
     await copy(source);
     return 'Copied. Nothing has been submitted.';
   });
-  action('secondary ve-compact','Judge window',async()=>{
-    await request('submitPage',[url,remember.checked?'remember':'compact']);
-    return 'Check your submission on the judge.';
-  });
-  action('ve-browser','Open in browser',async()=>{
-    await request('submitPage',[url]);
-    return 'Opened the official form.';
-  });
-  button(row,'ve-close','Close',()=>dialog.close());
+  button(row,'link ve-close','Close',()=>dialog.close());
+  dialog.addEventListener('close',()=>{ if (used) reviewed?.(); },{once:true});
   dialog.showModal();
+  primary.focus();
 }
 
 export function mountEditor(node, options) {
@@ -85,6 +96,7 @@ export function mountEditor(node, options) {
   let intelligence = options.intelligence || "off";
   let editor, clean, revision, eol;
   let changed = false, disposed = false, pending = false;
+  let autosave = Boolean(options.autosave), later, saving, failed = false, marks = [];
   const top = element(node,'div','ve-toolbar');
   const name = button(top,'ve-name',path.split('/').pop(),()=>editor?.focus());
   name.id = 'editor';
@@ -113,12 +125,11 @@ export function mountEditor(node, options) {
   write.setAttribute('aria-label','Save solution');
   write.prepend(icon('disk'));
   write.title = 'Save (Ctrl / Cmd + S)';
-  const submit = button(options.actions || top,'ve-review','',openReview);
+  const submit = button(options.actions || top,'ve-review secondary','Submit',openReview);
   submit.id = 'reviewSolution';
-  submit.setAttribute('aria-label','Review submission');
   submit.hidden = !url;
   submit.prepend(icon('submit'));
-  submit.title = 'Review submission';
+  submit.title = 'Submit: copy your code and open the judge';
   const warning = element(node,'p','ve-warning');
   warning.setAttribute('role','alert');
   const tools = element(top,'select','ve-intelligence');
@@ -157,7 +168,8 @@ export function mountEditor(node, options) {
 
 
   function sync() {
-    status.textContent = pending ? 'Working…' : changed ? 'Unsaved' : editor ? 'Saved' : '';
+    status.textContent = saving ? 'Saving…' : pending ? 'Working…' : failed ? 'Not saved' : changed ? 'Unsaved' : editor ? 'Saved' : '';
+    status.classList.toggle('warn',failed);
     name.classList.toggle('modified',changed);
     reload.disabled = pending;
     write.disabled = pending || !changed;
@@ -200,23 +212,37 @@ export function mountEditor(node, options) {
       if (disposed) return;
       valid(file);
       if (before !== editor?.doc()) throw Error('Edited while reloading. Your draft has been kept.');
-      const next = cm.createView(pane,{source:file.source,path,line,onPosition,onSave:save,onChange:doc=>mark(!doc.eq(clean))});
+      const next = cm.createView(pane,{source:file.source,path,line,onPosition,onSave:save,onChange:doc=>{
+        mark(!doc.eq(clean));
+        clearTimeout(later);
+        schedule();
+      }});
       editor?.destroy();
       editor = next;
       clean = editor.doc();
       revision = file.revision;
       eol = file.source.includes('\r\n') ? '\r\n' : '\n';
       ending.textContent = eol.length === 2 ? 'CRLF' : 'LF';
+      failed = false;
       mark(false);
-      if (!before && options.autofocus && document.activeElement === document.body) editor.focus();
+      if (marks.length) editor.diagnostics(marks);
+      // Opened by hand: the caret is ready, unless the user has moved on to a field.
+      if (!before && options.autofocus && !document.querySelector('dialog[open]') &&
+        !document.activeElement?.matches('input,textarea,select')) editor.focus();
       if (vim) await editor.vim(true);
       await configure();
     });
   }
+  function schedule() {
+    if (autosave && changed && !failed && !disposed) later = setTimeout(save,1200);
+  }
+  // True once the file holds what is on screen.
   function save() {
+    clearTimeout(later);
+    if (saving) return saving.then(ok => ok || (changed && !failed && !disposed ? save() : false));
     if (!editor || pending || disposed) return false;
     if (!changed) return true;
-    return task(async()=>{
+    const attempt = task(async()=>{
       const snapshot = editor.doc();
       const source = snapshot.sliceString(0,snapshot.length,eol);
       if (new TextEncoder().encode(source).length > 1048576) throw Error('Source exceeds 1 MiB.');
@@ -225,10 +251,34 @@ export function mountEditor(node, options) {
       if (disposed) return false;
       clean = snapshot;
       revision = file.revision;
+      failed = false;
       mark(!editor.doc().eq(clean));
       return !changed;
     });
+    saving = attempt.then(ok => {
+      saving = undefined;
+      // The draft stays. Say so, and let the person choose what wins.
+      if (!ok && warning.textContent && !disposed) {
+        failed = true;
+        clearTimeout(later);
+        if ($('toast')) toast('Not saved: ' + warning.textContent,['Save again',overwrite],['Discard my changes',load]);
+      } else if (!ok) schedule();
+      sync();
+      return ok;
+    });
+    sync();
+    return saving;
   }
+  // "Save again" after a conflict keeps this draft over what is on disk.
+  async function overwrite() {
+    const ready = await task(async()=>{
+      revision = valid(await request('read',[path])).revision;
+      return true;
+    });
+    if (ready) await save();
+  }
+  function flush() { if (autosave && changed && !failed) save(); }
+  window.addEventListener('blur',flush);
   async function openReview() {
     if (!url || !await save()) return;
     await task(async()=>{
@@ -255,7 +305,19 @@ export function mountEditor(node, options) {
   node.addEventListener('keydown',shortcut,true);
   load();
   return {
-    save, focus:()=>editor?.focus(), dirty:()=>changed,
+    save, focus:()=>editor?.focus(), dirty:()=>changed, autosaves:()=>autosave,
+    discard:load,
+    goto:(line,column)=>editor?.goto(line,column),
+    diagnostics(items) {
+      marks = items || [];
+      editor?.diagnostics(marks);
+    },
+    updateAutosave(enabled) {
+      if (autosave === Boolean(enabled)) return;
+      autosave = Boolean(enabled);
+      clearTimeout(later);
+      schedule();
+    },
     updateIntelligence(setting) {
       if (intelligence===setting) return;
       intelligence=setting;
@@ -268,6 +330,8 @@ export function mountEditor(node, options) {
     },
     dispose() {
       disposed = true;
+      clearTimeout(later);
+      window.removeEventListener('blur',flush);
       editor?.destroy();
       submit.remove();
       node.removeEventListener('keydown',shortcut,true);

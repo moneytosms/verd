@@ -18,13 +18,13 @@
 .ve-pane .cm-cursor { border-color:var(--accent) }
 .ve-pane .cm-editor .cm-selectionBackground,.ve-pane .cm-focused .cm-selectionBackground,
 .ve-pane .cm-searchMatch,.ve-pane .cm-selectionMatch { background:var(--blue); opacity:.35 }
-.ve-pane .cm-editor .cm-content .cm-matchingBracket { color:var(--on); background:var(--accent) }
+.ve-pane .cm-editor .cm-content .cm-matchingBracket { background:var(--tint); outline:1px solid var(--accent) }
 .ve-pane .cm-panels { background:var(--panel); color:var(--ink); border-color:var(--line); overflow-wrap:anywhere }
 .ve-pane .cm-panel.cm-search { padding:.45rem }
 .ve-pane .cm-panel.cm-search input,.ve-pane .cm-panel.cm-search button { background:var(--lift); color:var(--text); border-color:var(--outline); padding:4px }
 .ve-pane .cm-vim-panel { font:.84rem var(--mono); color:var(--accent); padding:6px 8px }
 .ve-pane .cm-vim-panel input { color:var(--ink) }
-.ve-dialog { width:min(680px,93vw); font-size:.92rem }
+.ve-dialog { width:min(680px,93vw); padding-top:18px; font-size:.92rem }
 .ve-dialog p,.ve-session { margin:12px 0; color:var(--text) }
 .ve-dialog .ve-feedback { color:var(--accent) }
 .ve-source { max-height:38vh; overflow:auto; padding:14px; border-radius:var(--radius); background:var(--bg); font-size:.89rem; line-height:1.55; white-space:pre; user-select:text; -webkit-user-select:text }
@@ -36,3 +36,17 @@
 .ve-pane .cm-tooltip { background:var(--panel); border-color:var(--outline); color:var(--ink); border-radius:5px; max-width:min(42vw,36rem) }
 .ve-pane .cm-tooltip-autocomplete ul li[aria-selected] { background:var(--tint); color:var(--accent) }
 .ve-pane .cm-tooltip-autocomplete ul li { font: .85rem/1.65 var(--mono) }
+.ve-status.warn { color:var(--warm) }
+.ve-steps { margin:12px 0; padding-left:1.4em; color:var(--text) }
+.ve-steps li { margin:4px 0; padding-left:4px }
+.ve-id { font-family:var(--mono) }
+.ve-dialog .ve-source { max-height:24vh }
+.ve-dialog .ve-actions { gap:6px 14px }
+/* Compiler messages sit under the line they are about. */
+.ve-pane .cm-diag-line.cm-diag-error { background:color-mix(in srgb,var(--bad) 14%,transparent) }
+.ve-pane .cm-diag-line.cm-diag-warning { background:color-mix(in srgb,var(--warm) 14%,transparent) }
+.ve-pane .cm-diag-number.cm-diag-error { color:var(--bad); font-weight:700; box-shadow:inset 3px 0 var(--bad) }
+.ve-pane .cm-diag-number.cm-diag-warning { color:var(--warm); font-weight:700; box-shadow:inset 3px 0 var(--warm) }
+.ve-pane div.cm-diag { font:.82rem/1.45 var(--sans); white-space:pre-wrap; overflow-wrap:anywhere; padding:3px 12px 5px; background:var(--panel); user-select:text; -webkit-user-select:text }
+.ve-pane div.cm-diag-error { color:var(--bad) }
+.ve-pane div.cm-diag-warning { color:var(--warm) }

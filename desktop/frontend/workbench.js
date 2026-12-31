@@ -1,6 +1,7 @@
 import {$,button,copy,el,group,icon,persist,prefs,pressed} from './ui.js';
 import {mountEditor} from './editor.js';
 import {setCoding} from './pages.js';
+import {testPanel,summary} from './cases.js';
 
 // Save shares, not pixels. The keyboard and pointer have the same bounds.
 function splitter(pane, label, key, min, max, collapse) {
@@ -28,7 +29,7 @@ function splitter(pane, label, key, min, max, collapse) {
   bar.onkeydown = e => {
     const less = vertical ? 'ArrowLeft' : 'ArrowDown';
     const more = vertical ? 'ArrowRight' : 'ArrowUp';
-    if (e.key === 'Enter') { e.preventDefault(); collapse(); return; }
+    if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); collapse(); return; }
     if (!['Home','End',less,more].includes(e.key)) return;
     e.preventDefault();
     display(e.key === 'Home' ? min : e.key === 'End' ? max : prefs[key] + (e.key === more ? 2 : -2));
@@ -49,7 +50,8 @@ function splitter(pane, label, key, min, max, collapse) {
   return {bar,refresh:()=>display(prefs[key])};
 }
 
-export function workbench(state,{heading,story,queue,request,report}) {
+export function workbench(state,ctx) {
+  const {heading,story,queue,request} = ctx;
   const {p,path,lang,line} = state;
   const source = $('crumb').textContent;
   const body = document.body;
@@ -67,7 +69,8 @@ export function workbench(state,{heading,story,queue,request,report}) {
   dismiss.setAttribute('aria-label',dismiss.title);
   const title = group('taskHeading');
   const redo = button('Queue redo',queue,'link','redo');
-  const label = group('taskBar',icon('file'),'Statement',group('spacer'),redo,dismiss);
+  redo.title = 'Add to your review queue, to solve again later';
+  const label = group('taskBar',el('span','','Statement'),group('spacer'),redo,dismiss);
   task.append(label,title,story(p));
   const node = group('editorTab');
   const metadata = group('metadata');
@@ -78,7 +81,7 @@ export function workbench(state,{heading,story,queue,request,report}) {
   results.hidden = true;
   const verdict = el('span','verdict');
   verdict.setAttribute('role','status');
-  const tests = button('Local tests',()=>showTests(results.hidden),'testToggle','terminal');
+  const tests = button('Tests',()=>showTests(results.hidden),'testToggle','terminal');
   tests.id = 'tests';
   tests.setAttribute('aria-controls',results.id);
   tests.append(verdict,icon('up'));
@@ -97,6 +100,8 @@ export function workbench(state,{heading,story,queue,request,report}) {
   $('detail').replaceChildren(content);
   setCoding(true);
   toggle.hidden = false;
+  const panel = testPanel(state,{...ctx,goLine:(number,column) => state.editor?.goto(number,column)});
+  results.append(panel.node);
   function layout() {
     // A compact viewport presents the same reader in a modal, never a thin
     // second column. Only the reader moves; CodeMirror stays mounted.
@@ -142,16 +147,17 @@ export function workbench(state,{heading,story,queue,request,report}) {
   function showTests(open) {
     results.hidden = row.bar.hidden = !open;
     tests.setAttribute('aria-expanded',String(open));
+    if (open) panel.update();
   }
   function updateTests(open) {
-    const {running,error,result} = state;
-    const passed = result?.verdict === 'AC';
-    verdict.className = 'verdict ' + (passed ? 'good' : 'warn');
-    verdict.textContent = running ? 'Running…' : error ? 'Stopped' :
-      result ? [result.verdict,result.total ? result.passed + '/' + result.total : ''].filter(Boolean).join(' · ') : '';
-    results.replaceChildren(report());
-    results.scrollTop = 0;
+    const {result} = state;
+    verdict.className = 'verdict ' + (result?.verdict === 'AC' ? 'good' : 'bad');
+    verdict.textContent = summary(state);
+    // A failure needs room to show its values, whatever the saved height.
+    results.classList.toggle('failed',Boolean(result && result.verdict !== 'AC'));
     if (open) showTests(true);
+    else panel.update();
+    results.scrollTop = 0;
   }
   function refresh() {
     const position = task.scrollTop;
@@ -168,11 +174,16 @@ export function workbench(state,{heading,story,queue,request,report}) {
   showTests(state.tab === 'tests');
   updateTests(false);
   refresh();
+  const autofocus = state.focus;
+  state.focus = false;
   state.editor = mountEditor(node,{path,id:p.id,url:p.url,lang,line,metadata,copyPath:()=>copy(path),
-    actions:$('operations'),autofocus:true,run:()=>$('run').click(),vim:prefs.vim,intelligence:prefs.intelligence,request});
+    actions:$('operations'),autofocus,run:()=>$('run').click(),vim:prefs.vim,intelligence:prefs.intelligence,
+    autosave:prefs.autosave,reviewed:ctx.reviewed,request});
+  if (state.result) state.editor.diagnostics(state.result.diagnostics);
   return {
     refresh,updateTests,
     dispose() {
+      panel.dispose();
       narrow.removeEventListener('change',layout);
       $('panel').removeEventListener('click',focusMode);
       sheet.onclose = null;
