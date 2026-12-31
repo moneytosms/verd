@@ -4,7 +4,7 @@
 
 ## Start offline
 
-Open **Help** and check the workspace and your Python 3, C or C++ toolchain. On **Home**, choose **Start the lesson**, then **Start solving**. Run the starter unchanged. One sample should pass and two should fail. For seven people and three seats per table, what happens to the last person?
+Open **Help** and check the workspace and your Python 3, C or C++ toolchain. On **Home**, choose **Start in Python** or **Start in C++**, then **Start solving**. Run the starter unchanged. One sample should pass and two should fail. For seven people and three seats per table, what happens to the last person?
 
 Change the calculation and rerun. [The lesson](../practice.md) is local. Open **Settings → Take the tour** to replay the walkthrough without changing your files.
 
@@ -19,6 +19,8 @@ The catalog folds away while you code. Drag the divider to adjust the split, or 
 | Ctrl/Cmd + K | Search problems and commands, anywhere. |
 | Ctrl/Cmd + S | Save now. Your code also saves as you type. |
 | Ctrl/Cmd + Enter | Save and run local tests. |
+| Ctrl/Cmd + Shift + Enter | Open the submit steps. |
+| Alt + 1 to 9 | Show that test. |
 | Ctrl/Cmd + F | Find and replace. |
 | Ctrl/Cmd + = or − | Larger or smaller code. |
 | ? | Every shortcut. |
@@ -35,11 +37,15 @@ Code intelligence is optional. Use clangd for C/C++ or Pyright for Python. Choos
 
 ## Take a problem online
 
-Update the problem list or paste a judge URL into search. **Tests** marks the first value that differs from the expected output, and **Add a test** keeps your own cases beside the samples. The examples here use sample data, not an official submission.
+Update the problem list or paste a judge URL into search. **Tests** marks the first value that differs from the expected output, and **Add a test** keeps your own cases beside the samples. **Stress test** tries small random inputs until your answer differs from a slow one you trust. The examples here use sample data, not an official submission.
 
 ![A failing local sample in the desktop editor](../../site/assets/tests.png)
 
 For an online problem, select **Submit**. verd copies your saved solution and opens the judge form. Check the account, language and problem before submitting yourself. [Compact window and browser fallback](../submit.md#compact-window-in-the-cli-and-tui)
+
+## Practise against the clock
+
+**Timed practice** on **Home** picks an unsolved problem and starts a limit of 15 to 60 minutes. **Progress** keeps your time, runs and result for each one.
 
 ## Track progress
 

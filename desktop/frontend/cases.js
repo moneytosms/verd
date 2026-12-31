@@ -106,6 +106,7 @@ export function testPanel(state, ctx) {
     head.append(title);
     const {running,error,result} = state;
     if (running) title.textContent = 'Running…';
+    else if (state.stress?.shown && !state.draft) { title.textContent = 'Stress test'; return head; }
     else if (error) { title.textContent = error; title.classList.add('bad','report'); }
     else if (result?.verdict === 'AC') {
       title.textContent = 'All tests passed, ' + result.passed + ' of ' + result.total;
@@ -320,6 +321,7 @@ export function testPanel(state, ctx) {
     if (state.result && state.judged !== state.result) {
       // A finished run lands on the first failure.
       state.judged = state.result;
+      if (state.stress) state.stress.shown = false;
       state.selected = (list.find(r => r.key === state.keep) || list.find(r => r.result && r.result.verdict !== 'AC') || list[0])?.key;
       state.keep = undefined;
     }
