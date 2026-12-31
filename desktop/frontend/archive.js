@@ -94,6 +94,15 @@ function score(p, terms, phrase) {
   }
   return n;
 }
+// Scores are a handful of small numbers, so bucket them: one pass instead of
+// sorting thousands of hits on every keystroke. Ties keep catalog order.
+function ranked(hits, terms, phrase) {
+  const buckets = [];
+  for (const p of hits) (buckets[score(p,terms,phrase)] ||= []).push(p);
+  const out = [];
+  for (let i = buckets.length - 1; i >= 0; i--) if (buckets[i]) for (const p of buckets[i]) out.push(p);
+  return out;
+}
 // Returns {hits, corrected}. `corrected` is the spelling used when the typed
 // words matched nothing.
 export function search({query = '',source = '',status = '',min = 0,max = 0,tag = '',sort = ''} = {}) {
@@ -119,10 +128,7 @@ export function search({query = '',source = '',status = '',min = 0,max = 0,tag =
   if (sort === 'rating') hits.sort((a,b) => (a.rating || 9999) - (b.rating || 9999) || a.order - b.order);
   else if (sort === '-rating') hits.sort((a,b) => b.rating - a.rating || a.order - b.order);
   else if (sort === 'solves') hits.sort((a,b) => b.solves - a.solves || a.order - b.order);
-  else if (phrase && !corrected) {
-    const rank = new Map(hits.map(p => [p,score(p,terms,phrase)]));
-    hits.sort((a,b) => rank.get(b) - rank.get(a) || a.order - b.order);
-  }
+  else if (phrase && !corrected) hits = ranked(hits,terms,phrase);
   return {hits,corrected:hits.length ? corrected : ''};
 }
 // A random unsolved problem, weighted to ones that many people have solved.

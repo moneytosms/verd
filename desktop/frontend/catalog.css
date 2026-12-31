@@ -1,1 +1,92 @@
-/* Problem list and command palette. */
+/* Problem list, rows and command palette. One anatomy everywhere:
+   ID  name over topics  rating  status. */
+body[data-page=problem]:not(.coding):not(.focus) { grid-template-columns:var(--rail) clamp(18rem,28vw,25rem) minmax(0,1fr) }
+#catalog { background:var(--panel); border-right:1px solid var(--line) }
+#catalog>header { height:var(--bar); padding:0 6px 0 12px; gap:2px }
+#view { font-size:1.05rem; margin-right:6px }
+#count { font:.76rem var(--mono); color:var(--quiet); font-variant-numeric:tabular-nums }
+#catalog>header button { width:32px; padding:0; color:var(--quiet); position:relative }
+#catalog>header #filters[aria-expanded=true] { background:var(--lift); color:var(--ink) }
+#catalog>header #filters.on { color:var(--accent) }
+#filters.on::after { content:attr(data-count); position:absolute; top:3px; right:3px; font:650 11px/1 var(--mono) }
+#catalog .searchbox,#palette .searchbox { gap:8px; flex:none }
+#catalog .searchbox { margin:0 8px 4px; padding:0 8px; border:1px solid var(--outline); border-radius:var(--radius); background:var(--bg) }
+#catalog .searchbox:focus-within { border-color:var(--blue); box-shadow:0 0 0 1px var(--blue) }
+.searchbox>span { display:flex; color:var(--quiet) }
+.searchbox input { flex:1; border:0; outline:none; background:none; min-height:32px; font-size:.86rem }
+.searchbox input:focus-visible { outline:none }
+#catalog .searchbox:focus-within kbd { display:none }
+#sources { padding:0 4px; flex:none }
+#filterbar { padding:10px 12px 6px; border-bottom:1px solid var(--line); max-height:48vh; overflow:auto }
+#filterbar .controls { gap:8px 10px }
+#filterbar label:last-child { grid-column:1/-1 }
+#filterbar select { width:100% }
+#filterbar .link { font-size:.8rem; margin-top:4px }
+#chips { flex-wrap:wrap; gap:0 4px; padding:2px 6px; border-bottom:1px solid var(--line) }
+#chips .chip { min-height:26px; padding:0 6px; font-size:.8rem; font-weight:450; color:var(--text) }
+#corrected { padding:6px 12px; border-bottom:1px solid var(--line) }
+
+#results { flex:1 1 0; min-height:0; overflow:auto; position:relative; overflow-anchor:none; outline:none }
+.sheet-rows { position:relative; overflow:hidden }
+#results .problem { position:absolute; top:0; left:0; right:0; height:var(--row) }
+#results .empty { padding:20px 14px; display:grid; gap:12px; justify-items:start; font-size:.86rem; color:var(--text) }
+
+.problem {
+  display:grid; grid-template-columns:5.1rem minmax(0,1fr) 2.5rem 1.05rem; column-gap:6px;
+  grid-template-rows:auto auto; align-content:center; align-items:baseline; justify-content:stretch;
+  width:100%; min-height:3.25rem; margin:0; padding:0 8px 0 12px; text-align:left;
+  font-size:.86rem; font-weight:400; line-height:1.35; border-bottom:1px solid var(--line); border-radius:0; cursor:pointer;
+}
+button.problem { display:grid; gap:0 6px; white-space:normal }
+.problem:hover,button.problem:hover:not(:disabled) { background:var(--lift) }
+.problem:active { background:var(--tint) }
+.pid { grid-area:1/1; font:.76rem var(--mono); color:var(--quiet); white-space:nowrap; overflow:hidden }
+.ptitle { grid-area:1/2; color:var(--ink) }
+.prating { grid-area:1/3; text-align:right; font-size:.8rem }
+.pmark { grid-area:1/4; align-self:center; display:flex }
+.pmark .icon { width:14px; height:14px }
+.pmark[data-status=solved] .icon { stroke-width:2.4 }
+.pmark[data-status=attempted] .icon { fill:currentColor }
+.psub { grid-area:2/2/3/-1; font-size:.76rem; color:var(--quiet) }
+:root[data-density=compact] .problem { min-height:1.875rem }
+:root[data-density=compact] :is(.psub:not(.note),#results .psub) { display:none }
+.problem mark { color:inherit; background:color-mix(in srgb,var(--accent) 28%,transparent); border-radius:2px }
+.problem[aria-selected=true] { background:var(--lift) }
+.problem[aria-current=true] { background:var(--tint); box-shadow:inset 2px 0 var(--accent) }
+.problem[aria-current=true] :is(.pid,.psub) { color:var(--text) }
+:is(#results:focus-visible,.searchbox:focus-within~#results) .problem[aria-selected=true] { outline:2px solid var(--blue); outline-offset:-2px }
+#results .problem.head { align-content:end; height:var(--head); min-height:0; padding-bottom:3px; cursor:default; background:none }
+.problem.head .ptitle { grid-column:1/-1; font-size:.78rem; font-weight:650; color:var(--quiet) }
+.problem.head .psub { display:none }
+.problem.open .pid { color:var(--accent); text-align:center }
+
+/* While coding the list is a drawer over the editor. */
+#closeCatalog { display:none }
+body.coding #closeCatalog { display:flex }
+body.coding aside#catalog { display:none; position:fixed; inset:0 auto 0 var(--rail); width:min(420px,50vw); z-index:10 }
+body.coding:not(.focus):is(.browsing,.tourCatalog) aside#catalog { display:flex; border-right:1px solid var(--outline); box-shadow:16px 0 40px #0006; animation:drawer .13s var(--ease) }
+@keyframes drawer { from { opacity:0; transform:translateX(-6px) } }
+#crumb { border-radius:var(--radius); cursor:pointer; padding:4px 6px }
+#crumb:hover { background:var(--lift); color:var(--ink) }
+
+#blank .secondary { margin-top:8px }
+
+/* Command palette: pinned near the top, so filtering never moves it. */
+#palette { width:min(600px,94vw); margin:12vh auto auto; padding:0; max-height:80vh; overflow:hidden }
+#palette[open] { display:flex; flex-direction:column }
+#palette .searchbox { padding:8px 12px; border-bottom:1px solid var(--line) }
+#palette .searchbox input { font-size:1rem; min-height:34px }
+#choices { overflow:auto; max-height:min(30rem,64vh); min-height:0; padding-bottom:4px; position:relative }
+#choices h4 { padding:10px 12px 2px; color:var(--quiet); font-weight:650; font-size:.76rem }
+#choices .problem { min-height:2.9rem; border-bottom:0 }
+:root[data-density=compact] #choices .problem { min-height:1.875rem }
+.command { display:flex; align-items:center; gap:12px; min-height:2.1rem; padding:0 12px; font-size:.86rem; cursor:pointer; color:var(--ink) }
+.command span { flex:1 }
+#choices [aria-selected=true] { background:var(--tint) }
+#choices [aria-selected=true] :is(.pid,.psub) { color:var(--text) }
+#choices>p { padding:14px 12px; color:var(--quiet); font-size:.86rem }
+
+@media (max-width:999px) {
+  body[data-page=problem]:not(.coding):not(.focus) { grid-template-columns:var(--rail) clamp(288px,17rem,40vw) minmax(0,1fr) }
+  .problem { grid-template-columns:4.6rem minmax(0,1fr) 2.4rem 1rem; padding-left:8px }
+}

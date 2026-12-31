@@ -1,4 +1,5 @@
 import {$, all, el, group, root, prefs, themes, change} from './ui.js';
+import {extraCommands} from './navigation.js';
 
 // Every row is drawn in its own theme, so the list is the preview. Moving
 // through it also previews the whole window; only Enter or a click saves.
@@ -45,6 +46,7 @@ export function themePicker() {
     list.focus();
   }
   $('themes').onclick = $('themeOpen').onclick = open;
+  extraCommands.push(...themes.map(([id,name,kind]) => ({label:'Theme: ' + name,words:kind + ' appearance colour color ' + name.toLowerCase(),run:() => change({theme:id})})));
   dialog.oncancel = dialog.onclose = () => root.dataset.theme = shown(prefs.theme);
   list.onkeydown = e => {
     const nodes = all('.themeRow'), at = nodes.findIndex(n => n.dataset.id === current);

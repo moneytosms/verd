@@ -1,12 +1,13 @@
 import {$, el, group, button, icon, load, request, message, prefs, pressed, ratingClass, toast} from './ui.js';
 import {show, page, onPage} from './pages.js';
 import {archive, lookup, ready, onArchive, loadArchive, insights} from './archive.js';
-import {reference} from './catalog.js';
+import {reference, prefetch} from './catalog.js';
 import {calendar, date} from './charts.js';
 
-// Swap this for problemRow from catalog.js once the list branch lands.
-function localRow(p, {note = '',open} = {}) {
+// A page is wide enough to set the note beside the name, unlike the list's problemRow.
+export function row(p, {note = '',open} = {}) {
   const b = button('',open,'prow');
+  b.onpointerenter = b.onfocus = () => prefetch(p);
   const mark = el('span','mark');
   if (p.status === 'solved' || p.status === 'attempted') {
     const sign = icon(p.status);
@@ -20,7 +21,6 @@ function localRow(p, {note = '',open} = {}) {
   b.setAttribute('aria-label',[p.id,p.name,note,rating.textContent && 'rated ' + rating.textContent,p.status !== 'unsolved' && p.status].filter(Boolean).join(', '));
   return b;
 }
-export const row = localRow;
 
 export function ago(ms) {
   const s = (Date.now() - ms) / 1000;

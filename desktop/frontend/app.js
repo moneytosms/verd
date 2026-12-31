@@ -44,7 +44,7 @@ home(read);
 dashboard(read);
 practice(read);
 settings();
-shortcuts();
+shortcuts(read);
 tour();
 themePicker();
 $('goHome').onclick = $('logo').onclick = e => { e.preventDefault(); show('home'); };

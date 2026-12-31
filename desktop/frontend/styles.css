@@ -96,13 +96,18 @@ nav button[aria-pressed=true] .icon { color:var(--accent) }
 #logo { display:flex; justify-content:center; margin-bottom:8px; border-radius:var(--radius) }
 #logo svg { width:32px; height:32px }
 #logo b { display:none }
-main { background:var(--surface) }
+main { background:var(--surface); container:main/inline-size }
 .toolbar { height:var(--bar); padding:0 10px 0 16px; gap:4px; background:var(--panel); border-bottom:1px solid var(--line); font-size:.84rem }
 #pageTitle { font-size:.94rem; font-weight:650 }
 #crumb { color:var(--quiet); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-left:4px }
 #commands { color:var(--quiet); font-weight:450; gap:8px }
 #commands kbd { margin-left:2px }
 #operations { margin-left:6px; gap:6px }
+#operations,#operations>* { flex:none }
+/* Measured against the space left beside the list, in rem so larger text collapses sooner. */
+@container main (max-width:41rem) { #commands>:is(span,kbd) { display:none } }
+@container main (max-width:29rem) { #copyLink { display:none } }
+#crumb { min-width:0 }
 #running { color:var(--warm) }
 .page { flex:1; min-height:0; overflow:auto; outline:none }
 .busy .icon { animation:spin 1s linear infinite }
