@@ -43,7 +43,7 @@ home(read);
 dashboard(read);
 practice(read);
 settings();
-shortcuts();
+shortcuts(read);
 tour();
 $('goHome').onclick = $('logo').onclick = e => { e.preventDefault(); show('home'); };
 show(page());

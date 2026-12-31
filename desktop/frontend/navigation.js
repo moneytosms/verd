@@ -1,107 +1,271 @@
-import {$, all, button, el, pressed, prefs} from './ui.js';
-import {focusSearch} from './catalog.js';
+/* Command palette and the app's global keys. */
+import {$, all, el, pressed, prefs, mod, request, message, toast} from './ui.js';
+import {focusSearch, listMove, step, recents, problemOption, reference, isReference, currentProblem, isSaved, setView, sync} from './catalog.js';
+import {search, archive, lookup, pick, insights, setStatus, forgetInsights} from './archive.js';
+import {show, page} from './pages.js';
 
-const actions = [
-  ['Find a problem','search','/'], ['Focus mode','panel','Z'], ['Save or remove problem','bookmark','B'],
-  ['Start solving','prepare','E'], ['Edit solution','editor','E'], ['Open externally','open','E'], ['Run tests','run','T'],
-  ['Save solution','saveSolution','Ctrl / Cmd S'], ['Reload from disk','reloadSolution'],
-  ['Review submission','reviewSolution'], ['Toggle statement','statementToggle','F4'], ['Local tests','tests'],
-  ['Cancel run','cancel'], ['Offline lesson','start'], ['Practice history','practice'],
-  ['Progress and exports','stats'], ['Workspace setup','setup','?'], ['Settings','settings','Ctrl / Cmd ,']
-];
-function invoke(id) {
-  if (id === 'search') return focusSearch();
+// Other modules add their own palette entries here: {label, words, run, hint}.
+export const extraCommands = [];
+let openProblem = () => {};
+const body = document.body;
+
+// A toolbar button is a command only while it could be clicked.
+const usable = id => {
   const b = $(id);
-  if (b && !b.disabled && !b.hidden) b.click();
+  return Boolean(b && page() === 'problem' && !b.disabled && !b.closest('[hidden]'));
+};
+const click = id => () => $(id).click();
+const goto = name => () => {
+  show('problem');
+  if (body.classList.contains('coding')) body.classList.add('browsing');
+  setView(name);
+  (name === 'library' ? $('search') : $('results')).focus();
+};
+async function atMyLevel() {
+  let band = [0,0];
+  try { ({band} = await insights()); } catch {}
+  const avoid = currentProblem()?.id;
+  const p = pick({min:band[0],max:band[1],avoid}) || pick({avoid});
+  if (p) openProblem(reference(p));
+  else toast(archive().length ? 'No unsolved problem left to pick.' : 'Download the problem list first.');
 }
+async function setMark(p, value) {
+  try {
+    const {status} = await request('mark',[p.id,value]);
+    setStatus(p.id,status);
+    forgetInsights();
+    toast(value === 'solved' ? p.id + ' marked as solved.' : 'Solved mark cleared from ' + p.id + '.');
+  } catch (err) { toast(message(err)); }
+}
+function setSelect(id, value) {
+  $(id).value = value;
+  $(id).dispatchEvent(new Event('change'));
+}
+
+// [label, run, synonyms, shortcut, available, suggest when the box is empty]
 function commands() {
-  const query = $('action').value.toLowerCase().trim();
-  const choices = actions.filter(([label,id]) => {
-    const b = $(id);
-    return b && label.toLowerCase().includes(query) && !b.disabled && !b.hidden && !b.closest('footer[hidden]');
-  });
-  const nodes = choices.map(([label,id,key]) => {
-    const b = button(label,() => { $('palette').close(); invoke(id); },'');
-    if (key) b.append(el('kbd','',key));
-    return b;
-  });
-  $('choices').replaceChildren(...nodes);
-  if (!nodes.length) $('choices').textContent = 'No matching commands.';
+  const here = page();
+  const p = here === 'problem' && !$('detail').hidden && currentProblem();
+  const known = p && lookup(p.id);
+  const tool = (label, id, words, key, suggest) => [label,click(id),words,key,usable(id),suggest];
+  const list = [
+    tool('Run tests','run','execute check compile test',mod + 'Enter',true),
+    tool('Stop the run','cancel','cancel kill abort','',true),
+    tool('Start solving','prepare','code editor solve write run submit','E',true),
+    tool('Submit solution','reviewSolution','review submission send judge copy upload','',true),
+    tool('Open externally','open','editor app','E',true),
+    tool('Save solution','saveSolution','write file',mod + 'S'),
+    tool('Reload solution from disk','reloadSolution','revert'),
+    tool('Show or hide test results','tests','local output panel'),
+    tool('Show or hide the statement','statementToggle','reader task','F4'),
+    tool(isSaved(p?.id) ? 'Remove from Saved' : 'Save problem for later','bookmark','bookmark star favourite favorite','B',true),
+    tool('Copy problem URL','copyLink','link share',''),
+    tool('Focus mode','panel','zen fullscreen hide sidebar distraction','F6'),
+    ['Next problem in the list',() => step(1),'forward','Alt ↓',Boolean(p)],
+    ['Previous problem in the list',() => step(-1),'back','Alt ↑',Boolean(p)],
+    known && (known.status === 'solved' ?
+      ['Clear the solved mark',() => setMark(known,'clear'),'unsolved undo','',true] :
+      ['Mark as solved',() => setMark(known,'solved'),'done accepted ac tick','',true]),
+    ['Pick a random problem at my level',atMyLevel,'surprise next practice suggest lucky','',true,true],
+    ['Home',() => show('home'),'start dashboard','',here !== 'home',true],
+    ['Problems',goto('library'),'library archive browse list search find','/',true,true],
+    ['Progress',() => show('stats'),'stats statistics rating chart graph heatmap export history','',here !== 'stats',true],
+    ['Review',() => show('practice'),'practice redo spaced repetition queue due','',here !== 'practice',true],
+    ['Saved problems',goto('saved'),'bookmarks','',true],
+    ['Recent problems',goto('recent'),'history last opened','',true],
+    ['Settings',click('settings'),'preferences options',mod + ',',true,true],
+    ['Change theme',() => ($('themes') || $('settings')).click(),'dark light appearance color colour mode dracula nord solarized gruvbox mint ocean dusk','',true,true],
+    ['Help and setup',click('setup'),'keyboard shortcuts keys account handle codeforces compiler doctor folder workspace extension','?',true],
+    ['Take the tour',click('tourStart'),'help introduction walkthrough guide','',true],
+    ['Update the problem list',sync,'refresh download sync fetch new','',true],
+    ['Open the offline lesson',() => openProblem('0First'),'first tutorial learn example help','',true],
+    [prefs.spoilers ? 'Show ratings and topics' : 'Hide ratings and topics',click('spoilers'),'spoilers tags difficulty','',true],
+    [prefs.density === 'compact' ? 'Problem list: two lines' : 'Problem list: one line',
+      () => setSelect('density',prefs.density === 'compact' ? 'regular' : 'compact'),'compact density dense rows','',true],
+    [prefs.vim ? 'Turn Vim keys off' : 'Turn Vim keys on',click('vim'),'hjkl modal','',true],
+    [prefs.showTimer ? 'Hide the solving timer' : 'Show a solving timer',click('showTimer'),'clock contest stopwatch','',true],
+    [prefs.autosave ? 'Turn off save while typing' : 'Turn on save while typing',click('autosave'),'autosave','',true],
+    ['Larger text',() => setSelect('size',String(Number(prefs.size) + 2)),'zoom in font size bigger','',prefs.size !== '20'],
+    ['Smaller text',() => setSelect('size',String(Number(prefs.size) - 2)),'zoom out font size','',prefs.size !== '14'],
+    ...extraCommands.map(c => [c.label,c.run,c.words,c.hint,true])
+  ];
+  return list.filter(c => c && c[4]);
 }
+// Higher is better: label start, words in the label, then in its synonyms.
+function rank([label,,words = ''], q) {
+  const name = label.toLowerCase().replace(':','');
+  if (name.startsWith(q)) return 4;
+  const parts = q.split(/\s+/);
+  const starts = text => parts.every(t => (' ' + text).includes(' ' + t));
+  return starts(name) ? 3 : starts(words) ? 2 : starts(name + ' ' + words) ? 1 : 0;
+}
+
+let options = [], chosen = 0;
+function choose(i) {
+  if (!options.length) return $('action').removeAttribute('aria-activedescendant');
+  options[chosen]?.node.setAttribute('aria-selected','false');
+  chosen = (i + options.length) % options.length;
+  const {node} = options[chosen];
+  node.setAttribute('aria-selected','true');
+  $('action').setAttribute('aria-activedescendant',node.id);
+}
+function run(option) {
+  if (!option) return;
+  $('palette').close();
+  option.run();
+}
+function fill() {
+  const typed = $('action').value.trim();
+  const q = typed.toLowerCase();
+  const nodes = [];
+  options = [];
+  const add = (node, fn) => {
+    const i = options.length;
+    node.id = 'choice' + i;
+    node.setAttribute('aria-selected','false');
+    // mousemove, not mouseover: a list redrawn under a resting mouse must not steal the highlight.
+    node.onmousemove = () => { if (chosen !== i) choose(i); };
+    node.onclick = () => run(options[i]);
+    options.push({node,run:fn});
+    nodes.push(node);
+  };
+  const problems = (list, terms) => {
+    for (const p of list) add(problemOption(p,terms),() => openProblem(reference(p)));
+  };
+  const command = ([label,fn,,key]) => {
+    const node = el('div','command');
+    node.setAttribute('role','option');
+    node.append(el('span','',label));
+    if (key) node.append(el('kbd','',key));
+    add(node,fn);
+  };
+  const heading = text => {
+    const h = el('h4','',text);
+    h.setAttribute('role','presentation');
+    nodes.push(h);
+  };
+  const known = commands();
+  if (!q) {
+    const here = currentProblem()?.id;
+    const recent = recents().filter(p => p.id !== here).slice(0,4);
+    if (recent.length) { heading('Recent'); problems(recent); }
+    heading('Commands');
+    for (const c of known) if (c[5]) command(c);
+  } else {
+    const found = known.map(c => [rank(c,q),c]).filter(c => c[0]).sort((a,b) => b[0] - a[0]);
+    const result = search({query:q});
+    const hits = result.hits.slice(0,8);
+    const exact = isReference(typed);
+    const showCommands = () => { if (found.length) { heading('Commands'); for (const [,c] of found) command(c); } };
+    const showProblems = () => {
+      if (exact && !hits.some(p => p.key === q.replace(/^cses:?/,'cses:'))) command(['Open ' + typed,() => openProblem(typed)]);
+      if (!hits.length) return;
+      heading(result.corrected ? 'Problems for “' + result.corrected + '”' : 'Problems');
+      problems(hits,(result.corrected || q).split(/\s+/));
+    };
+    if (found.length && q.length > 1 && found[0][0] > 1 && !exact) { showCommands(); showProblems(); }
+    else { showProblems(); showCommands(); }
+  }
+  if (!options.length) nodes.push(el('p','','No problem or command matches.'));
+  $('choices').replaceChildren(...nodes);
+  $('choices').scrollTop = 0;
+  chosen = 0;
+  choose(0);
+}
+export function palette() {
+  const dialog = $('palette');
+  if (dialog.open) return dialog.close();
+  if ($('tour').open) return;
+  for (const other of all('dialog[open]')) other.close();
+  $('action').value = '';
+  fill();
+  dialog.showModal();
+  $('action').focus();
+}
+
 let firstG = 0;
 function vim(e) {
   if (!prefs.vim || e.metaKey) return false;
   const key = e.key;
-  const direction = ['j','k'].includes(key) && !e.ctrlKey;
-  const half = ['d','u'].includes(key) && e.ctrlKey;
-  const top = key === 'g' && !e.ctrlKey && Date.now() - firstG < 600;
-  const end = key === 'G' && !e.ctrlKey;
-  firstG = !top && key === 'g' && !e.ctrlKey ? Date.now() : 0;
-  if (!direction && !half && !top && !end) return false;
-  const row = e.target.closest('.problem');
-  const list = $('results');
-  const down = key === 'j' || key === 'd';
-  if (row || (e.target.closest('aside') && list.querySelector('.problem'))) {
-    const rows = [...list.querySelectorAll('.problem')];
-    const n = half ? Math.max(1,Math.floor(list.clientHeight / rows[0].offsetHeight / 2)) : 1;
-    const index = top ? 0 : end ? rows.length - 1 : rows.indexOf(row) + (down ? n : -n);
-    rows[Math.max(0,Math.min(index,rows.length-1))]?.focus();
-  } else {
-    const reader = $('task') || $('reader');
-    reader.scrollTop = top ? 0 : end ? reader.scrollHeight :
-      reader.scrollTop + (down ? 1 : -1) * (half ? reader.clientHeight / 2 : 48);
+  let how = e.ctrlKey ? {d:'halfDown',u:'halfUp'}[key] : {j:'down',k:'up',G:'last'}[key];
+  const g = key === 'g' && !e.ctrlKey;
+  if (g && Date.now() - firstG < 600) how = 'first';
+  firstG = g && !how ? Date.now() : 0;
+  if (!how) return false;
+  if (e.target.closest('#catalog')) listMove(how);
+  else {
+    const view = page() === 'problem' ? $('task') || $('reader') : document.querySelector('.page:not([hidden])');
+    const by = {down:48,up:-48,halfDown:view.clientHeight / 2,halfUp:-view.clientHeight / 2}[how];
+    view.scrollTop = how === 'first' ? 0 : how === 'last' ? view.scrollHeight : view.scrollTop + by;
   }
   return true;
 }
-export function shortcuts() {
-  $('panel').onclick = () => pressed($('panel'),document.body.classList.toggle('focus'));
-  $('commands').onclick = () => {
-    $('action').value = '';
-    commands();
-    $('palette').showModal();
-    $('action').focus();
-  };
-  $('action').oninput = commands;
+
+export function shortcuts(open) {
+  openProblem = open;
+  document.addEventListener('verd:pick',atMyLevel);
+  $('panel').onclick = () => pressed($('panel'),body.classList.toggle('focus'));
+  $('commands').onclick = palette;
+  $('commands').title = 'Search problems and commands (' + mod + 'K)';
+  $('action').oninput = fill;
   $('palette').onkeydown = e => {
     if (e.isComposing) return;
-    const rows = all('#choices button');
-    if (e.key === 'Enter' && e.target === $('action')) { e.preventDefault(); return rows[0]?.click(); }
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    const by = {ArrowDown:1,ArrowUp:-1,PageDown:6,PageUp:-6}[e.key];
+    if (by) {
       e.preventDefault();
-      const index = rows.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1);
-      (index < 0 ? $('action') : rows[index])?.focus();
-    }
+      choose(Math.abs(by) > 1 ? Math.max(0,Math.min(options.length - 1,chosen + by)) : chosen + by);
+      options[chosen]?.node.scrollIntoView({block:'nearest'});
+      if (chosen === 0) $('choices').scrollTop = 0;
+    } else if (e.key === 'Enter') { e.preventDefault(); run(options[chosen]); }
+    // A search input would spend the first Escape on clearing itself.
+    else if (e.key === 'Escape') { e.preventDefault(); $('palette').close(); }
+    else if (e.key === 'Tab') e.preventDefault();
   };
-  // Leave editor and Vim bindings alone, except this explicit palette shortcut.
-  document.addEventListener('keydown',e=>{
-    if (e.isComposing || e.altKey || e.repeat || document.querySelector('dialog[open]')) return;
-    if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'p') {
-      e.preventDefault();
-      e.stopPropagation();
-      $('commands').click();
-    }
+  $('palette').onclick = e => { if (e.target === $('palette')) $('palette').close(); };
+  // Capture phase: these work from anywhere, the code editor included.
+  document.addEventListener('keydown',e => {
+    if (e.isComposing) return;
+    const key = e.key.toLowerCase();
+    const command = (e.ctrlKey || e.metaKey) && !e.altKey;
+    let fn;
+    if (command && !e.shiftKey && key === 'k' || command && e.shiftKey && key === 'p') fn = palette;
+    else if (command && key === ',') fn = () => { if (!$('prefs').open && !$('tour').open) { $('palette').close(); $('settings').click(); } };
+    else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
+      page() === 'problem' && !document.querySelector('dialog[open]')) fn = () => step(e.key === 'ArrowUp' ? -1 : 1);
+    if (!fn) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!e.repeat || e.altKey) fn();
   },true);
   document.addEventListener('keydown', e => {
-    if (e.isComposing || e.altKey || document.querySelector('dialog[open]')) return;
+    if (e.isComposing || e.defaultPrevented || e.altKey || document.querySelector('dialog[open]')) return;
     const key = e.key.toLowerCase();
     if (!e.metaKey && !e.ctrlKey && !e.repeat) {
-      if (key === 'f6') { e.preventDefault(); $('panel').click(); return; }
-      if (key === 'f4' && !$('statementToggle').hidden) { e.preventDefault(); $('statementToggle').click(); return; }
+      if (key === 'f6' && page() === 'problem') { e.preventDefault(); $('panel').click(); return; }
+      if (key === 'f4' && usable('statementToggle')) { e.preventDefault(); $('statementToggle').click(); return; }
     }
     if (e.target.closest('input, select, textarea, [contenteditable]')) return;
     if (vim(e)) { e.preventDefault(); return; }
-    if (e.repeat) return;
-    if (e.metaKey || e.ctrlKey) {
-      if (key === 'k') { e.preventDefault(); $('commands').click(); }
-      if (key === ',') { e.preventDefault(); $('settings').click(); }
-      return;
-    }
+    if (e.repeat || e.metaKey || e.ctrlKey) return;
     if (key === '/') { e.preventDefault(); focusSearch(); return; }
     if (key === 'escape') {
-      if (document.body.classList.contains('focus')) $('panel').click();
+      if (body.classList.contains('focus')) $('panel').click();
+      else if (body.classList.contains('browsing')) $('closeCatalog').click();
       else if (e.target.closest('aside')) $('reader').focus();
+      return;
     }
-    const action = {'?':'setup',z:'panel',b:'bookmark',e:!$('open').hidden ? 'open' : $('editor') ? 'editor' : 'prepare',t:'run'}[key];
-    if (action && $(action).getClientRects().length) { e.preventDefault(); invoke(action); }
+    if (key === '?') { e.preventDefault(); $('setup').click(); return; }
+    if (page() !== 'problem') return;
+    if (key === 'e') {
+      const editor = document.querySelector('.cm-content');
+      if (usable('open')) $('open').click();
+      else if (usable('prepare')) $('prepare').click();
+      else if (editor) { body.classList.remove('browsing'); editor.focus(); }
+      else return;
+      e.preventDefault();
+      return;
+    }
+    const action = {z:'panel',b:'bookmark',t:'run'}[key];
+    if (action && usable(action)) { e.preventDefault(); $(action).click(); }
   });
 }
