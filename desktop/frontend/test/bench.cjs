@@ -206,6 +206,11 @@ module.exports = async (open,assert) => {
     await click('#run.primary');
     await page.waitForSelector('.tp-submit.primary');
     assert.equal(await page.isVisible('#reviewSolution'),false,'one Submit at a time');
+    // A selection inside the current line stays visible.
+    await page.click('.cm-line >> nth=0');
+    await press('Shift+Home');
+    assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('.cm-activeLine')).backgroundColor),'rgba(0, 0, 0, 0)');
+    await press('End');
     // Stress test: the helpers open as tabs, and what it finds becomes a test.
     await click('.tp-openStress');
     await page.waitForSelector('.tp-stress');

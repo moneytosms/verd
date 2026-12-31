@@ -49,14 +49,11 @@ Vim.findKey=function(cm,key,origin) {
   }
   return findKey.call(this,cm,key,origin);
 };
-// The current line's background would paint over the selection drawn behind it.
-const selecting=EditorView.editorAttributes.compute(['selection'],state=>
-  state.selection.ranges.some(r=>!r.empty) ? {class:'cm-selecting'} : {});
 export function bindings(view,handlers,steps) {
   actions.set(view,handlers);
   spans.set(view,{steps,base:undoDepth(view.state)});
   // Visual block is one range per line.
-  return [vim(),EditorState.allowMultipleSelections.of(true),selecting,guard,settle];
+  return [vim(),EditorState.allowMultipleSelections.of(true),guard,settle];
 }
 // In Vim one command is one undo: "ciw", the new word and all. The history splits it
 // by time and cursor, so remember where each command began and undo back to there.

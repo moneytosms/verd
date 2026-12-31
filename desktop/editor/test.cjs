@@ -173,6 +173,8 @@ async function test() {
     await keys('Escape Control+v 2 j l');
     assert.equal(await page.evaluate(()=>modes[2]),'blockwise');
     // A rectangle: two columns on each of three lines.
+    // The selection is drawn on the next frame.
+    await page.evaluate(()=>new Promise(requestAnimationFrame));
     const boxes=await page.evaluate(()=>[...document.querySelectorAll('.cm-selectionBackground')].map(n=>n.getBoundingClientRect()).map(r=>[r.x,r.y,r.width]));
     assert.equal(boxes.length,3);
     assert.equal(new Set(boxes.map(b=>b[0]+':'+b[2])).size,1);

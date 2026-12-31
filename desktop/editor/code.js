@@ -55,6 +55,9 @@ function appearance({wrap,relative,brackets=true,indent='4'}) {
   ];
 }
 
+// The current line's background would paint over the selection drawn behind it.
+const selecting=EditorView.editorAttributes.compute(['selection'],state=>
+  state.selection.ranges.some(r=>!r.empty) ? {class:'cm-selecting'} : {});
 export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,onReview,onQuit,onMode,look={},line=1,left}) {
   const looks = new Compartment();
   const mode = new Compartment();
@@ -67,7 +70,7 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
     mode.of([]), intel.of([]), looks.of(appearance(look)), finder, highlightActiveLineGutter(), highlightActiveLine(),
     direct, byHand, braces.has(extension) ? steady : [],
     // Room for a long session; Vim counts these steps.
-    history({minDepth:5000}), drawSelection(), highlightSelectionMatches(), bracketMatching(), indentOnInput(),
+    history({minDepth:5000}), drawSelection(), selecting, highlightSelectionMatches(), bracketMatching(), indentOnInput(),
     syntax.of(grammars[extension] ? [] : legacy()), syntaxHighlighting(colors), diagnostics,
     // Before the defaults, which spend Escape on clearing the selection first.
     keymap.of([{key:'Escape',run:closeSearchPanel},...closeBracketsKeymap,...defaultKeymap,...historyKeymap,...searchKeymap,indentWithTab,{key:'Mod-h',mac:'Mod-Alt-f',run:v=>{openReplace(v);return true;}}]),
