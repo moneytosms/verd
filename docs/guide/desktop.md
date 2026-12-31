@@ -4,9 +4,9 @@
 
 ## Start offline
 
-Open **Setup**. Check the workspace and your Python 3, C or C++ toolchain. Choose **Start offline lesson**, then **Start solving**. Run the starter unchanged. One sample should pass and two should fail. For seven people and three seats per table, what happens to the last person?
+Open **Help** and check the workspace and your Python 3, C or C++ toolchain. On **Home**, choose **Start the lesson**, then **Start solving**. Run the starter unchanged. One sample should pass and two should fail. For seven people and three seats per table, what happens to the last person?
 
-Change the calculation and rerun. [The lesson](../practice.md) is local. Open **Settings → Start tour** to replay the walkthrough without changing your files.
+Change the calculation and rerun. [The lesson](../practice.md) is local. Open **Settings → Take the tour** to replay the walkthrough without changing your files.
 
 ## Give the editor room
 
@@ -16,9 +16,12 @@ The catalog folds away while you code. Drag the divider to adjust the split, or 
 | --- | --- |
 | F4 | Toggle the statement. In a narrow window, press Esc to return to the editor. |
 | F6 | Focus the code. |
-| Ctrl/Cmd + S | Save the file. |
+| Ctrl/Cmd + K | Search problems and commands, anywhere. |
+| Ctrl/Cmd + S | Save now. Your code also saves as you type. |
 | Ctrl/Cmd + Enter | Save and run local tests. |
-| Ctrl/Cmd + Shift + P | Find editor commands, including Reload from disk. |
+| Ctrl/Cmd + F | Find and replace. |
+| Ctrl/Cmd + = or − | Larger or smaller code. |
+| ? | Every shortcut. |
 
 ![Verd Desktop with a sample problem, array diagram and C++ editor](../../site/assets/editor.png)
 
@@ -26,18 +29,18 @@ Select a diagram to fit it to the window or inspect actual pixels. Supported for
 
 ## Configure your tools
 
-In **Settings**, change font size, surface or theme, enable Vim navigation or choose **External (OS)**. If you edit elsewhere, save before switching and check for conflicts before reloading. You can also use [Neovim](../neovim.md).
+Choose **Theme** on the rail to preview fifteen themes live. The sliders button beside your file name holds code size, indent, line wrapping and Vim keys. To use another editor, choose **Settings → Open solutions in → Your default app**. If you edit elsewhere, save before switching and check for conflicts before reloading. You can also use [Neovim](../neovim.md).
 
-Code intelligence is optional. Use clangd for C/C++ or Pyright for Python. Choose **On demand** or **Automatic**, then pick a trusted server. A pinned Python server is available to install explicitly. See [requirements and limits](https://github.com/moneytosms/verd/tree/main/desktop) before configuring a custom executable.
+Code intelligence is optional. Use clangd for C/C++ or Pyright for Python. Choose **When I ask** or **As I type**, then pick a trusted server. A pinned Python server is available to install explicitly. See [requirements and limits](https://github.com/moneytosms/verd/tree/main/desktop) before configuring a custom executable.
 
 ## Take a problem online
 
-Refresh the catalog or paste a judge URL into search. Open **Local tests** to compare expected and actual output. The examples here use sample data, not an official submission.
+Update the problem list or paste a judge URL into search. **Tests** marks the first value that differs from the expected output, and **Add a test** keeps your own cases beside the samples. The examples here use sample data, not an official submission.
 
 ![A failing local sample in the desktop editor](../../site/assets/tests.png)
 
-For an online problem, select the paper plane next to Run. Review the saved solution, copy it, then open the judge form. Check the account, language and problem before submitting yourself. [Compact window and browser fallback](../submit.md#compact-window-in-the-cli-and-tui)
+For an online problem, select **Submit**. verd copies your saved solution and opens the judge form. Check the account, language and problem before submitting yourself. [Compact window and browser fallback](../submit.md#compact-window-in-the-cli-and-tui)
 
 ## Track progress
 
-Open **Stats → Export progress** after syncing your history. The totals come from cached Codeforces accepts and CSES solved marks, not local tests. [Choose a format and privacy settings](../next-release.md#share-a-stats-card).
+Add your Codeforces handle in **Settings**, then open **Progress** for your rating, activity and weakest topics, or to export a card. The totals come from cached Codeforces accepts and CSES solved marks, not local tests. [Choose a format and privacy settings](../next-release.md#share-a-stats-card).
