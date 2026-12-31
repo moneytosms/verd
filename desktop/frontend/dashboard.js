@@ -108,9 +108,8 @@ function passedHere(lead) {
   const facts = el('dl','facts');
   const fact = (label, value) => facts.append(group('',el('dt','',label),el('dd','num',value)));
   fact(lesson >= midnight && list.length ? 'Today, with the lesson' : 'Today',today);
-  if (!prefs.spoilers) for (const [name,,max] of levels) fact(name,list.filter(({p}) => p.rating && (levels.find(l => p.rating <= l[2] + 50) || levels[2])[0] === name).length);
+  if (!prefs.spoilers) for (const [name] of levels) fact(name,list.filter(({p}) => p.rating && (levels.find(l => p.rating <= l[2] + 50) || levels[2])[0] === name).length);
   node.append(facts);
-  if (!prefs.spoilers && list.length) node.append(...plan());
   const rows = group('rows'), times = load('times',{});
   for (const {p,at} of list.slice(0,50)) rows.append(row(p,{note:'passed ' + ago(at) + (times[p.id] ? ', in ' + times[p.id] : ''),open:() => read(reference(p))}));
   if (lesson) rows.append(row({id:'Lesson',name:'First lesson',tags:[]},{note:'passed ' + ago(lesson),open:() => read('0First')}));
@@ -120,6 +119,13 @@ function passedHere(lead) {
 
 // Core topics against difficulty: where the gaps are, and one click to fill one.
 const GOAL = 3;
+// The way through, and how long it takes at an evening's pace.
+function ahead(rows) {
+  const left = i => rows.reduce((n,r) => n + Math.max(0,GOAL - r.cells[i]),0), easy = left(0), medium = left(1);
+  const weeks = n => { const w = Math.ceil(n / 14); return w === 1 ? 'about a week' : 'about ' + w + ' weeks'; };
+  return 'What contests and interviews ask most, basics first. Go down the Easy column, ' + GOAL + ' problems a topic, then Medium. ' +
+    (easy ? 'At two a day, Easy takes you ' + weeks(easy) + (medium ? ' more and Medium ' + weeks(medium) : ' more') + '.' : medium ? 'Easy is done. At two a day, Medium takes ' + weeks(medium) + '.' : 'Both are done. Hard is next.');
+}
 function plan() {
   const passed = load('passed',{});
   const done = archive().filter(p => p.rating && (p.status === 'solved' || passed[p.id]));
@@ -141,7 +147,7 @@ function plan() {
     name.title = meanings[tag] || '';
     tr.append(name,...cells.map((n,i) => {
       const [level,min,max] = levels[i];
-      const b = button(String(n),() => begin(tag,min,max),'num heat' + Math.min(GOAL,n));
+      const b = button(n ? String(n) : '',() => begin(tag,min,max),'num heat' + Math.min(GOAL,n));
       b.title = 'Practise ' + tag + ', ' + level.toLowerCase();
       b.setAttribute('aria-label',n + ' done. ' + b.title);
       if (next?.[0] === tag && next[1] === levels[i]) b.classList.add('next');
@@ -153,7 +159,7 @@ function plan() {
   }
   const go = next ? button('Practise ' + next[0] + ', ' + next[1][0].toLowerCase(),() => begin(next[0],next[1][1],next[1][2]),'secondary','play') : null;
   return [group('head',el('h2','','Topic plan'),group('spacer'),...(go ? [go] : [])),
-    el('p','quiet','The topics interviews and contests ask most. Aim for ' + GOAL + ' in each easy and medium box, then the hard ones. Click a box to practise it.'),table];
+    el('p','quiet',ahead(rows)),table];
 }
 
 // How timed practice went: the point of a clock is seeing it get better.
@@ -165,7 +171,7 @@ function timed() {
   node.append(group('head',el('h2','','Timed practice'),group('spacer'),again));
   const played = rounds().filter(r => r.over && Object.keys(r.runs).length);
   if (!list.length && !played.length) return node.append(el('p','quiet empty','Solve one problem against the clock, as in a contest or an interview. How each one went is listed here.')), node;
-  const won = list.filter(d => d.passed && d.ms <= d.minutes * 60000).length;
+  const won = list.filter(d => d.passed && !d.slow && d.ms <= d.minutes * 60000).length;
   const rows = group('rows');
   for (const r of played.slice(0,5)) {
     const item = group('roundRow',el('b','','Round of ' + r.ids.length),el('span','quiet',r.name + ', ' + date(new Date(r.at))),el('span','',describe(r)));
@@ -327,7 +333,7 @@ function render() {
   const passes = passedHere(fresh);
   if (fresh) {
     wrap.prepend(...(passes ? [passes] : [group('statsIntro',el('h1','','Nothing solved yet'),el('p','','Every problem whose tests you pass in verd is counted here, with the topics you have covered and what to try next. No account needed.'))]));
-    wrap.querySelector('#passedHere,.statsIntro').after(timed());
+    wrap.querySelector('#passedHere,.statsIntro').after(...(prefs.spoilers || !archive().length ? [] : [group('planBox',...plan())]),timed());
     return;
   }
   wrap.append(totalsLine());

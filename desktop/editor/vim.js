@@ -102,19 +102,35 @@ export function remember(view) {
   }
   for (const name in all) {
     const r=all[name], text=r.toString();
-    if (/^["0-9a-z]$/.test(name) && text && text.length<20000) registers[name]=[text,r.linewise,r.blockwise];
+    if (/^["0-9a-z]$/.test(name) && text && text.length<20000) registers[name]=[text,r.linewise,r.blockwise,...macro(r)];
   }
   return {marks,registers};
 }
 export function recall(view,{marks={},registers={}}) {
   const cm=getCM(view), vim=cm?.state.vim, all=Vim.getRegisterController();
   if (vim) for (const [name,[line,ch]] of Object.entries(marks)) vim.marks[name]=cm.setBookmark({line:Math.min(line,cm.lastLine()),ch});
-  for (const [name,r] of Object.entries(registers)) if (!all.getRegister(name).toString()) all.getRegister(name).setText(...r);
+  for (const [name,r] of Object.entries(registers)) {
+    const to=all.getRegister(name), [text,linewise,blockwise,keys,typed,searches]=r;
+    if (to.toString()) continue;
+    to.setText(text,linewise,blockwise);
+    if (!keys) continue;
+    to.keyBuffer=keys;
+    to.searchQueries=searches;
+    to.insertModeChanges=typed.map(list=>({changes:list.map(c=>c?.key ? new Vim.InsertModeKey(c.key,{}) : c)}));
+  }
+}
+// A recorded macro keeps what was typed in insert mode apart from its commands.
+function macro(r) {
+  if (!r.insertModeChanges.length && !r.searchQueries.length) return [];
+  return [r.keyBuffer,r.insertModeChanges.map(({changes})=>changes.map(c=>c instanceof Vim.InsertModeKey ? {key:c.keyName} : c)),r.searchQueries];
 }
 // Reports the mode, and the keys of a command still being typed.
 export function watch(view,report) {
   const cm=getCM(view);
   if (!cm) return;
+  // Normal mode stands on a character, not after the last one.
+  const at=cm.getCursor(), width=cm.getLine(at.line).length;
+  if (at.ch && at.ch>=width) cm.setCursor(at.line,width-1);
   let mode='normal', kind;
   const tell=()=>report(mode,mode==='normal' && !/^[:/?]/.test(cm.state.vim?.status || '') ? cm.state.vim?.status : '',kind);
   cm.on('vim-mode-change',e=>{

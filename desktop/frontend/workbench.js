@@ -186,9 +186,14 @@ export function workbench(state,ctx) {
   }
   function showFile(kind) {
     if (!helpers.has(kind)) { if (!helpers.size) return; kind = 'main'; }
+    // Hiding an editor forgets where it was scrolled to.
+    const views = [node,...[...helpers.values()].map(h => h.host)];
+    for (const v of views) { const s = v.querySelector('.cm-scroller'); if (s && !v.hidden) v.top = s.scrollTop; }
     node.hidden = metadata.hidden = kind !== 'main';
     for (const [name,h] of helpers) h.host.hidden = h.says.hidden = name !== kind;
+    const shown = views.find(v => !v.hidden), scroller = shown?.querySelector('.cm-scroller');
     (helpers.get(kind)?.editor || state.editor).focus();
+    if (scroller) requestAnimationFrame(() => scroller.scrollTop = shown.top || 0);
   }
   async function saveFiles() {
     const saved = await Promise.all([state.editor,...[...helpers.values()].map(h => h.editor)].map(e => e.save()));

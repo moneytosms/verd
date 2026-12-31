@@ -1,7 +1,8 @@
-import {$, el, group, button, load, save, prefs, pressed, toast} from './ui.js';
+import {$, el, group, button, load, save, pressed} from './ui.js';
 import {pick, archive, insights, lookup} from './archive.js';
 import {startRound, activeRound} from './round.js';
 import {reference} from './catalog.js';
+import {core} from './topics.js';
 
 // Timed practice: a problem, a limit and what came of it, newest first.
 // The timer writes these; this file starts them and tells how they went.
@@ -17,6 +18,7 @@ export function outcome(d) {
     (d.runs > 1 ? ', on run ' + d.runs : ', first run');
 }
 export function record(d) {
+  if (d.passed && d.slow) return 'too slow for the largest input, ' + clock(d.ms);
   return d.passed ? 'passed in ' + clock(d.ms) + ', ' + outcome(d) : 'not passed yet, ' + clock(d.ms) + ' of ' + d.minutes + (d.runs ? ', ' + d.runs + (d.runs === 1 ? ' run' : ' runs') : '');
 }
 
@@ -53,7 +55,8 @@ export async function askDrill() {
   const topic = el('select');
   topic.setAttribute('aria-label','Topic');
   const tags = [...new Set(archive().flatMap(p => p.source === 'cses' ? [] : p.tags))].filter(t => !t.startsWith('*')).sort();
-  topic.append(new Option('Any topic',''),...tags.map(t => new Option(t,t)));
+  const part = (label, list) => { const g = el('optgroup'); g.label = label; g.append(...list.map(t => new Option(t,t))); return g; };
+  topic.append(new Option('Any topic',''),part('Most practised',core.filter(t => tags.includes(t))),part('More topics',tags.filter(t => !core.includes(t))));
   topic.value = tags.includes(last.topic) ? last.topic : '';
   const go = button('Start the clock',() => {
     const [,min,max] = choices.find(l => l[0] === last.level);

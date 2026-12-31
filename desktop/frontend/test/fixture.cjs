@@ -91,6 +91,7 @@ function fixture() {
           }
           return ok({name:saved,tests:structuredClone(cases)});
         }
+        case 'big':return ok(window.toggles?.big || {status:'unclear',name:'',n:0,time_ms:0,limit_ms:0});
         case 'editorial':
           if (args[0].startsWith('cses:')) return ok({status:'unsupported',parts:[]});
           return ok(window.editorial || {status:'ok',url:'https://codeforces.com/blog/entry/7',parts:[

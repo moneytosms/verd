@@ -2,10 +2,10 @@ import {$, save, load, el, group, button, block, icon, pressed, copy, message, r
 import {formatted,clearDiagrams} from './statement.js';
 import {workbench} from './workbench.js';
 import {testPanel} from './cases.js';
-import {startTimer, parkTimer, stopTimer, refreshTimer, limitTimer, ranTimer} from './timer.js';
+import {startTimer, parkTimer, stopTimer, refreshTimer, limitTimer, ranTimer, slowTimer} from './timer.js';
 import {outcome} from './drill.js';
 import {hints} from './hints.js';
-import {ranRound, paintRound, inRound} from './round.js';
+import {ranRound, slowRound, nextInRound, paintRound, inRound} from './round.js';
 import {archive, insights, lookup, pick, setStatus, forgetInsights} from './archive.js';
 import {crumb, sourceName, reference, mark, backToList} from './catalog.js';
 import {show} from './pages.js';
@@ -129,8 +129,9 @@ function reviewed() {
   const p = page?.p;
   if (p && p.status !== 'solved') toast('When the judge accepts it, mark it here.',['Mark as solved',() => toggleSolved(p)]);
 }
-function next() {
-  const {p} = page;
+export function next() {
+  const {p} = page, own = nextInRound(p.id);
+  if (own) return own();
   const source = lookup(p.id)?.source || (p.id.startsWith('cses:') ? 'cses' : 'cf');
   const near = p.rating ? {min:p.rating,max:p.rating + 200} : {};
   const found = (p.tags?.length && pick({...near,tags:p.tags,source,avoid:p.id})) || pick({...near,source,avoid:p.id});
@@ -139,7 +140,7 @@ function next() {
   if (!found) { show('home'); return toast('Real problems come from a list you download once, here.'); }
   read(found.url || found.id);
 }
-const context = {heading,story,request,reviewed,next,run:() => run(),submit:() => $('reviewSolution')?.click(),edited:() => actionBar(),quit:() => close()};
+const context = {heading,story,request,reviewed,next,accept,run:() => run(),submit:() => $('reviewSolution')?.click(),edited:() => actionBar(),quit:() => close()};
 
 function renderTab() {
   if (!page) return;
@@ -186,7 +187,7 @@ function actionBar() {
   $('run').disabled = !path || p.interactive || Boolean(lastRun?.running);
   $('run').hidden = !path || Boolean(running);
   // After an accepted run the next step is in the panel, unless the code has changed since.
-  const passed = page.result?.verdict === 'AC' && page.editedAfter !== page.result;
+  const passed = page.result?.verdict === 'AC' && page.big?.status !== 'slow' && page.editedAfter !== page.result;
   $('run').classList.toggle('primary',!passed);
   $('run').classList.toggle('secondary',passed);
   $('prepare').className = path ? 'secondary' : 'primary';
@@ -427,6 +428,7 @@ async function run() {
   state.error = '';
   state.result = state.draft = state.editedAfter = null;
   state.solvedIn = '';
+  state.big = null;
   state.editor?.diagnostics([]);
   $('cancel').disabled = false;
   const start = performance.now();
@@ -443,17 +445,9 @@ async function run() {
     clearInterval(timer);
     state.running = false;
     $('running').textContent = 'Back to ' + (state.p.name || state.p.id) + (!state.result ? '' : state.result.verdict === 'AC' ? ': passed' : ': not passed yet');
-    if (state.result) ranRound(state.p.id,state.result.verdict === 'AC');
-    state.timed = outcome(state.result && ranTimer(state.p.id,state.result.verdict === 'AC'));
-    if (state.result?.verdict === 'AC') {
-      state.solvedIn = prefs.showTimer ? stopTimer(state.p.id) : '';
-      if (state.p.id === '0First') save('lesson',true);
-      save('passed',{...load('passed',{}),[state.p.id]:Date.now()});
-      if (state.p.id !== '0First') {
-        if (state.solvedIn) save('times',{...load('times',{}),[state.p.id]:state.solvedIn});
-      }
-      forgetInsights();
-    }
+    // An answer only a person can check has neither passed nor failed yet.
+    if (state.result && state.result.verdict !== '??') { ranRound(state.p.id,state.result.verdict === 'AC'); state.timed = outcome(ranTimer(state.p.id,state.result.verdict === 'AC')); }
+    if (state.result?.verdict === 'AC') won(state);
     if (page === state) {
       // A run may write the samples to disk; list them again next time.
       if (page.bench) page.bench.updateTests(false);
@@ -462,6 +456,53 @@ async function run() {
     }
     actionBar();
   }
+}
+function won(state) {
+  const {id} = state.p;
+  state.solvedIn = prefs.showTimer ? stopTimer(id) : '';
+  if (id === '0First') save('lesson',true);
+  save('passed',{...load('passed',{}),[id]:Date.now()});
+  if (id !== '0First' && state.solvedIn) save('times',{...load('times',{}),[id]:state.solvedIn});
+  forgetInsights();
+  if (id !== '0First') large(state,state.result);
+}
+// The person looked at an answer verd cannot judge, and says it is right.
+function accept() {
+  const state = page, {result} = state;
+  for (const t of result.tests) if (t.verdict === '??') t.verdict = 'AC';
+  result.passed = result.tests.filter(t => t.verdict === 'AC').length;
+  result.verdict = 'AC';
+  ranRound(state.p.id,true,true);
+  state.timed = outcome(ranTimer(state.p.id,true));
+  won(state);
+  state.bench?.updateTests(false);
+  actionBar();
+}
+// Samples are small. An input as large as the limits allow shows whether the idea is fast enough.
+async function large(state, result) {
+  let big;
+  const show = () => {
+    if (page !== state) return;
+    if (state.bench) state.bench.updateTests(false);
+    else if (state.tab === 'tests') renderTab();
+    actionBar();
+  };
+  // Most answers are quick; only a wait worth explaining is shown.
+  const wait = setTimeout(() => { if (state.result === result) { state.big = {status:'running'}; show(); } },400);
+  try { big = await request('big',[state.path]); } catch {}
+  clearTimeout(wait);
+  if (state.result !== result) return;
+  const said = state.big;
+  state.big = null;
+  if (state.editedAfter === result || !big || big.status === 'unclear') { if (said) show(); return; }
+  state.big = big;
+  if (big.status === 'slow') {
+    const {[state.p.id]:_,...passed} = load('passed',{});
+    save('passed',passed);
+    slowTimer(state.p.id);
+    slowRound(state.p.id);
+  }
+  show();
 }
 export function workspaceChanged() {
   lastRun = undefined;

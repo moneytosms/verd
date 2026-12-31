@@ -45,6 +45,7 @@ type App struct {
 	writing    sync.Mutex
 	judgeMu    sync.Mutex
 	cancelRun  context.CancelFunc
+	cancelBig  context.CancelFunc
 	warmed     map[string]chan payload
 	warmedAt   time.Time
 }
@@ -192,9 +193,18 @@ func (a *App) showFolder() payload {
 	}
 	cmd := exec.Command(opener, dir)
 	if err := cmd.Start(); err != nil {
-		return failure("folder", err.Error())
+		return failure("folder", "No file manager was found. Your solutions are in "+dir)
 	}
-	go cmd.Wait()
+	done := make(chan error, 1)
+	go func() { done <- cmd.Wait() }()
+	// It answers at once when there is no file manager to open.
+	select {
+	case err := <-done:
+		if err != nil {
+			return failure("folder", "No file manager answered. Your solutions are in "+dir)
+		}
+	case <-time.After(time.Second):
+	}
 	return success(payload{"path": dir})
 }
 
@@ -378,7 +388,7 @@ func (a *App) run(action string, args []string) payload {
 	if a.cliErr != nil {
 		return failure("install", a.cliErr.Error())
 	}
-	if action == "test" && !a.authorized(args[0]) || (action == "redo" || action == "replay" || action == "stress") && len(args) > 1 && !a.authorized(args[1]) {
+	if (action == "test" || action == "big") && !a.authorized(args[0]) || (action == "redo" || action == "replay" || action == "stress") && len(args) > 1 && !a.authorized(args[1]) {
 		return blockedFile()
 	}
 	isRun := action == "test" || (action == "replay" || action == "stress") && args[0] == "run"
@@ -388,6 +398,12 @@ func (a *App) run(action string, args []string) payload {
 	}
 	ctx, cancel := context.WithTimeout(a.ctx, timeout)
 	defer cancel()
+	if action == "big" {
+		// It fills a quiet moment, so a real run stops it.
+		a.mu.Lock()
+		a.cancelBig = cancel
+		a.mu.Unlock()
+	}
 	if isRun {
 		busy := failure("busy", "Verd is busy. Try again in a moment.")
 		a.mu.Lock()
@@ -396,6 +412,10 @@ func (a *App) run(action string, args []string) payload {
 			return busy
 		}
 		a.cancelRun = cancel
+		if a.cancelBig != nil {
+			a.cancelBig()
+			a.cancelBig = nil
+		}
 		a.mu.Unlock()
 		defer func() { a.mu.Lock(); a.cancelRun = nil; a.mu.Unlock() }()
 	}

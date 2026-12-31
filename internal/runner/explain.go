@@ -3,6 +3,7 @@ package runner
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"strings"
@@ -101,6 +102,12 @@ var specificHints = []struct {
 		if m[2] == "callable" {
 			return "The brackets () here try to call a value of type " + m[1] + " like a function. Use [] to pick an item, or check that no variable shares a function's name."
 		}
+		if m[1] == "map" || m[1] == "filter" || m[1] == "zip" {
+			return "To pick items with [ ], make it a list first: list(" + m[1] + "(...)), for example a = list(map(int, input().split()))."
+		}
+		if m[1] == "int" || m[1] == "float" {
+			return "This is a single number, so [ ] cannot pick an item from it. Check that the name before [ ] is your list."
+		}
 		return "This is a value of type " + m[1] + ", so [ ] cannot pick an item from it."
 	}},
 }
@@ -109,6 +116,31 @@ const joinHint = "This joins text and a number with +. input() gives you text: u
 const textHint = "One value here is text where a number is needed. input() gives you text, so wrap it: int(input()), or map(int, input().split()) for several numbers."
 
 var plainInput = regexp.MustCompile(`^\s*(\w+(?:\s*,\s*\w+)*)\s*=\s*input\(\)(\.split\(\))?\s*(?:#.*)?$`)
+
+var splitInput = regexp.MustCompile(`^\s*(\w+)\s*=\s*(?:list\()?input\(\)\.split\(\)\)?\s*(?:#.*)?$`)
+
+// textNumbers explains a wrong answer from numbers kept as text: "10" sorts before "9". It speaks
+// only when the input is all numbers and the list is never converted.
+func textNumbers(solution, input string) string {
+	b, err := os.ReadFile(solution)
+	if err != nil || filepath.Ext(solution) != ".py" || strings.TrimSpace(input) == "" {
+		return ""
+	}
+	for f := range strings.FieldsSeq(input) {
+		if _, err := strconv.Atoi(f); err != nil {
+			return ""
+		}
+	}
+	src := string(b)
+	for n, line := range strings.Split(src, "\n") {
+		m := splitInput.FindStringSubmatch(line)
+		if m == nil || strings.Contains(src, "int, "+m[1]) || strings.Contains(src, "int("+m[1]) || regexp.MustCompile(`int\(\w+\) for \w+ in `+m[1]).MatchString(src) {
+			continue
+		}
+		return fmt.Sprintf("Line %d keeps the numbers as text, and text compares letter by letter: '10' comes before '9'. Write: %s = list(map(int, input().split()))", n+1, m[1])
+	}
+	return ""
+}
 
 // unconverted finds the line that read a number as text, often far above the one that failed,
 // and says what to write there. "" when no single line stands out.
@@ -225,7 +257,7 @@ func Explain(r Result) Explanation {
 	case RE:
 	case WA: // a wrong answer is explained only when the sanitizer rerun found the reason
 		if !strings.Contains(r.Stderr, "rerun with sanitizers") {
-			return Explanation{}
+			return Explanation{Hint: r.Text}
 		}
 	default:
 		return Explanation{}

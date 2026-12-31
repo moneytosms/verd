@@ -65,6 +65,9 @@ func TestHintDetection(t *testing.T) {
 		"If there are multiple answers, print any of them.":                                      "none",
 		"You may output any valid permutation.":                                                  "none",
 		"Your answer is accepted if absolute or relative error does not exceed 1e-6. Print any.": "float", // float wins
+		"If a ring is scheduled for any of these minutes, it is postponed.":                      "",
+		"You may print any of them.":                                                             "none",
+		"Any valid answer is accepted.":                                                          "none",
 		"Print the number of ways modulo 998244353.":                                             "",
 	} {
 		d, err := Parse(page(text))

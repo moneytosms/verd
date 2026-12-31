@@ -109,7 +109,9 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 .tp-head .tp-verdict { font-size:1.06rem }
 .tp-head .tp-verdict.bad { color:var(--bad) }
 .tp-head .tp-verdict.report { font-size:.9rem; margin:0 }
+.tp-body>.tp-slow,.tp-body>.tp-big { padding:4px 10px }
 .tp-head .tp-verdict.accepted { color:var(--good); font-size:1.6rem; line-height:1.2; letter-spacing:-.02em; animation:enter .14s var(--ease) }
+.tp-head .tp-verdict.warn,.tp-head .tp-verdict.accepted.warn { color:var(--warm) }
 .tp-strip { display:flex; align-items:center; gap:8px; padding:0 12px }
 .tp-segments { display:flex; flex:0 1 auto; min-width:0; gap:2px; overflow-x:auto; scrollbar-width:none }
 .tp-add { flex:none }

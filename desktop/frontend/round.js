@@ -1,4 +1,4 @@
-import {$, el, group, button, load, save, pressed, toast} from './ui.js';
+import {$, button, load, save, pressed, toast} from './ui.js';
 import {lookup} from './archive.js';
 
 // A contest of your own: a few problems, one clock that never pauses, and the
@@ -27,13 +27,28 @@ export function startRound(ids, minutes, name) {
   paintRound();
   return open(ids[0]);
 }
-export function ranRound(id, passed) {
+// The next one still to solve, for as long as the round lasts.
+export function nextInRound(id) {
+  const r = inRound(id);
+  if (!r) return;
+  const at = r.ids.indexOf(id), after = [...r.ids.slice(at + 1),...r.ids.slice(0,at)].find(i => !r.passed[i]);
+  return after && (() => open(after));
+}
+export function ranRound(id, passed, checked) {
   const r = inRound(id);
   if (!r || r.passed[id]) return;
-  r.runs[id] = (r.runs[id] || 0) + 1;
+  if (!checked) r.runs[id] = (r.runs[id] || 0) + 1;
   if (passed) r.passed[id] = Date.now() - r.at;
   put(r);
   if (solvedIn(r) === r.ids.length) return finishRound();
+  paintRound();
+}
+// Too slow for the judge is not a pass.
+export function slowRound(id) {
+  const r = inRound(id);
+  if (!r?.passed[id]) return;
+  delete r.passed[id];
+  put(r);
   paintRound();
 }
 export function finishRound() {
@@ -41,7 +56,7 @@ export function finishRound() {
   if (!r || r.over) return;
   put({...r,over:true});
   paintRound();
-  toast('Round over: ' + describe(r) + '.',['See it in Progress',ended]);
+  toast('Round over: ' + describe(r) + '.',{stay:true},['See it in Progress',ended]);
 }
 // The problems as A, B, C beside the clock, in reach from any of them.
 export function paintRound(current = document.body.dataset.problem) {

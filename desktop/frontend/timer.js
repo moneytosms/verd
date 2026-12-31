@@ -93,6 +93,10 @@ export function ranTimer(problem, passed) {
   keep({runs:drill.runs + 1,ms:Math.round(elapsed()),passed});
   return passed ? drill : undefined;
 }
+// It passed the samples but not the clock.
+export function slowTimer(problem) {
+  save('drills',load('drills',[]).map((d,i,all) => i === all.findIndex(d => d.id === problem) && d.passed ? {...d,slow:true} : d));
+}
 export function startTimer(problem, {pauseAway = true} = {}) {
   leaves = pauseAway;
   if (id === problem) return paint();

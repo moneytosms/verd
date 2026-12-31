@@ -48,13 +48,14 @@ export const message = err => err?.message || String(err);
 let toastTimer;
 // Pass actions as [label, fn] pairs. A message that needs an answer stays longer.
 export function toast(text, ...actions) {
+  const stay = actions[0]?.stay && actions.shift();
   const node = $('toast');
   const hide = () => node.hidden = true;
   node.hidden = true;
   node.replaceChildren(el('span','',text),...actions.map(([label,fn]) => button(label,() => { hide(); fn(); },'')));
   node.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(hide,actions.length ? 7000 : 2600);
+  toastTimer = setTimeout(hide,stay ? 30000 : actions.length ? 7000 : 2600);
 }
 // Codeforces colours: newbie, pupil, specialist, expert, master, grandmaster, legend.
 export const ratingHelp = 'Difficulty rating. 800 is the easiest, 3500 the hardest.';

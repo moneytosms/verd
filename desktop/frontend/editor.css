@@ -49,6 +49,7 @@
 .ve-pane .cm-diag-number.cm-diag-error { color:var(--bad); font-weight:700; box-shadow:inset 3px 0 var(--bad) }
 .ve-pane .cm-diag-number.cm-diag-warning { color:var(--warm); font-weight:700; box-shadow:inset 3px 0 var(--warm) }
 .ve-pane div.cm-diag { font:.82rem/1.45 var(--sans); white-space:pre-wrap; overflow-wrap:anywhere; padding:3px 12px 5px; background:var(--panel); user-select:text; -webkit-user-select:text }
+.ve-pane div.cm-diag-old { color:var(--quiet); opacity:.6 }
 .ve-pane div.cm-diag-error { color:var(--bad) }
 .ve-pane div.cm-diag-warning { color:var(--warm) }
 

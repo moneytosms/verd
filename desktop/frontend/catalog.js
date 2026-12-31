@@ -577,7 +577,7 @@ export async function sync() {
     $('refresh').disabled = false;
     $('refresh').classList.remove('busy');
     // The button that was pressed is gone; the keyboard goes to what it brought.
-    if (page() === 'problem' && document.activeElement === document.body) list.focus();
+    if (page() === 'problem' && document.activeElement === document.body) $('results').focus();
     update({keep:true});
   }
 }

@@ -5,9 +5,9 @@ import {compare, pane, reveal, sentence} from './diff.js';
 // The test panel: a strip with one segment per test, and the selected test.
 // Everything from the judge, the disk or the compiler goes in as text.
 const names = {AC:'Accepted',WA:'Wrong answer',CE:'Compile error',TLE:'Time limit exceeded',
-  MLE:'Memory limit exceeded',RE:'Runtime error','??':'Not judged'};
+  MLE:'Memory limit exceeded',RE:'Runtime error','??':'Not checked'};
 // On the small tabs: a word, not a judge's abbreviation.
-const short = {AC:'',WA:'wrong',RE:'crashed',TLE:'too slow',MLE:'memory',CE:'','??':'no answer'};
+const short = {AC:'',WA:'wrong',RE:'crashed',TLE:'too slow',MLE:'memory',CE:'','??':'look'};
 const key = name => String(name).toLowerCase().replace(/[\s_-]+/g,'-');
 const pretty = name => key(name).replace(/^(sample|custom)-/,(_,kind) => kind === 'sample' ? 'Sample ' : 'Custom ');
 const megabytes = n => Number(n.toFixed(1)) + ' MB';
@@ -74,7 +74,7 @@ function why(result, diff, p) {
   const f = v === 'RE' && fault(result.stderr);
   if (f) return (f.line ? 'Line ' + f.line + ': ' : '') + f.text + (/[.?!]$/.test(f.text) ? '' : '.');
   if (v === 'RE') return 'Your program crashed' + (result.detail ? ' (' + result.detail + ')' : '') + '.';
-  if (v === '??') return 'This test has no expected output to compare with.';
+  if (v === '??') return (result.expected || '').trim() ? 'Your answer differs from the sample. This problem accepts more than one answer, so yours may be right too: check it against the rules in the statement.' : 'This test has no expected output to compare with.';
   return '';
 }
 function column(label, text, pre) {
@@ -109,19 +109,24 @@ export function testPanel(state, ctx) {
     else if (state.stress?.shown && !state.draft) { title.textContent = 'Stress test'; return head; }
     else if (error) { title.textContent = error; title.classList.add('bad','report'); }
     else if (result?.verdict === 'AC') {
-      title.textContent = 'All tests passed, ' + result.passed + ' of ' + result.total;
-      title.classList.add('good','accepted');
-      const old = outdated();
+      const old = outdated(), slow = state.big?.status === 'slow' && !old;
+      title.textContent = slow ? 'Passed, but too slow' : (result.total === 1 && /^sample/i.test(result.tests?.[0]?.name) ? 'The sample passed' : 'All tests passed, ' + result.passed + ' of ' + result.total);
+      title.classList.add(slow ? 'warn' : 'good','accepted');
       if (old) head.append(el('span','tp-old','You changed the code since this run'));
-      else if (state.solvedIn) head.append(el('span','quiet num','in ' + state.solvedIn + (state.timed ? ', ' + state.timed : '')));
+      else if (state.solvedIn) head.append(el('span','quiet num','in ' + state.solvedIn + (state.timed && !slow ? ', ' + state.timed : '')));
       head.append(el('div','spacer'));
       if (state.p.id === '0First') head.append(el('span','quiet','Practice only, nothing to submit.'));
-      else if (state.p.url) head.append(button('Submit',ctx.submit,(state.draft || old ? 'secondary' : 'primary') + ' tp-submit'));
+      else if (state.p.url) head.append(button('Submit',ctx.submit,(state.draft || old || slow ? 'secondary' : 'primary') + ' tp-submit'));
       head.append(button('Next problem',ctx.next,'secondary tp-next'));
     } else if (result) {
       const syntax = fault(result.tests?.find(t => t.verdict === 'RE')?.stderr)?.syntax;
       title.textContent = syntax ? 'Syntax error, nothing ran' : (names[result.verdict] || result.verdict || 'Run ended') + (result.total ? ', ' + result.passed + ' of ' + result.total + ' passed' : '');
-      title.classList.add('bad');
+      title.classList.add(result.verdict === '??' ? 'warn' : 'bad');
+      if (result.verdict === '??' && !outdated() && result.tests.every(t => t.verdict === 'AC' || (t.expected || '').trim())) {
+        const b = button('I checked it, it is right',ctx.accept,'secondary');
+        b.title = 'Counts this run as passed';
+        head.append(el('div','spacer'),b);
+      }
     } else {
       const mine = list.filter(r => r.test?.custom).length, given = list.length - mine;
       title.textContent = 'Tests';
@@ -343,6 +348,14 @@ export function testPanel(state, ctx) {
     const row = list.find(r => r.key === state.selected);
     const body = group('tp-body');
     const {result,draft,p} = state;
+    if (result?.verdict === 'AC' && !state.running && !draft && !state.stress?.shown && !outdated()) {
+      const b = state.big, size = b?.n && b.name + ' = ' + b.n.toLocaleString();
+      if (b?.status === 'slow') body.append(el('p','tp-why tp-slow','With ' + size + ', the largest the problem allows, your program was still running after ' + b.time_ms.toLocaleString() + ' ms. The limit is ' + b.limit_ms.toLocaleString() + ' ms, and the judge tests inputs that large.'),
+        el('p','tp-hint','Look for the loop inside a loop. Sorting first, running totals, two pointers or a set often remove one.'));
+      else if (b?.status === 'running') body.append(el('p','quiet tp-big','Now timing it on the largest input the problem allows…'));
+      else if (b) body.append(el('p','quiet tp-big','Fast enough: ' + size + ' took ' + b.time_ms.toLocaleString() + ' of ' + b.limit_ms.toLocaleString() + ' ms. That answer was not checked, only timed.'));
+      else if (p.id !== '0First' && list.length === 1) body.append(el('p','quiet tp-big','One small sample proves little. Add a test with the smallest input allowed, and one with an odd case.'));
+    }
     if (p.interactive) body.append(el('p','report','Interactive problems cannot be tested locally.'));
     else if (draft) body.append(form());
     else if (state.stress?.shown) body.append(stressView(state,ctx,{column,update:() => { if (!dead) update(); },save:async r => {

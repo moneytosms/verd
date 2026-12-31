@@ -188,17 +188,39 @@ module.exports = async (open,assert) => {
     await page.waitForSelector('.cm-diag:has-text("bad <img")');
     await click('.tp-diag');
     assert.equal(await page.textContent('.ve-caret'),'Ln 4, Col 5');
+    // Fixing the line fades its message but moves nothing until the next run.
     await page.keyboard.type(' ');
-    assert.equal(await page.locator('.cm-diag').count(),0);
+    assert.equal(await page.locator('.cm-diag:not(.cm-diag-old)').count(),0);
+    assert.equal(await page.locator('.cm-diag-old').count(),1);
+    assert.equal(await page.locator('.cm-diag-line').count(),0);
     assert.equal(await page.locator('#pwn').count(),0);
     // Accepted: the moment, the next step, and the timer stops.
     await page.evaluate(() => window.toggles.result = {verdict:'AC',passed:1,total:1,diagnostics:[],
       tests:[{name:'sample-1',verdict:'AC',input:'1',expected:'2',actual:'2',time_ms:1,memory_mb:1}]});
     await click('#run');
-    await page.waitForSelector('.tp-verdict:has-text("All tests passed, 1 of 1")');
+    await page.waitForSelector('.tp-verdict:has-text("The sample passed")');
     await page.waitForSelector('#timer button.done');
     assert.match(await page.textContent('.tp-head'),/in \d\d:\d\d/);
 
+    // Passing small samples is not enough: an input at the limits shows a slow idea.
+    await page.evaluate(() => window.toggles.big = {status:'slow',name:'n',n:200000,time_ms:3000,limit_ms:1000});
+    await click('#run');
+    await page.waitForSelector('.tp-verdict.warn:has-text("Passed, but too slow")');
+    assert.match(await page.textContent('.tp-why'),/n = 200,000.*3,000 ms/);
+    assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('verd.passed') || localStorage.getItem('passed') || '{}')).length),0);
+    await page.evaluate(() => window.toggles.big = {status:'fast',name:'n',n:200000,time_ms:90,limit_ms:1000});
+    await click('#run');
+    await page.waitForSelector('.tp-big:has-text("Fast enough: n = 200,000")');
+    await page.waitForSelector('.tp-submit.primary');
+    // Another valid answer is for the person to check, and is never shown as a failure.
+    await page.evaluate(() => { window.kept = window.toggles.result; window.toggles.result = {verdict:'??',passed:0,total:1,diagnostics:[],
+      tests:[{name:'sample-1',verdict:'??',input:'1',expected:'1 2',actual:'2 1',time_ms:1}]}; });
+    await click('#run');
+    await page.waitForSelector('.tp-verdict.warn:has-text("Not checked")');
+    assert.match(await page.textContent('.tp-why'),/accepts more than one answer/);
+    await click('.tp-head button:has-text("I checked it")');
+    await page.waitForSelector('.tp-verdict.good');
+    await page.evaluate(() => window.toggles.result = window.kept);
     // Code that has changed is untested: running it again comes before submitting.
     await click('.cm-content');
     await page.keyboard.type(' ');
@@ -218,7 +240,7 @@ module.exports = async (open,assert) => {
     await click('#run');
     await page.waitForSelector('.tp-verdict:has-text("1 of 2")');
     await click('.tp-tools button:has-text("Delete")');
-    await page.waitForSelector('.tp-verdict:has-text("All tests passed, 1 of 1")');
+    await page.waitForSelector('.tp-verdict:has-text("The sample passed")');
     await click('#toast button');
     await page.waitForSelector('.tp-verdict:has-text("Wrong answer, 1 of 2")');
     await page.evaluate(() => window.toggles.result = {verdict:'AC',passed:1,total:1,diagnostics:[],

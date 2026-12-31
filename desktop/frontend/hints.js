@@ -25,7 +25,7 @@ export function pace({name,max}, limit) {
   const n = name === '|s|' ? 'length' : name;
   const says = max <= 12 ? 'so small that you can try every possible order.' :
     max <= 25 ? 'so small that you can try every way to pick some and leave the rest.' :
-    max <= 500 ? 'so three loops inside each other are still fast enough.' :
+    max <= 500 ? 'small enough that speed does not matter. Write the simplest way that is right.' :
     max <= 6000 ? 'so a loop inside a loop is fine, but not three.' :
     max <= 5e6 ? 'so a loop inside a loop over all of them is too slow. Go through the data once or a few times, perhaps after sorting it.' :
     'so never count up to ' + n + ' itself. Look for a formula, or a way to halve the range each time.';
@@ -46,8 +46,12 @@ const missing = {none:'The authors published no explanation for this problem.','
 function own(p) {
   const list = [], b = bound(p.statement);
   if (b) list.push(['What the limits allow',el('p','',pace(b,p.time_limit_ms))]);
-  if (!p.id.startsWith('cses:') && !prefs.spoilers) for (const t of [...(p.tags || [])].filter(t => !t.startsWith('*')).sort((a,b) => common(b) - common(a)))
+  if (!p.id.startsWith('cses:') && !prefs.spoilers) for (const t of [...(p.tags || [])].filter(t => !t.startsWith('*') && t !== 'implementation').sort((a,b) => common(b) - common(a)))
     list.push(['Topic: ' + t,el('p','',meanings[t] || 'One of the topics Codeforces files this under.')]);
+  // The program is what your hands did.
+  const s = p.samples?.[0], input = s?.input.trim(), lines = input?.split('\n').length;
+  if (s && (p.rating || 9999) <= 1300) list.splice(b ? 1 : 0,0,['Do one by hand',el('p','',(lines <= 3 && input.length < 60 ? 'Take the first sample, ' + input.replace(/\n/g,' / ') + ', with the answer ' + s.output.trim().replace(/\n/g,' / ').slice(0,40) + '.' : 'Take the smallest case in the sample.') +
+    ' Cover the answer, get it on paper, and write down each step: what you looked at, what you counted, what you compared. Those steps, in that order, are the program.')]);
   return list;
 }
 export function hints(p) {
@@ -55,6 +59,7 @@ export function hints(p) {
   if (!asked.has(p.id)) asked.set(p.id,{shown:0,open:false,parts:null,note:''});
   const state = asked.get(p.id), body = group('hintBody');
   const base = own(p);
+  if (state.skip) base.splice(-state.skip);
   box.open = state.open;
   box.append(el('summary','','Hints'),body);
   function render(focus) {
@@ -69,8 +74,9 @@ export function hints(p) {
         part.hint ? 'Show the authors’ ' + (part.title || 'hint').toLowerCase() : 'Show the answer: ' + (part.title || 'explanation').toLowerCase();
       tools.append(button(label,() => { state.shown++; render(true); },'secondary'));
       if (state.shown < base.length) tools.append(el('span','quiet num',state.shown + ' of ' + base.length));
-    } else if (!state.parts && !state.note && !p.id.startsWith('cses:')) {
-      const ask = button(state.busy ? 'Asking Codeforces…' : 'Get the authors’ hints',load,'secondary');
+    }
+    if (!state.parts && !state.note && !p.id.startsWith('cses:') && (state.shown || !next)) {
+      const ask = button(state.busy ? 'Asking Codeforces…' : 'Get the authors’ hints',load,next ? 'link' : 'secondary');
       ask.disabled = Boolean(state.busy);
       ask.title = 'Downloads what the authors wrote about this problem. It opens one step at a time.';
       tools.append(ask);
@@ -86,7 +92,8 @@ export function hints(p) {
     try {
       const {status,url,parts} = await request('editorial',[p.id]);
       state.link = url;
-      if (parts.length) state.parts = parts;
+      // Asked for by name: what you skipped stays skipped.
+      if (parts.length) { state.parts = parts; state.skip = base.splice(state.shown).length; }
       else state.note = missing[status] || missing.none;
     } catch (err) { state.note = message(err); }
     state.busy = false;

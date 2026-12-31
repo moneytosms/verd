@@ -5,9 +5,15 @@ import {basename} from 'node:path';
 import {gzipSync} from 'node:zlib';
 
 const outdir='../frontend';
+// Vim's character classes, which the package passes to JavaScript as they are.
+const classes={name:'vim-classes',setup(b){b.onLoad({filter:/codemirror-vim-core[\\/]vim\.js$/},args=>{
+  const from="if (nextChar in escapes) {", text=readFileSync(args.path,'utf8');
+  if (text.split(from).length!==2) throw Error('The Vim package changed: check its character classes');
+  return {contents:text.replace(from,"var sets = {a:'[A-Za-z]',A:'[^A-Za-z]',l:'[a-z]',L:'[^a-z]',u:'[A-Z]',U:'[^A-Z]',x:'[0-9A-Fa-f]',X:'[^0-9A-Fa-f]',h:'[A-Za-z_]',H:'[^A-Za-z_]',o:'[0-7]','=':'?'};\n        if (Object.hasOwn(sets,nextChar)) return sets[nextChar];\n        "+from),loader:'js'};
+});}};
 const buildResult=await build({
   entryPoints:{'cm-editor':'code.js'},outdir,format:'esm',target:'es2020',
-  bundle:true,splitting:true,minify:true,charset:'ascii',chunkNames:'cm-[name]-[hash]',
+  plugins:[classes],bundle:true,splitting:true,minify:true,charset:'ascii',chunkNames:'cm-[name]-[hash]',
   legalComments:'none',metafile:true,write:false
 });
 const packages = new Set(['esbuild']);

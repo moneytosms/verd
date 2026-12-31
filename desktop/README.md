@@ -68,6 +68,10 @@ New files start with a few lines until you add a Codeforces handle, then with ve
 
 ### Tests
 
+When your samples pass, verd also times your code on a made-up input as large as
+the problem allows, if it can work out the format. It checks the time, not the
+answer.
+
 **Stress test** finds an input that breaks your code. It opens two more files
 beside your solution: `brute`, a slow answer you are sure of, and `gen`, which
 prints one random input. verd compares the two answers on small random inputs

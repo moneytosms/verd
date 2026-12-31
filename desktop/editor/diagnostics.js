@@ -1,15 +1,16 @@
-// Compiler messages on their own lines. A message leaves when its line is edited.
+// Compiler messages on their own lines. One whose line is edited fades but keeps its place
+// until the next run, so the code below does not jump while you fix it.
 import {RangeSet, StateEffect, StateField} from '@codemirror/state';
 import {Decoration, EditorView, gutterLineClass, GutterMarker, WidgetType} from '@codemirror/view';
 
 const replace = StateEffect.define();
 
 class Message extends WidgetType {
-  constructor(severity, text) { super(); this.severity = severity; this.text = text; }
-  eq(other) { return other.severity === this.severity && other.text === this.text; }
+  constructor(severity, text, old) { super(); this.severity = severity; this.text = text; this.old = old; }
+  eq(other) { return other.old === this.old && other.severity === this.severity && other.text === this.text; }
   toDOM() {
     const node = document.createElement('div');
-    node.className = 'cm-diag cm-diag-' + this.severity;
+    node.className = 'cm-diag cm-diag-' + (this.old ? 'old' : this.severity);
     node.setAttribute('role','note');
     // Compiler output is untrusted: text only.
     node.textContent = this.text;
@@ -26,23 +27,23 @@ const field = StateField.define({
   update(list, tr) {
     for (const effect of tr.effects) if (effect.is(replace)) return effect.value;
     if (!tr.docChanged || !list.length) return list;
-    return list.filter(d => {
-      const line = tr.startState.doc.lineAt(d.from);
-      return !tr.changes.touchesRange(line.from,line.to);
-    }).map(d => ({...d,from:tr.changes.mapPos(d.from,1)}));
+    return list.map(d => {
+      const line = tr.startState.doc.lineAt(d.from), old = d.old || Boolean(tr.changes.touchesRange(line.from,line.to));
+      return {...d,old,from:tr.newDoc.lineAt(tr.changes.mapPos(d.from,-1)).from};
+    }).filter(d => !d.old || tr.newDoc.lineAt(d.from).length);
   },
   provide:f => [
     EditorView.decorations.compute([f],state => {
       const ranges = [];
       for (const d of state.field(f)) {
         const line = state.doc.lineAt(d.from);
-        ranges.push(Decoration.line({class:'cm-diag-line cm-diag-' + d.severity}).range(line.from));
-        ranges.push(Decoration.widget({widget:new Message(d.severity,d.message),block:true,side:1}).range(line.to));
+        if (!d.old) ranges.push(Decoration.line({class:'cm-diag-line cm-diag-' + d.severity}).range(line.from));
+        ranges.push(Decoration.widget({widget:new Message(d.severity,d.message,d.old),block:true,side:1}).range(line.to));
       }
       return Decoration.set(ranges,true);
     }),
     gutterLineClass.compute([f],state => RangeSet.of(
-      state.field(f).map(d => flags[d.severity].range(d.from)),true))
+      state.field(f).filter(d => !d.old).map(d => flags[d.severity].range(d.from)),true))
   ]
 });
 export const diagnostics = field;

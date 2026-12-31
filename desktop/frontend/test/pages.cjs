@@ -143,6 +143,13 @@ module.exports = async (open, assert) => {
     await click('#round button >> nth=1');
     await page.waitForFunction(was => document.querySelector('#crumb').textContent !== was,first);
     assert.equal(await page.getAttribute('#round button >> nth=1','aria-pressed'),'true');
+    // Next stays inside the round.
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('next problem');
+    await page.keyboard.press('Enter');
+    await page.waitForSelector('#round button[aria-pressed=true] >> text=C');
+    await click('#round button >> nth=1');
+    await page.waitForSelector('#round button[aria-pressed=true] >> text=B');
     // Hints open one at a time, and an answer is named before it is shown.
     await page.waitForSelector('.hints summary');
     await click('.hints summary');

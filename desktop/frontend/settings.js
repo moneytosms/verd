@@ -86,7 +86,7 @@ export function settings() {
   all('#keys dt').forEach((dt,i) => dt.append(el('kbd','',keys[i][0])));
   $('setup').onclick = () => $('guide').showModal();
   $('check').onclick = doctor;
-  for (const b of all('.openFolder,#openFolder')) b.onclick = () => request('folder').catch(err => toast(message(err)));
+  for (const b of all('.openFolder,#openFolder')) b.onclick = () => request('folder').then(({path}) => toast('Opened ' + path)).catch(err => toast(message(err)));
   $('choose').onclick = async () => {
     if (dirty()) { $('workspace').textContent = 'Save or reload your solution first.'; return; }
     try {

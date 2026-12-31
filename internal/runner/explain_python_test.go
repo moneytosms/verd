@@ -71,3 +71,20 @@ func TestUnconvertedInput(t *testing.T) {
 		}
 	}
 }
+
+func TestTextNumbers(t *testing.T) {
+	f := newFixture(t)
+	for src, want := range map[string]bool{
+		"n = input()\nscores = input().split()\nprint(max(scores))\n":                     true,
+		"scores = input().split()\nprint(max(int(x) for x in scores))\n":                  false,
+		"scores = list(map(int, input().split()))\n":                                      false,
+		"scores = input().split()\nscores = list(map(int, scores))\nprint(max(scores))\n": false,
+	} {
+		if got := textNumbers(f.write("t.py", src), "2\n9 10\n"); (got != "") != want {
+			t.Errorf("%q: %q", src, got)
+		}
+	}
+	if got := textNumbers(f.write("t.py", "s = input().split()\n"), "a b\n"); got != "" {
+		t.Error("words: ", got)
+	}
+}

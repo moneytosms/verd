@@ -163,7 +163,7 @@ function renderNext() {
   }
   if (!ready() || !archive().length || !stats) return;
   // The same five until you shuffle or solve one, however often you come back.
-  const key = history() ? [mode,stats.rating,stats.band].join() : 'new';
+  const key = history() ? [mode,stats.rating,stats.band].join() : 'new' + passedLevel();
   const stale = picks.some(c => { const p = lookup(c.id); return !p || p.status === 'solved'; });
   if (key !== pickKey || stale || !picks.length) { pickKey = key; picks = choose(); }
   // The first pick leads the page when there is nothing to continue.

@@ -114,6 +114,10 @@ not a verdict. Use `verd help api` for human-readable usage.
   iterations, time_ms, seed, input, expected, actual, detail, truncated}`.
   `kind` is `limit` (no difference found), `mismatch`, `solution-re`,
   `solution-tle` or `error` (a helper failed).
+- **big FILE** times a solution on one made-up input as large as the problem
+  allows, and returns `{status, name, n, time_ms, limit_ms}`. `status` is
+  `fast`, `slow`, or `unclear` when the format could not be worked out or the
+  program stopped. The answer is not checked.
 - **editorial ID** (network, then cached) returns `{status, url, parts:
   [{title, hint, rich}]}` in the order to reveal them. `status` is `ok`,
   `none`, `not-english`, `unsupported`, or `unsplit` when the post covers the

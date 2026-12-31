@@ -159,6 +159,8 @@ export function pick({min = 0,max = 0,tags = [],source = '',avoid = []} = {}) {
   const pool = rows.filter(p => p.status === 'unsolved' && ![].concat(avoid).includes(p.id) && (!source || p.source === source) &&
     (!min || p.rating >= min) && (!max || (p.rating && p.rating <= max)) && (!tags.length || p.tags.some(t => tags.includes(t))));
   if (!pool.length) return null;
+  // Among the easiest, the ones many people have solved are the ones a beginner can read.
+  if (max && max <= 1100) pool.sort((a,b) => b.solves - a.solves).splice(40);
   const draw = () => pool[Math.floor(Math.random() * pool.length)];
   const a = draw(), b = draw();
   return a.solves >= b.solves ? a : b;

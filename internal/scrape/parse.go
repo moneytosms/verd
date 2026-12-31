@@ -27,7 +27,7 @@ type Detail struct {
 var (
 	floatHint = regexp.MustCompile(`(?i)absolute or relative error|absolute error|relative error`)
 	// "any of them" style Problems have many valid outputs; a plain compare would mislead.
-	anyHint  = regexp.MustCompile(`(?i)print any|output any|any of (them|these)|(multiple|several) (valid )?(answers|solutions)|if there are multiple`)
+	anyHint  = regexp.MustCompile(`(?i)(print|output|find|report|return|give|choose) any\b|any (of (them|these)|valid \w+|correct \w+) (will be|is|are) accepted|(multiple|several|more than one) (valid |possible |correct |optimal |suitable )?(answers|solutions)|if there are (multiple|several)`)
 	limitNum = regexp.MustCompile(`[0-9]+(?:\.[0-9]+)?|\.[0-9]+`)
 )
 
@@ -122,6 +122,12 @@ func preText(pre *goquery.Selection) string {
 
 // DefaultMode is the Comparison Mode to start with: the parsed hint, else tokens.
 func (d *Detail) DefaultMode() string {
+	// Problems saved by an older verd may carry a hint read from the story ("for any of these minutes").
+	if d.Hint == "none" && d.Statement != "" {
+		if doc, err := goquery.NewDocumentFromReader(strings.NewReader(d.Statement)); err == nil && !anyHint.MatchString(strings.Join(strings.Fields(doc.Text()), " ")) {
+			return "tokens"
+		}
+	}
 	if d.Hint != "" {
 		return d.Hint
 	}

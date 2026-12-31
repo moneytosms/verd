@@ -246,7 +246,13 @@ module.exports = async (open,assert) => {
     // Marks, registers, caret and undo outlive the app, like Vim's own files.
     await back();
     await page.focus('.cm-content');
-    await page.keyboard.type('ggjma"cyyggOmore');
+    await page.keyboard.type('ggjma"cyy');
+    // A macro with typing in it, and Vim's own letter class.
+    await page.keyboard.type('qqA!');
+    await press('Escape');
+    await page.keyboard.type('jq');
+    await page.keyboard.type('u');
+    await page.keyboard.type('ggOmore');
     await press('Escape');
     await ex(':w');
     await page.waitForTimeout(1700);
@@ -263,6 +269,12 @@ module.exports = async (open,assert) => {
     await page.keyboard.type('u');
     assert.doesNotMatch(await page.textContent('.cm-content'),/more/);
     const line = await page.locator('.cm-line >> nth=1').textContent();
+    await page.keyboard.type('gg@q');
+    assert.match(await page.locator('.cm-line >> nth=0').textContent(),/!$/);
+    await page.keyboard.type('u');
+    await ex(':%s/\\a\\+/zz/');
+    assert.match(await page.locator('.cm-line >> nth=0').textContent(),/^zz/);
+    await page.keyboard.type('u');
     await page.keyboard.type("gg'a");
     await page.keyboard.type('"cp');
     assert.equal(await page.locator('.cm-line >> nth=2').textContent(),line);
