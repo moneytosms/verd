@@ -1,9 +1,9 @@
 import {languageToolsUI} from './lsp_tools.js';
 // Id, name and family. Colours live in themes.css.
-export const themes = [['dark','verd Dark','dark'],['night','verd Mint','dark'],['ocean','verd Ocean','dark'],['dusk','verd Dusk','dark'],
+export const themes = [['dark','verd Dark','dark'],['day','verd Light','light'],['night','verd Mint','dark'],['ocean','verd Ocean','dark'],['dusk','verd Dusk','dark'],
   ['tokyo-night','Tokyo Night','dark'],['dracula','Dracula','dark'],['catppuccin','Catppuccin Mocha','dark'],['gruvbox','Gruvbox','dark'],
   ['nord','Nord','dark'],['one-dark','One Dark','dark'],['solarized','Solarized Dark','dark'],
-  ['day','verd Light','light'],['latte','Catppuccin Latte','light'],['gruvbox-light','Gruvbox Light','light'],['solarized-light','Solarized Light','light']];
+  ['latte','Catppuccin Latte','light'],['gruvbox-light','Gruvbox Light','light'],['solarized-light','Solarized Light','light']];
 // Only locally defined path data is used in icons; API data is always text.
 export const $ = id => document.getElementById(id);
 export const all = selector => [...document.querySelectorAll(selector)];
@@ -75,6 +75,8 @@ export function block(label, text = '') {
 }
 
 const paths = {
+  find:'M4 6h16M4 11h5M4 16h4M18 14.5a4 4 0 1 1-8 0 4 4 0 0 1 8 0m-1.2 2.8L20.5 21',
+  timer:'M12 8.5V13l3 2M9.5 2.5h5M12 5a8 8 0 1 0 0 16 8 8 0 0 0 0-16',
   theme:'M12 3a9 9 0 1 0 0 18V3zM12 7h4M12 11h6M12 15h5',
   home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',plus:'M12 5v14M5 12h14',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',edit:'M4 20l1-5L16 4l4 4L9 19z',
   help:'M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.1M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',

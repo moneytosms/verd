@@ -65,10 +65,13 @@ export function testPanel(state, ctx) {
     else if (result?.verdict === 'AC') {
       title.textContent = 'Accepted, ' + result.passed + ' of ' + result.total;
       title.classList.add('good','accepted');
-      if (state.solvedIn) head.append(el('span','quiet num','in ' + state.solvedIn));
+      const old = outdated();
+      if (old) head.append(el('span','tp-old','You changed the code since this run'));
+      else if (state.solvedIn) head.append(el('span','quiet num','in ' + state.solvedIn));
       head.append(el('div','spacer'));
       if (state.p.id === '0First') head.append(el('span','quiet','This was practice, so there is nothing to submit. Real problems get a Submit button here.'));
-      else if (state.p.url) head.append(button('Submit',ctx.submit,(state.draft ? 'secondary' : 'primary') + ' tp-submit'));
+      else if (state.p.url) head.append(button('Submit',ctx.submit,(state.draft || old ? 'secondary' : 'primary') + ' tp-submit'));
+      if (old) head.append(button('Run again',ctx.run,'primary tp-again'));
       head.append(button('Next problem',ctx.next,'secondary tp-next'));
     } else if (result) {
       title.textContent = (names[result.verdict] || result.verdict || 'Run ended') + (result.total ? ', ' + result.passed + ' of ' + result.total + ' passed' : '');
@@ -79,7 +82,7 @@ export function testPanel(state, ctx) {
       head.append(el('span','quiet',given + (given === 1 ? ' sample' : ' samples') + (mine ? ', ' + mine + ' yours' : '')));
     }
     // The verdict describes the code that ran, not the code on screen.
-    if (outdated()) head.append(el('span','tp-old','You changed the code since this run'));
+    if (outdated() && result.verdict !== 'AC') head.append(el('span','tp-old','You changed the code since this run'));
     return head;
   }
   function strip(list) {

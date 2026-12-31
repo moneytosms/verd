@@ -315,6 +315,9 @@ export function mountEditor(node, options) {
       editor?.diagnostics(marks);
     },
     find:()=>editor?.find(),
+    undo:()=>editor?.undo(),
+    // A character typed elsewhere. In Vim it would be a command, so there it only moves focus.
+    type:text=>{ if (!vim) editor?.type(text); },
     onMode(fn) { onMode = fn; },
     updateLook(next) {
       look = next;

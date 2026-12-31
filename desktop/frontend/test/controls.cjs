@@ -30,7 +30,18 @@ module.exports = async (open,assert) => {
     assert.deepEqual([prefs.codeSize,prefs.wrap,prefs.relative,prefs.indent],[15,true,true,'2']);
     await press('Escape');
     assert.equal(await page.isVisible('#editorPanel'),false);
-    assert.equal(await page.evaluate(() => document.activeElement.id),'editorOptions');
+    assert.equal(await page.evaluate(() => document.activeElement.classList.contains('cm-content')),true);
+    // Typing with the options open goes into the code and never fires a shortcut.
+    const runs = await page.evaluate(() => window.calls.filter(c => c[0] === 'test').length);
+    await page.click('#editorOptions');
+    await page.keyboard.type('typed');
+    assert.match(await page.textContent('.cm-content'),/typed/);
+    await page.click('#editorOptions');
+    await page.click('#editorPanel .actions button');
+    await page.click('#themeList [data-theme=nord]');
+    await page.keyboard.type('themed');
+    assert.match(await page.textContent('.cm-content'),/themed/);
+    assert.equal(await page.evaluate(() => window.calls.filter(c => c[0] === 'test').length),runs);
 
     // Settings shows the same values.
     await page.click('#settings');
@@ -52,7 +63,7 @@ module.exports = async (open,assert) => {
     await press('Enter');
     await page.waitForFunction(() => window.calls.some(c => c[0] === 'test'));
     await page.click('#vimMode');
-    assert.equal(await text('#vimMode'),'Vim');
+    assert.equal(await text('#vimMode'),'Vim off');
 
     // Find, count, replace.
     await page.click('#findInCode');
@@ -63,9 +74,16 @@ module.exports = async (open,assert) => {
     assert.match(before,/^\d+ match(es)?$/);
     await press('Enter');
     assert.match(await text('.cm-find-count'),/^\d+ of \d+$/);
-    await page.fill('.cm-find input >> nth=1','long');
+    assert.equal(await page.isVisible('.cm-find-second'),false);
+    await press('Control+h');
+    await page.focus('.cm-find input >> nth=0');
+    await press('Tab');
+    await page.keyboard.type('long');
     await page.click('.cm-find button:has-text("Replace all")');
     assert.equal(await text('.cm-find-count'),'No matches');
+    assert.match(await text('#toast'),/^Replaced \d+ match/);
+    await page.click('#toast button');
+    assert.match(await text('.cm-find-count'),/match|of/);
     await press('Escape');
     assert.equal(await page.locator('.cm-find').count(),0);
     assert.deepEqual(errors,[]);

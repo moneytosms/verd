@@ -29,6 +29,9 @@ export function themePicker() {
     list.setAttribute('aria-activedescendant','theme-' + id);
     if (scroll) $('theme-' + id).scrollIntoView({block:'nearest'});
   }
+  // The fade says there is more below, even where scrollbars hide.
+  const fade = () => list.classList.toggle('more',list.scrollTop + list.clientHeight < list.scrollHeight - 4);
+  list.onscroll = fade;
   function keep() { change({theme:current}); dialog.close(); }
   function open() {
     if (!list.children.length) {
@@ -44,6 +47,7 @@ export function themePicker() {
     dialog.showModal();
     select(prefs.theme);
     list.focus();
+    fade();
   }
   $('themes').onclick = $('themeOpen').onclick = open;
   extraCommands.push(...themes.map(([id,name,kind]) => ({label:'Theme: ' + name,words:kind + ' appearance colour color ' + name.toLowerCase(),run:() => change({theme:id})})));

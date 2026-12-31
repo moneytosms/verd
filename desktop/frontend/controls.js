@@ -50,7 +50,7 @@ export function editorSettings() {
 
 // One button on the file's own bar. Everything about how code looks and types is behind it.
 export function editorControls(toolbar, metadata, editor) {
-  const find = button('',() => editor.find(),'','search');
+  const find = button('',() => editor.find(),'','find');
   find.id = 'findInCode';
   find.title = 'Find and replace (' + mod + 'F)';
   find.setAttribute('aria-label',find.title);
@@ -62,6 +62,7 @@ export function editorControls(toolbar, metadata, editor) {
   const save = toolbar.querySelector('.ve-save');
   save.before(find,open);
 
+  // Focus goes back to the code first, so closing the theme list lands there too.
   const theme = button('',() => { show(false); $('themes').click(); },'secondary');
   const parts = [...basics(),
     [group('field',el('span','','Theme'),group('actions',theme)),() => theme.textContent = themeName(prefs.theme)],
@@ -75,12 +76,12 @@ export function editorControls(toolbar, metadata, editor) {
   toolbar.after(panel);
 
   // Vim's mode belongs in the status line; clicking it is the way in and out.
-  const mode = button('Vim',() => change({vim:!prefs.vim}),'vimMode');
+  const mode = button('Vim off',() => change({vim:!prefs.vim}),'vimMode');
   let wasOn = prefs.vim;
   mode.id = 'vimMode';
   metadata.append(mode);
   function vimMode(name = '', keys = '') {
-    mode.textContent = !prefs.vim ? 'Vim' : (name || 'normal').toUpperCase() + (keys ? ' ' + keys : '');
+    mode.textContent = !prefs.vim ? 'Vim off' : (name || 'normal').toUpperCase() + (keys ? ' ' + keys : '');
     mode.dataset.mode = prefs.vim ? name || 'normal' : '';
     pressed(mode,prefs.vim);
     mode.title = prefs.vim ? 'Vim keys are on. Click to turn them off.' : 'Turn on Vim keys';
@@ -90,7 +91,7 @@ export function editorControls(toolbar, metadata, editor) {
     panel.hidden = !visible;
     open.setAttribute('aria-expanded',String(visible));
     if (visible) panel.querySelector('button:enabled').focus();
-    else if (focus) open.focus();
+    else if (focus) editor.focus();
   }
   function sync() {
     parts.forEach(([,update]) => update());
@@ -102,16 +103,33 @@ export function editorControls(toolbar, metadata, editor) {
   function outside(e) { if (!panel.hidden && !panel.contains(e.target) && !open.contains(e.target)) show(false,false); }
   function keys(e) {
     if (e.key === 'Escape' && !panel.hidden) { e.preventDefault(); e.stopPropagation(); show(false); return; }
+    // Typing means the options are done with: it belongs in the code, not to a shortcut.
+    if (!panel.hidden && e.key.length === 1 && e.key !== ' ' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input:not([type=checkbox]),select,.cm-editor')) { e.preventDefault(); e.stopPropagation(); show(false); editor.type(e.key); return; }
+    if (e.key === 'Tab' && !panel.hidden && panel.contains(e.target)) {
+      // Tab stays inside; one step further would land in the code and indent it.
+      const stops = [...panel.querySelectorAll('button:enabled,input')], end = e.shiftKey ? stops[0] : stops.at(-1);
+      if (e.target === end) { e.preventDefault(); (e.shiftKey ? stops.at(-1) : stops[0]).focus(); }
+      return;
+    }
     if (!(e.ctrlKey || e.metaKey) || e.altKey || !['=','+','-','0'].includes(e.key) || document.querySelector('dialog[open]')) return;
     e.preventDefault();
     resize({'-':-1,'0':0}[e.key] ?? 1);
   }
+  toolbar.parentElement.addEventListener('verd:replaced',e => {
+    const {total,text} = e.detail, what = total + (total === 1 ? ' match' : ' matches');
+    toast(text ? 'Replaced ' + what + '.' : 'Deleted ' + what + ', because Replace was empty.',['Undo',() => { editor.undo(); editor.focus(); }]);
+  });
+  // A closing dialog gives focus back to the page element, not to the editor's
+  // own cursor, and typing would be lost. Let the editor take it properly.
+  function returned() { if (document.activeElement?.classList.contains('cm-content') && !document.querySelector('dialog[open]')) editor.focus(); }
+  document.addEventListener('close',returned,true);
   document.addEventListener('verd:prefs',sync);
   document.addEventListener('pointerdown',outside,true);
   document.addEventListener('keydown',keys,true);
   sync();
   vimMode();
   return {vimMode,dispose() {
+    document.removeEventListener('close',returned,true);
     document.removeEventListener('verd:prefs',sync);
     document.removeEventListener('pointerdown',outside,true);
     document.removeEventListener('keydown',keys,true);

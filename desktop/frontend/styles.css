@@ -39,7 +39,7 @@ button:hover:not(:disabled),summary:hover { background:var(--lift) }
 button:disabled { opacity:.45; cursor:default }
 button[aria-pressed="true"] { background:var(--tint); color:var(--accent) }
 button.primary { background:var(--fill); color:var(--on); padding-inline:14px }
-button.primary:hover:not(:disabled) { background:color-mix(in srgb,var(--fill) 88%,var(--bg)) }
+button.primary:hover:not(:disabled) { background:var(--press) }
 button.secondary { background:var(--lift); color:var(--ink) }
 button.secondary:hover:not(:disabled) { background:color-mix(in srgb,var(--lift) 88%,var(--ink)) }
 button.danger { background:var(--bad); color:var(--bg) }
@@ -185,7 +185,9 @@ progress::-webkit-progress-value { background:var(--accent) }
 #themePicker>header { padding-right:12px }
 #themePicker>p { padding-block:10px; border-top:1px solid var(--line) }
 #themePicker::backdrop { background:none }
-#themeList { max-height:min(62vh,600px); overflow:auto; outline:none }
+#themeList.more { -webkit-mask-image:linear-gradient(#000 calc(100% - 48px),#0003); mask-image:linear-gradient(#000 calc(100% - 48px),#0003) }
+@media (max-height:650px) { #themeList .themeRow { height:32px } }
+#themeList { max-height:min(70vh,620px); overflow:auto; outline:none }
 .themeRow { display:grid; grid-template-columns:10.5rem minmax(0,1fr) auto; align-items:center; gap:12px; height:38px; padding:0 20px; background:var(--bg); color:var(--ink); font-size:.86rem; cursor:pointer }
 .themeRow strong { font-weight:560 }
 .themeRow code { font-size:.8rem; white-space:pre; overflow:hidden; color:var(--text) }
@@ -194,3 +196,5 @@ progress::-webkit-progress-value { background:var(--accent) }
 .themeMarks { display:flex; gap:10px; font-size:.78rem; font-weight:600 }
 .syn-kw { color:var(--syn-kw) } .syn-type { color:var(--syn-type) } .syn-fn { color:var(--syn-fn) } .syn-str { color:var(--syn-str) }
 .syn-num { color:var(--syn-num) } .syn-meta { color:var(--syn-meta) } .syn-com { color:var(--syn-com) } .syn-op { color:var(--syn-op) }
+
+.block button { min-width:32px; min-height:32px; justify-content:center }

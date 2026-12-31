@@ -1,9 +1,14 @@
 // Find and replace, in one compact bar instead of CodeMirror's stock form.
 import {
-  search, SearchQuery, setSearchQuery, getSearchQuery, findNext, findPrevious, replaceNext, replaceAll, closeSearchPanel
+  search, SearchQuery, setSearchQuery, getSearchQuery, findNext, findPrevious, replaceNext, replaceAll, closeSearchPanel, openSearchPanel
 } from '@codemirror/search';
 
+// Cmd+H hides a Mac window, so replace uses Cmd+Option+F there.
+const mac=/Mac/.test(navigator.platform);
 const LIMIT=1000;
+let replacing=false; // Kept while the window is open.
+const replacers=new WeakMap();
+export function openReplace(view){ openSearchPanel(view); replacers.get(view)?.(); }
 function make(tag,attrs={},...children){
   const node=document.createElement(tag);
   for (const [k,v] of Object.entries(attrs)) if (k in node) node[k]=v; else node.setAttribute(k,v);
@@ -32,8 +37,8 @@ function panel(view){
   function tell(){
     const query=getSearchQuery(view.state);
     dom.classList.remove('cm-find-none');
-    if (!query.search) { count.textContent=''; return; }
-    if (!query.valid) { count.textContent='Bad pattern'; dom.classList.add('cm-find-none'); return; }
+    if (!query.search) { count.textContent=''; return 0; }
+    if (!query.valid) { count.textContent='Bad pattern'; dom.classList.add('cm-find-none'); return 0; }
     const {from,to}=view.state.selection.main, cursor=query.getCursor(view.state);
     let total=0,here=0;
     for (let m=cursor.next();!m.done && total<LIMIT;m=cursor.next()){
@@ -42,14 +47,32 @@ function panel(view){
     }
     count.textContent=!total ? 'No matches' : (here ? here+' of ' : '')+total+(total===LIMIT ? '+' : '')+(here ? '' : total===1 ? ' match' : ' matches');
     dom.classList.toggle('cm-find-none',!total);
+    return total;
   }
+  const more=make('button',{type:'button',className:'cm-find-more',title:mac ? 'Replace (⌘⌥F)' : 'Replace (Ctrl+H)','aria-label':'Show replace'},'›');
+  const second=make('div',{className:'cm-find-row cm-find-second'},make('span',{className:'cm-find-field'},swap),act('Replace','Replace this match',replaceNext),act('Replace all','Replace every match',v=>{
+      const before=tell();
+      if (before && replaceAll(v)) v.dom.dispatchEvent(new CustomEvent('verd:replaced',{bubbles:true,detail:{total:before,text:swap.value}}));
+    }));
+  function expand(on,focus){
+    replacing=on;
+    second.hidden=!on;
+    more.setAttribute('aria-expanded',String(on));
+    if (focus) (on ? swap : what).focus();
+  }
+  more.onclick=()=>expand(second.hidden,true);
   const dom=make('div',{className:'cm-find',role:'search','aria-label':'Find and replace'},
-    make('div',{className:'cm-find-row'},make('span',{className:'cm-find-field'},what,matchCase,word,regex),count,
+    make('div',{className:'cm-find-row'},more,make('span',{className:'cm-find-field'},what,matchCase,word,regex),count,
       act('↑','Previous match (Shift+Enter)',findPrevious),act('↓','Next match (Enter)',findNext),act('✕','Close (Esc)',v=>{closeSearchPanel(v);v.focus();})),
-    make('div',{className:'cm-find-row'},make('span',{className:'cm-find-field'},swap),act('Replace','Replace this match',replaceNext),act('Replace all','Replace every match',replaceAll)));
+    second);
+  expand(replacing);
+  replacers.set(view,()=>expand(true,true));
   what.oninput=swap.oninput=commit;
   dom.onkeydown=e=>{
+    if (mac ? e.metaKey && e.altKey && e.code==='KeyF' : e.ctrlKey && e.key.toLowerCase()==='h') { e.preventDefault(); e.stopPropagation(); return expand(true,true); }
     if (e.key==='Escape') { e.preventDefault(); e.stopPropagation(); closeSearchPanel(view); view.focus(); }
+    // The next thing to fill in is the replacement; the switches stay on Shift+Tab.
+    else if (e.key==='Tab' && !e.shiftKey && e.target===what && replacing) { e.preventDefault(); swap.focus(); swap.select(); }
     else if (e.key==='Enter' && !e.ctrlKey && !e.metaKey && e.target.tagName==='INPUT') {
       e.preventDefault();
       (e.target===swap ? replaceNext : e.shiftKey ? findPrevious : findNext)(view);

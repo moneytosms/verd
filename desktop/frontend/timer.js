@@ -21,7 +21,7 @@ function paint() {
   node.hidden = !id || !prefs.showTimer;
   if (node.hidden) return;
   if (!face) {
-    face = button('',toggle,'num','clock');
+    face = button('',toggle,'num','timer');
     face.append(el('span'));
     node.replaceChildren(face);
   }

@@ -2,7 +2,7 @@ import {Compartment, EditorState} from '@codemirror/state';
 import {
   EditorView, keymap, lineNumbers, drawSelection, highlightActiveLine, highlightActiveLineGutter
 } from '@codemirror/view';
-import {defaultKeymap, history, historyKeymap, indentWithTab} from '@codemirror/commands';
+import {defaultKeymap, undo, history, historyKeymap, indentWithTab} from '@codemirror/commands';
 import {searchKeymap, highlightSelectionMatches, openSearchPanel, closeSearchPanel, searchPanelOpen} from '@codemirror/search';
 import {closeBrackets, closeBracketsKeymap} from '@codemirror/autocomplete';
 import {
@@ -12,7 +12,7 @@ import {tags as t} from '@lezer/highlight';
 import {c, csharp, kotlin} from '@codemirror/legacy-modes/mode/clike';
 import {typescript} from '@codemirror/legacy-modes/mode/javascript';
 import {entryPoint} from './caret.js';
-import {finder} from './find.js';
+import {finder, openReplace} from './find.js';
 import {diagnostics, mark} from './diagnostics.js';
 
 // Real grammars load per language. The rest use the small stream modes.
@@ -65,7 +65,8 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
     mode.of([]), intel.of([]), looks.of(appearance(look)), finder, highlightActiveLineGutter(), highlightActiveLine(),
     history(), drawSelection(), highlightSelectionMatches(), bracketMatching(), indentOnInput(),
     syntax.of(grammars[extension] ? [] : legacy()), syntaxHighlighting(colors), diagnostics,
-    keymap.of([...closeBracketsKeymap,...defaultKeymap,...historyKeymap,...searchKeymap,indentWithTab]),
+    // Before the defaults, which spend Escape on clearing the selection first.
+    keymap.of([{key:'Escape',run:closeSearchPanel},...closeBracketsKeymap,...defaultKeymap,...historyKeymap,...searchKeymap,indentWithTab,{key:'Mod-h',mac:'Mod-Alt-f',run:v=>{openReplace(v);return true;}}]),
     EditorView.contentAttributes.of({
       'aria-label':'Solution source. Escape then Tab moves focus out of the editor.',
       'aria-multiline':'true', spellcheck:'false', autocapitalize:'off', autocorrect:'off'
@@ -94,6 +95,8 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
     doc:()=>view.state.doc,
     focus:()=>view.focus(),
     look(next){view.dispatch({effects:looks.reconfigure(appearance(next))});view.requestMeasure();},
+    undo(){undo(view);},
+    type(text){view.dispatch(view.state.replaceSelection(text),{userEvent:'input.type',scrollIntoView:true});},
     find(){
       if (searchPanelOpen(view.state)) { closeSearchPanel(view); view.focus(); }
       else openSearchPanel(view);

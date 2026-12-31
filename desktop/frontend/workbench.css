@@ -138,7 +138,7 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 .tp-cols.two { grid-template-columns:repeat(2,minmax(0,1fr)) }
 .tp-col { min-width:0; background:var(--bg); padding:2px 12px 6px }
 .tp-label { display:flex; align-items:center; justify-content:space-between; min-height:26px; font-size:.78rem; color:var(--quiet) }
-.tp-label button { min-height:28px; min-width:30px; justify-content:center; color:var(--quiet) }
+.tp-label button { min-height:30px; min-width:32px; justify-content:center; color:var(--quiet) }
 .tp-label .icon { width:14px; height:14px }
 .tp-text { margin:0; position:relative; max-height:9.4em; overflow:auto; font:.86rem/1.55 var(--mono); color:var(--text); white-space:pre; user-select:text; -webkit-user-select:text }
 .tp-text mark { background:color-mix(in srgb,var(--bad) 22%,transparent); color:var(--ink); border-radius:2px }
@@ -160,9 +160,12 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 @container (max-width:520px) { .tp-cols,.tp-cols.two { grid-template-columns:minmax(0,1fr) } }
 
 /* A verdict for code that has since changed steps back. */
-.tp.outdated .tp-verdict,.tp.outdated .tp-strip { opacity:.55 }
+.tp.outdated .tp-head .tp-verdict { color:var(--quiet) }
+.tp.outdated .tp-seg { background:var(--panel); box-shadow:inset 0 3px var(--outline) }
+.tp.outdated .tp-seg[aria-selected=true] { background:var(--lift) }
+.tp.outdated .tp-seg :is(b,small) { color:var(--quiet) }
 .tp-old { color:var(--warm); font-size:.82rem }
-.verdict.old { opacity:.55 }
+.testDock .verdict.old { color:var(--quiet) }
 /* The accepted panel has its own Submit; one is enough. */
 .coding .toolbar:has(~ #reader .results:not([hidden]) .tp-submit) #reviewSolution { display:none }
 .tp-form kbd { margin-left:4px; color:inherit; border-color:currentColor; opacity:.75 }
@@ -174,8 +177,11 @@ body.coding.browsing main::after { content:''; position:absolute; inset:0; z-ind
 
 /* Editor options hang from their button, over the code they change. */
 .editorTab { position:relative }
-.editorPanel { position:absolute; top:42px; right:8px; z-index:400; width:min(310px,calc(100% - 16px)); max-height:calc(100% - 54px); overflow:auto; padding:8px 16px 12px; background:var(--panel); border:1px solid var(--outline); border-radius:var(--radius); box-shadow:0 10px 28px #0006 }
-.editorPanel .field { grid-template-columns:5.2rem minmax(0,1fr) }
+/* Room for every option: over the tests too, in a short window. */
+.editorTab:has(>.editorPanel:not([hidden])) { z-index:12; overflow:visible }
+.editorPanel { position:absolute; top:42px; right:8px; z-index:400; width:max-content; min-width:19rem; max-width:calc(100vw - 80px); max-height:calc(100vh - 106px); overflow:auto; padding:8px 16px 12px; background:var(--panel); border:1px solid var(--outline); border-radius:var(--radius); box-shadow:0 10px 28px #0006 }
+.editorPanel .field { grid-template-columns:5.2rem auto }
+.editorPanel .segments button { flex:none; white-space:nowrap }
 .editorPanel hr { border:0; border-top:1px solid var(--line); margin:8px 0 }
 .editorPanel .segments { border:0 }
 #editorOptions[aria-expanded=true] { background:var(--lift); color:var(--ink) }
@@ -184,7 +190,18 @@ body.coding.browsing main::after { content:''; position:absolute; inset:0; z-ind
 .stepper output { min-width:2.4em; text-align:center }
 /* Fixed width, so changing mode never moves the rest of the line. */
 .testDock .vimMode { min-width:5.4em; justify-content:center; padding:3px 6px; font:600 11.5px var(--mono); color:var(--quiet) }
+.testDock .vimMode:not([aria-pressed=true]) { border:1px solid var(--line) }
 .testDock .vimMode[aria-pressed=true] { background:var(--lift); color:var(--blue) }
 .testDock .vimMode[data-mode=insert] { color:var(--good) }
 .testDock .vimMode[data-mode=visual] { color:var(--warm) }
 .testDock .vimMode[data-mode=replace] { color:var(--bad) }
+
+/* Named where there is room, an icon with a tooltip where there is not. */
+#reviewLater span { display:none }
+@container main (min-width:78rem) { #reviewLater span { display:inline } }
+#reviewLater[aria-pressed=true] { color:var(--accent); background:var(--tint) }
+/* A short window keeps its lines for code: find on one row, results lower. */
+@media (max-height:650px) {
+  .results,.results.failed { height:min(max(var(--share),13rem),44%) }
+  .solution:has(.cm-find) .results { height:min(var(--share),30%) }
+}

@@ -165,6 +165,7 @@ function renderTab() {
 function actionBar() {
   $('operations').hidden = !page;
   $('copyLink').hidden = !page?.p.url;
+  reviewState();
   $('reviewLater').hidden = !page?.path || page.p.id === '0First';
   $('bookmark').hidden = !page;
   $('running').hidden = !lastRun || (page === lastRun && !page.running);
@@ -223,15 +224,26 @@ export function redraw() {
   renderTab();
   actionBar();
 }
+let queued = new Set();
+function reviewState() {
+  const on = Boolean(page?.path && queued.has(page.path)), node = $('reviewLater');
+  pressed(node,on);
+  node.title = on ? 'In your review list. Click to take it out.' : 'Review later: solve this again from memory tomorrow';
+  node.lastElementChild.textContent = on ? 'In review' : 'Review later';
+}
+function listed({items}) { queued = new Set((items || []).map(i => i.path)); reviewState(); }
 async function queue() {
   const {path} = page;
   try {
+    if (queued.has(path)) {
+      listed(await request('redo',['done',path]));
+      return toast('Taken out of Review.');
+    }
     await request('redo',['add',path]);
     // A new entry is due at once; "later" moves it to tomorrow, then 3, 7 and 14 days.
-    await request('redo',['later',path]);
+    listed(await request('redo',['later',path]));
     toast('Added to Review. It comes back tomorrow.');
-  }
-  catch (err) { toast(message(err)); }
+  } catch (err) { toast(message(err)); }
 }
 // Never discard a local draft as a side effect of changing problems, workspace,
 // language, or a handoff from a browser. Let the editor resolve it explicitly.
@@ -267,6 +279,7 @@ function activate(state) {
   if (row) page.p.status = row.status;
   mark(page.p);
   redraw();
+  if (page.path) request('redo',['list']).then(listed,() => {});
   if (page.path) startTimer(page.p.id,{pauseAway:prefs.after !== 'open'});
   $('reader').scrollTop = 0;
   if (!page.bench) $('reader').focus({preventScroll:true});
@@ -367,7 +380,7 @@ async function run() {
   state.running = true;
   state.tab = 'tests';
   state.error = '';
-  state.result = state.draft = null;
+  state.result = state.draft = state.editedAfter = null;
   state.solvedIn = '';
   state.editor?.diagnostics([]);
   $('cancel').disabled = false;

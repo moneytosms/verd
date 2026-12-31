@@ -60,7 +60,7 @@ The problem list folds away when the built-in editor opens. Choose Problems, Sav
 - **F6** focuses the code. Run tests with **Ctrl/Cmd + Enter**.
 - Your code saves shortly after you stop typing. Turn off **Save while you type** to save by hand with **Ctrl/Cmd + S**. A file changed by another program is never overwritten silently.
 - The sliders button beside the file name holds the **editor options**: code size, indent, theme, Vim keys, line wrapping, relative line numbers and bracket closing. **Ctrl/Cmd + =**, **−** and **0** change the code size.
-- **Ctrl/Cmd + F** opens find and replace, with match case, whole word and regular expressions.
+- **Ctrl/Cmd + F** finds, with match case, whole word and regular expressions. **Ctrl + H** (**⌘⌥F** on a Mac) adds replace.
 - With Vim keys on, the status line shows the mode. `:w` saves, `:run` runs your tests and `:submit` opens the submit steps. Click the mode to turn Vim off.
 - Drag a divider or focus it and use arrows, Home or End. Enter collapses that pane. Sizes are remembered.
 

@@ -199,6 +199,12 @@ module.exports = async (open,assert) => {
     await page.waitForSelector('#timer button.done');
     assert.match(await page.textContent('.tp-head'),/in \d\d:\d\d/);
 
+    // Code that has changed is untested: running it again comes before submitting.
+    await click('.cm-content');
+    await page.keyboard.type(' ');
+    await page.waitForSelector('.tp-submit.secondary');
+    await click('.tp-again');
+    await page.waitForSelector('.tp-submit.primary');
     assert.equal(await page.isVisible('#reviewSolution'),false,'one Submit at a time');
     // Submission: nothing leaves until the one primary button.
     await click('.tp-submit');
