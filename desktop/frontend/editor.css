@@ -17,7 +17,8 @@
 .ve-pane .cm-activeLineGutter { color:var(--accent) }
 .ve-pane .cm-selecting .cm-activeLine { background:none }
 .ve-pane .cm-cursor { border-color:var(--accent) }
-.ve-pane .cm-editor .cm-selectionBackground,.ve-pane .cm-focused .cm-selectionBackground { background:var(--blue); opacity:.35 }
+/* !important: the library colours a focused selection with a longer selector. */
+.ve-pane .cm-editor .cm-selectionBackground { background:var(--blue) !important; opacity:.35 }
 /* These wrap the letters themselves, so tint them and leave the text alone. */
 .ve-pane .cm-searchMatch,.ve-pane .cm-selectionMatch { background:color-mix(in srgb,var(--blue) 30%,transparent) }
 .ve-pane .cm-editor .cm-content .cm-matchingBracket { background:var(--tint); outline:1px solid var(--accent) }
