@@ -215,10 +215,10 @@ progress::-webkit-progress-value { background:var(--accent) }
 body { -webkit-user-select:none; user-select:none }
 .story,.samples,.caseDetail,#task h2,#detail h2,.tp-text,.tp-why,.tp-hint,.tp-diag,pre,code,output,#workspace,#pairing,#accountStatus,input,textarea,.cm-editor { -webkit-user-select:text; user-select:text }
 
-.pickMenu [data-heading] { margin-top:26px; position:relative }
-.pickMenu [data-heading]::before { content:attr(data-heading); position:absolute; left:10px; top:-20px; font-size:.76rem; font-weight:650; color:var(--quiet); pointer-events:none }
+.pickMenu [data-heading] { margin-top:26px; position:relative; overflow:visible }
+.pickMenu [data-heading]::after { content:attr(data-heading); position:absolute; left:10px; top:-20px; font-size:.76rem; font-weight:650; color:var(--quiet); pointer-events:none }
 /* A problem of the round shows its clock itself. */
 .roundLeft { align-self:center; margin-right:8px; color:var(--accent) }
 .roundLeft[hidden] { display:none }
 /* WebKit draws the scroll bars of what lies under a dialog on top of it. */
-body:has(dialog[open]) :is(#task,#detail,.page) { overflow:hidden }
+body:has(dialog[open]) :is(#task,#detail,.page,.cm-scroller,#testOutput),body.browsing :is(#task,.cm-scroller,#testOutput) { overflow:hidden !important }

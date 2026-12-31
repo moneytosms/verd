@@ -147,6 +147,8 @@ func shaped(tmpl string, d *scrape.Detail) string {
 		tmpl = strings.NewReplacer("    int n = rnd(1, size);\n", "    int n = "+n+"; // numbers on the line\n", "    cout << n << \"\\n\";\n", "",
 			"    int n = rand() % size + 1;\n", "    int n = "+n+"; // numbers on the line\n", "    printf(\"%d\\n\", n);\n", "",
 			"n = rng.randint(1, size)\n", "n = "+n+"  # numbers on the line\n", "print(n)\n", "").Replace(tmpl)
+		tmpl = strings.NewReplacer("    int n = ", "    // size *= 100; // larger numbers, for bugs that small ones hide\n    int n = ",
+			"\nn = ", "\n# size *= 100  # larger numbers, for bugs that small ones hide\nn = ").Replace(tmpl)
 		if lows, ok := big.Lows(d.Statement, few, many); ok && slices.Max(lows) > 1 && slices.Min(lows) >= 0 {
 			tmpl = withLows(tmpl, lows)
 		}

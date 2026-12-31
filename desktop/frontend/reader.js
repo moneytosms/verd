@@ -266,7 +266,7 @@ export async function reviewLater() {
 // language, or a handoff from a browser. Let the editor resolve it explicitly.
 // The window was asked to close with something unsaved. Saving is quicker than asking.
 export async function closing() {
-  const {runtime} = window, quit = () => { runtime.EventsEmit('verd:dirty',false); runtime.Quit(); };
+  const {runtime} = window, quit = () => { page?.editor?.remember(); runtime.EventsEmit('verd:dirty',false); runtime.Quit(); };
   runtime.EventsEmit('verd:heard');
   const editor = page?.editor;
   if (!editor?.dirty() || editor.autosaves() && await editor.save()) return quit();
@@ -308,6 +308,7 @@ function close() {
     mark();
   },'Save and leave');
 }
+document.addEventListener('verd:rest',() => { if (page?.path && !page.running && !dirty()) close(); });
 // Runs `then` once the open draft is safe, now if it already is.
 function leave(then, label = 'Save and open') {
   if (!dirty()) { teardown(); return then(); }
@@ -396,8 +397,10 @@ export const focusEditor = () => page?.editor?.focus();
 const unspoken = () => !load('langs',{})[''] && !Object.keys(load('started',{})).length && $('language').options.length > 1;
 function ask() {
   return new Promise(done => {
-    const options = [...$('language').options];
-    offer($('prepare'),options.map(o => o.textContent),options.findIndex(o => o.value === $('language').value),i => done(options[i].value),{0:'Which language do you write in?'});
+    // Nothing is ticked: it is a question, and the first in line is no recommendation.
+    const first = ['python','cpp'], rank = o => (first.indexOf(o.value) + first.length + 1) % (first.length + 1);
+    const options = [...$('language').options].sort((a,b) => rank(a) - rank(b));
+    offer($('prepare'),options.map(o => o.textContent),-1,i => done(options[i].value),{0:'Which language do you write in?'});
   });
 }
 async function prepare() {

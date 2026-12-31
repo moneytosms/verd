@@ -45,7 +45,9 @@ export function sentence(first) {
   if (!first) return 'The values match, only spacing or line breaks differ';
   if (!first.got) return 'Output line ' + first.line + ': expected ' + short(first.want) + ', but your output ended';
   if (!first.want) return 'Output line ' + first.line + ': extra ' + short(first.got);
-  return 'Output line ' + first.line + ': expected ' + short(first.want) + ', yours is ' + short(first.got);
+  const says = 'Output line ' + first.line + ': expected ' + short(first.want) + ', yours is ' + short(first.got);
+  // 4.0 for 4: in Python / always makes a decimal.
+  return first.got === first.want + '.0' ? says + '. Dividing with / gives a decimal number; // gives a whole one' : says;
 }
 // A <pre> of `text` with the given [index,length] ranges marked. `missing`
 // shows where output stopped short.

@@ -18,6 +18,8 @@ type Input struct {
 	Text string
 	Name string
 	N    int
+	// Also is the second number that was pushed along, as "x = 100000".
+	Also string
 }
 
 const (
@@ -35,6 +37,7 @@ type limit struct {
 var (
 	supRE   = regexp.MustCompile(`(?i)<sup[^>]*>(.*?)</sup>`)
 	subRE   = regexp.MustCompile(`(?i)<sub[^>]*>(.*?)</sub>`)
+	blockRE = regexp.MustCompile(`(?i)</(?:li|p|div)>`)
 	tagRE   = regexp.MustCompile(`<[^>]*>`)
 	drop    = regexp.MustCompile(`[\s\x{2009}\x{202f}\x{00a0}{}$]+|\\,|\\;|\\!|\\ `)
 	latex   = strings.NewReplacer(`\leq`, "≤", `\le`, "≤", "<=", "≤", `\cdot`, "·", `\times`, "·", "⋅", "·", "∙", "·", "×", "·", "−", "-", "–", "-")
@@ -76,6 +79,8 @@ func limits(statement string) []limit {
 	if i := strings.Index(statement, "input-specification"); i >= 0 {
 		statement = statement[i:]
 	}
+	// Limits in separate bullets are separate, though nothing but the markup says so.
+	statement = blockRE.ReplaceAllString(statement, ";")
 	s := supRE.ReplaceAllString(statement, "^$1")
 	s = subRE.ReplaceAllString(s, "_$1")
 	s = html.UnescapeString(tagRE.ReplaceAllString(s, " "))
@@ -376,8 +381,21 @@ func build(statement string, samples []string, variant int) (Input, bool) {
 			}
 		}
 	}
-	if !names[size].top || names[size].hi < small {
+	if !names[size].top {
 		return none, false
+	}
+	// A knapsack: neither the books nor the money is much, but the two together are.
+	pair := false
+	if names[size].hi < small {
+		work := float64(names[size].hi)
+		for c, l := range names {
+			if c != size && l.top && !slices.ContainsFunc(rows, func(r row) bool { return r.count == c }) {
+				work *= float64(l.hi)
+			}
+		}
+		if pair = work >= 1e7 && len(names) == 2 && names[size].hi >= 50 && work < 1e10; !pair {
+			return none, false
+		}
 	}
 	n := min(names[size].hi, values/len(rows))
 	sample := slices.MaxFunc(heads, func(a, b []int) int { return a[size] - b[size] })
@@ -389,6 +407,8 @@ func build(statement string, samples []string, variant int) (Input, bool) {
 			head[c] = n
 		case counts && l.top:
 			head[c] = min(l.hi, values/len(rows))
+		case pair:
+			head[c] = l.hi
 		default: // as large, for this size, as it was in the sample
 			head[c] = int(float64(sample[c]) / float64(max(1, sample[size])) * float64(n))
 			if l.top {
@@ -428,7 +448,8 @@ func build(statement string, samples []string, variant int) (Input, bool) {
 				l = many[array]
 			}
 			array++
-			unique := every(r.seen, distinct)
+			// In a short sample values differ by chance; with this few to choose from they cannot.
+			unique := every(r.seen, distinct) && (within || !l.top || l.hi-l.lo+1 > k)
 			v := make([]int, k)
 			switch {
 			case within && unique: // a permutation
@@ -518,5 +539,9 @@ func build(statement string, samples []string, variant int) (Input, bool) {
 			line(v[:])
 		}
 	}
-	return Input{b.String(), names[size].name, n}, true
+	also := ""
+	if pair {
+		also = names[1-size].name + " = " + strconv.Itoa(names[1-size].hi)
+	}
+	return Input{b.String(), names[size].name, n, also}, true
 }

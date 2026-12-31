@@ -20,6 +20,7 @@ type apiBigResult struct {
 	Status  string `json:"status"`
 	Name    string `json:"name"`
 	N       int    `json:"n"`
+	Also    string `json:"also,omitempty"`
 	TimeMS  int    `json:"time_ms"`
 	LimitMS int    `json:"limit_ms"`
 }
@@ -78,7 +79,7 @@ func apiBig(ctx context.Context, cfg config.Config, s *store.Store, args []strin
 				continue
 			}
 			if r.Status == "unclear" || res.TimeMS > r.TimeMS {
-				r.Name, r.N, r.TimeMS, r.LimitMS, r.Status = in.Name, in.N, res.TimeMS, res.LimitMS, "fast"
+				r.Name, r.N, r.Also, r.TimeMS, r.LimitMS, r.Status = in.Name, in.N, in.Also, res.TimeMS, res.LimitMS, "fast"
 			}
 			if res.Verdict == runner.TLE {
 				r.Status = "slow"

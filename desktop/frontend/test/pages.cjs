@@ -138,6 +138,9 @@ module.exports = async (open, assert) => {
     await click('#drillForm button:has-text("Three")');
     await click('#drillForm .primary');
     await page.waitForSelector('#round button >> nth=2');
+    // Every one inside the range that was asked for.
+    const asked = await page.evaluate(async () => { const {rounds} = await import('./round.js'), {lookup} = await import('./archive.js'); return rounds()[0].ids.map(id => lookup(id).rating); });
+    assert.ok(asked.every(r => r >= 800 && r <= 1200),String(asked));
     await page.waitForSelector('.cm-content');
     await click('#run');
     await page.waitForSelector('#round .tried');
@@ -206,7 +209,17 @@ module.exports = async (open, assert) => {
     // Someone who never said which language they write is asked once.
     await page.evaluate(() => { for (const k of ['langs','started']) localStorage.removeItem('verd.' + k); });
     await click('#prepare');
+    // It says what it asks, ticks nothing, and offers Python first.
+    const question = await page.evaluate(() => { const o = document.querySelector('.pickMenu [role=option]'); return [o.dataset.heading,getComputedStyle(o,'::after').content,getComputedStyle(o).overflow,o.textContent,document.querySelectorAll('.pickMenu .chosen').length]; });
+    assert.deepEqual(question,['Which language do you write in?','"Which language do you write in?"','visible','Python',0]);
     await click('.pickMenu [role=option]:has-text("Python")');
+    await page.waitForSelector('.cm-content');
+    // Saved, asked for from Home, is that list and not the solution left behind.
+    await click('#goHome');
+    await click('[data-view=saved]');
+    await page.waitForFunction(() => !document.body.classList.contains('coding') && !document.body.classList.contains('browsing'));
+    await click('#goHome');
+    await click('#homeLead .primary');
     await page.waitForSelector('.cm-content');
     assert.ok((await sent('edit')).at(-1).includes('python'));
     // Closing the window saves instead of asking.

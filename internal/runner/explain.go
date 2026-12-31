@@ -298,6 +298,10 @@ func Explain(r Result) Explanation {
 						e.Hint = at
 					}
 				}
+				// input() alone is one text; unpacking it goes letter by letter.
+				if m := plainInput.FindStringSubmatch(e.Code); m != nil && m[2] == "" && strings.Contains(m[1], ",") && strings.Contains(flat, "to unpack") {
+					e.Hint = "input() is one piece of text, not separate numbers. Split it and convert each part: " + m[1] + " = map(int, input().split())"
+				}
 				return e
 			}
 		}

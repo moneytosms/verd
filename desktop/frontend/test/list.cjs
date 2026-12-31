@@ -121,7 +121,7 @@ module.exports = async (open, assert) => {
 
     // Palette: synonyms, hostile names, highlight.
     await press('Control+k');
-    for (const [q,want] of [['help',/Help and setup/],['theme',/Change theme|Theme: /],['dark',/Theme: verd Dark/],['dracula',/Theme: Dracula/],['stats',/Progress/],['settings',/Settings/],['run',/Start solving/],['submit',/Start solving/]]) {
+    for (const [q,want] of [['help',/Help and setup/],['theme',/Themes, with a preview/],['dark',/Theme: verd Dark/],['dracula',/Theme: Dracula/],['stats',/Progress/],['settings',/Settings/],['run',/Start solving/],['submit',/Start solving/]]) {
       await page.fill('#action',q);
       assert.match(await text('#choices [aria-selected=true]'),want,q);
     }

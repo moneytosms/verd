@@ -57,8 +57,9 @@ func TestUnconvertedInput(t *testing.T) {
 		"a = input().split()\nprint(a[0] + 1)\n":                 "list(map(int, input().split()))",
 		"p, q = input().split()\nprint(q - p)\n":                 "Line 1 reads text, not numbers. If they are numbers, write: p, q = map(int, input().split())",
 		"w = input()\nprint(w[0] + len(w) - 2 + w[-1])\n":        "str(len(w) - 2)",
-		"n = input()\nprint(n > 3)\n":                            "n = int(input())",
-		"n = input()\nm = input()\nprint(n > 3)\n":               "One value here is text",
+		"m, n = input()\n":                         "m, n = map(int, input().split())",
+		"n = input()\nprint(n > 3)\n":              "n = int(input())",
+		"n = input()\nm = input()\nprint(n > 3)\n": "One value here is text",
 	} {
 		if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 			t.Fatal(err)
@@ -67,6 +68,9 @@ func TestUnconvertedInput(t *testing.T) {
 		e := Explain(Result{Verdict: RE, ExitCode: 1, Stderr: fmt.Sprintf("Traceback (most recent call last):\n  File %q, line %d, in <module>\nTypeError: can only concatenate str (not \"int\") to str\n", path, line)})
 		if strings.Contains(src, "m = input") {
 			e = Explain(Result{Verdict: RE, ExitCode: 1, Stderr: fmt.Sprintf("  File %q, line %d, in <module>\nTypeError: '>' not supported between instances of 'str' and 'int'\n", path, line)})
+		}
+		if src == "m, n = input()\n" {
+			e = Explain(Result{Verdict: RE, ExitCode: 1, Stderr: fmt.Sprintf("  File %q, line 1, in <module>\nValueError: too many values to unpack (expected 2)\n", path)})
 		}
 		if strings.Contains(src, "p, q") {
 			e = Explain(Result{Verdict: RE, ExitCode: 1, Stderr: fmt.Sprintf("  File %q, line %d, in <module>\nTypeError: unsupported operand type(s) for -: 'str' and 'str'\n", path, line)})

@@ -79,8 +79,8 @@ export async function askDrill() {
       // Easier first, like a real contest: one problem from each step up the range.
       const step = Math.max(100,(max - min) / last.count), ids = [];
       for (let i = 0; i < last.count; i++) {
-        const lo = Math.ceil((min + i * step) / 100) * 100;
-        const p = classics() && classicPick(last.level === 'Easy' || i === 0 && last.count > 1,ids) || [[lo,lo + step],[min,max + 200]].map(([a,b]) => pick({min:a,max:b,tags:last.topic ? [last.topic] : [],avoid:ids,without:avoided()})).find(Boolean);
+        const lo = Math.min(max,Math.ceil((min + i * step) / 100) * 100);
+        const p = classics() && classicPick(last.level === 'Easy' || i === 0 && last.count > 1,ids) || [[lo,Math.min(max,lo + step)],[min,max]].map(([a,b]) => pick({min:a,max:b,tags:last.topic ? [last.topic] : [],avoid:ids,without:avoided()})).find(Boolean);
         if (p) ids.push(p.id);
       }
       if (ids.length < last.count) return void (note.textContent = 'There are not enough unsolved problems for this. Try another topic or difficulty.');

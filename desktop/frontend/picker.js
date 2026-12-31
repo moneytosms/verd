@@ -54,7 +54,8 @@ export function offer(anchor, texts, chosen, run, headings = {}) {
     const node = el('div',i === chosen ? 'chosen' : '',text);
     node.id = 'pick' + i;
     node.setAttribute('role','option');
-    if (headings[i]) node.dataset.heading = headings[i];
+    // The heading is drawn above the option, so the menu has to be told its width.
+    if (headings[i]) { node.dataset.heading = headings[i]; node.style.minWidth = 'calc(' + headings[i].length * .46 + 'rem + 20px)'; }
     menu.append(node);
   });
   menu.onpointermove = e => { const i = [...menu.children].indexOf(e.target); if (i >= 0 && i !== at) point(i); };

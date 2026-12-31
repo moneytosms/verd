@@ -331,11 +331,12 @@ function update({keep = false} = {}) {
   if (!items.length) {
     list.removeAttribute('role');
     list.replaceChildren(emptyState(q));
+    list.tabIndex = -1; // nothing to move through, so Tab goes to its button
     for (const id of ['results','search']) $(id).removeAttribute('aria-activedescendant');
     scrolled = 0;
     return;
   }
-  if (sheet.parentElement !== list) { list.setAttribute('role','listbox'); list.replaceChildren(sheet); }
+  if (sheet.parentElement !== list) { list.tabIndex = 0; list.setAttribute('role','listbox'); list.replaceChildren(sheet); }
   sheet.style.height = offset(items.length - 1) + height(items.length - 1) + 'px';
   if (keep) {
     const i = at ? items.findIndex(item => item.p?.id === at) : -1;
@@ -399,6 +400,8 @@ export function listMove(how, times = 1) {
 function closeDrawer() {
   if (!document.body.classList.contains('browsing')) return false;
   document.body.classList.remove('browsing');
+  // The solution is what you are looking at now, not that list.
+  for (const b of all('nav [data-view]')) pressed(b,b.dataset.view === 'library');
   document.querySelector('.cm-content')?.focus();
   return true;
 }
@@ -725,6 +728,8 @@ export function catalog(open) {
     const name = b.dataset.view;
     const has = c => document.body.classList.contains(c);
     if (has('coding') && view === name && has('browsing')) return closeDrawer();
+    // From another page the list stands by itself, without the solution left behind.
+    if (page() !== 'problem' && name !== 'library') document.dispatchEvent(new Event('verd:rest'));
     show('problem');
     // Asked after show(): from another page, that is what brings the open solution back.
     const coding = has('coding');

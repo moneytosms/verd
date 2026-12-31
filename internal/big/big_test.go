@@ -17,6 +17,7 @@ func TestMake(t *testing.T) {
 		{"array", input + "The first line contains $$$n$$$ and $$$t$$$ ($$$1 \\le n \\le 10^5$$$; $$$1 \\le t \\le 10^9$$$), then $$$a_1, a_2, \\ldots, a_n$$$ ($$$1 \\le a_i \\le 10^4$$$).", []string{"4 5\n3 1 2 1\n", "3 3\n2 2 3\n"}, 100000, "100000 125000\n"},
 		{"cases", input + "The first line is the number of test cases <i>t</i> (1 ≤ <i>t</i> ≤ 10<sup>4</sup>). Then <i>n</i> (1 ≤ <i>n</i> ≤ 2·10<sup>5</sup>) and <i>a</i><sub>1</sub> (-10<sup>9</sup> ≤ <i>a</i><sub>i</sub> ≤ 10<sup>9</sup>). It is guaranteed that the sum of n is small.", []string{"2\n3\n1 5 2\n1\n-4\n"}, 200000, "1\n200000\n"},
 		{"small", input + "$$$n$$$ ($$$1 \\le n \\le 100$$$) and $$$a_i$$$ ($$$1 \\le a_i \\le 100$$$)", []string{"2\n1 2\n"}, 0, ""},
+		{"knapsack", "<p>$$$n$$$ and $$$x$$$</p><ul><li>$$$1 \\le n \\le 1000$$$</li>\n<li>$$$1 \\le x \\le 10^5$$$</li>\n<li>$$$1 \\le h_i, s_i \\le 1000$$$</li></ul>", []string{"4 10\n4 8 5 3\n5 12 8 1\n"}, 1000, "1000 100000\n"},
 		{"promise", input + "$$$n$$$ ($$$1 \\le n \\le 10^5$$$), $$$a_i$$$ ($$$1 \\le a_i \\le 100$$$). It is guaranteed that an answer exists.", []string{"2\n1 2\n"}, 0, ""},
 		{"unknown shape", input + "$$$n$$$ ($$$1 \\le n \\le 10^5$$$), $$$a_i$$$ ($$$1 \\le a_i \\le 100$$$)", []string{"2\n1 2 3\n"}, 0, ""},
 	} {

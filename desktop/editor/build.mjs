@@ -25,8 +25,9 @@ const classes={name:'vim-classes',setup(b){b.onLoad({filter:/codemirror-vim-core
     ["    { keys: '<C-w>', type: 'idle', context: 'normal' },\n",""],
     // Ctrl+W and Ctrl+U while typing correct a slip; what was yanked stays.
     ["vimGlobalState.registerController.pushText(\n          args.registerName, 'delete', text,","if (!vim.insertMode) vimGlobalState.registerController.pushText(\n          args.registerName, 'delete', text,"],
-    // Leaving a block insert puts the cursor back at the corner of the block.
-    ["selectForInsert(cm, head, height);","selectForInsert(cm, head, height);\n      vim.blockCorner = insertAt == 'startOfSelectedArea' && height > 1 ? head : null;"],
+    // Leaving a block insert puts the cursor back at the corner of the block, and lines
+    // too short to reach the block get nothing.
+    ["selectForInsert(cm, head, height);","selectForInsert(cm, head, height);\n      vim.blockCorner = insertAt == 'startOfSelectedArea' && height > 1 ? head : null;\n      if (vim.blockCorner) {\n        var own = cm.listSelections().filter(function(s, i) { return !i || s.head.ch === head.ch && cm.getLine(s.head.line).length > head.ch; });\n        cm.setSelections(own, 0);\n      }"],
     ["cm.setCursor(cm.getCursor().line, cm.getCursor().ch-1);","if (vim.blockCorner) cm.setCursor(vim.blockCorner);\n      else cm.setCursor(cm.getCursor().line, cm.getCursor().ch-1);\n      vim.blockCorner = null;"],
     ["showConfirm(cm, lineCount + ' lines yanked'","if (lineCount > 2) showConfirm(cm, lineCount + ' lines yanked'"]
   ]) {

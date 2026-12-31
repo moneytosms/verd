@@ -4,7 +4,7 @@ import {focusSearch, listMove, step, recents, problemOption, reference, isRefere
 import {askDrill} from './drill.js';
 import {openBasics} from './basics.js';
 import {limitTimer} from './timer.js';
-import {activeRound, finishRound, openInRound, stepRound} from './round.js';
+import {activeRound, inRound, finishRound, openInRound, stepRound} from './round.js';
 import {search, archive, lookup, pick, insights, setStatus, forgetInsights} from './archive.js';
 import {show, page} from './pages.js';
 import {closing, focusEditor, reviewLater, addTest, stressTest, next} from './reader.js';
@@ -52,7 +52,7 @@ function commands() {
   const coding = body.classList.contains('coding');
   const here = page();
   const p = here === 'problem' && !$('detail').hidden && currentProblem();
-  const known = p && lookup(p.id);
+  const known = p && lookup(p.id), stays = p && inRound(p.id);
   const tool = (label, id, words, key, suggest) => [label,click(id),words,key,usable(id),suggest];
   const list = [
     tool('Run tests','run','execute check compile test',mod + 'Enter',true),
@@ -76,8 +76,8 @@ function commands() {
     ['Timed practice',askDrill,'timer interview mock contest round clock countdown random virtual','',true,true],
     ['Next problem',next,'another continue forward skip','',Boolean(p) && coding],
     ...[...$('language').options].filter(o => o.value && o.value !== $('language').value && coding).map(o => ['Switch to ' + o.text,() => setSelect('language',o.value),'language lang ' + o.value,'',true]),
-    ['Next problem in the list',() => step(1),'forward','Alt ↓',Boolean(p)],
-    ['Previous problem in the list',() => step(-1),'back','Alt ↑',Boolean(p)],
+    [stays ? 'Next problem of the round' : 'Next problem in the list',() => { if (!stepRound(1)) step(1); },'forward switch','Alt ↓',Boolean(p)],
+    [stays ? 'Previous problem of the round' : 'Previous problem in the list',() => { if (!stepRound(-1)) step(-1); },'back switch','Alt ↑',Boolean(p)],
     known && (known.status === 'solved' ?
       ['Clear the solved mark',() => setMark(known,'clear'),'unsolved undo','',true] :
       ['Mark as solved',() => setMark(known,'solved'),'done accepted ac tick','',true]),
@@ -92,7 +92,7 @@ function commands() {
     ['Codeforces handle and sync',() => { $('settings').click(); $('handle').scrollIntoView({block:'center'}); $('handle').focus(); },'account username login import history solved submissions settings','',true],
     ...(activeRound()?.ids.map((id,i) => ['Problem ' + String.fromCharCode(65 + i) + ' of this round',() => openInRound(id),'contest switch','',true]) || []),
     ...(activeRound() ? [['End this round',finishRound,'contest stop finish timed practice','',true]] : []),
-    ['Change theme',() => ($('themes') || $('settings')).click(),'dark light appearance color colour mode dracula nord solarized gruvbox mint ocean dusk','',true,true],
+    ['Themes, with a preview',() => ($('themes') || $('settings')).click(),'change switch dark light appearance color colour mode dracula nord solarized gruvbox mint ocean dusk','',true,true],
     ['Help and setup',click('setup'),'keyboard shortcuts keys compiler doctor folder workspace extension','?',true],
     ['How to read input',openBasics,'python c++ cpp basics split map int cin help learn','',true],
     ['Take the tour',click('tourStart'),'help introduction walkthrough guide','',true],

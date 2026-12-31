@@ -217,6 +217,12 @@ async function test() {
     await page.keyboard.type('foo bar');
     await keys('Control+w Escape p');
     assert.deepEqual(await code(),['aaa','foo ','aaa']);
+    // An empty line inside the block stays empty.
+    await start('aaa\n\nccc');
+    await keys('Control+v 2 j Shift+I');
+    await page.keyboard.type('# ');
+    await press('Escape');
+    assert.deepEqual(await code(),['# aaa','','# ccc']);
     // Typing through beforeinput reaches every cursor, indentation included.
     await start('aaa\nbbb\nccc');
     await keys('Control+v 2 j Shift+I');

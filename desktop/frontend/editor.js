@@ -128,6 +128,7 @@ export function mountEditor(node, options) {
   const note = () => { clearTimeout(noting); if (editor && !disposed && !options.helper) place(path,editor.leave(),true); };
   const noteSoon = () => { clearTimeout(noting); noting = setTimeout(note,1500); };
   window.addEventListener('pagehide',note);
+  node.addEventListener('keydown',noteSoon); // a mark or a register moves nothing
   let autosave = Boolean(options.autosave), later, saving, failed = false, marks = [];
   const top = element(node,'div','ve-toolbar');
   const name = button(top,'ve-name',path.split('/').pop(),()=>editor?.focus());
@@ -342,7 +343,7 @@ export function mountEditor(node, options) {
   node.addEventListener('keydown',shortcut,true);
   load();
   return {
-    save, focus:()=>editor?.focus(), dirty:()=>changed, autosaves:()=>autosave,
+    save, remember:note, focus:()=>editor?.focus(), dirty:()=>changed, autosaves:()=>autosave,
     discard:load,
     goto:(line,column)=>editor?.goto(line,column),
     diagnostics(items) {
