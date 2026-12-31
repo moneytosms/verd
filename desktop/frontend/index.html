@@ -73,6 +73,7 @@
       <h1 id="view">Problems</h1>
       <output id="count" aria-live="polite"></output>
       <div class="spacer"></div>
+      <button data-icon="copy" id="copyList" title="Copy these problems, with links" aria-label="Copy these problems, with links" hidden></button>
       <button data-icon="refresh" id="refresh" title="Update the problem list" aria-label="Update the problem list"></button>
       <button data-icon="filter" id="filters" title="Filter problems" aria-label="Filter problems" aria-expanded="false" aria-controls="filterbar"></button>
       <button data-icon="close" id="closeCatalog" title="Back to your code (Esc)" aria-label="Back to your code"></button>
@@ -129,9 +130,9 @@
     <header class="row"><h2 id="prefTitle">Settings</h2><button data-icon="close" aria-label="Close settings"></button></header>
     <section class="sheet"><h3>Appearance</h3>
       <div class="field"><span>Theme</span><div class="actions"><button id="themeOpen" class="secondary"></button></div></div>
-      <div class="field"><span>Windows</span>
+      <div class="field"><span>Contrast</span>
         <div class="segments" id="surfaces">
-          <button data-surface="matte">Plain</button>
+          <button data-surface="matte">Normal</button>
           <button data-surface="glass" title="Dialogs let the page show through">Frosted</button>
           <button data-surface="solid" title="Stronger lines and brighter text">High contrast</button>
         </div></div>
@@ -180,6 +181,10 @@
   <dialog id="palette" aria-label="Search everything">
     <div class="searchbox row"><span data-icon="search"></span><input type="search" id="action" role="combobox" aria-expanded="true" aria-controls="choices" aria-label="Search problems and commands" placeholder="Search problems and commands" autocomplete="off" autocapitalize="off" spellcheck="false"><kbd>Esc</kbd></div>
     <div id="choices" role="listbox" aria-label="Results"></div>
+  </dialog>
+  <dialog id="drill" aria-labelledby="drillTitle">
+    <header class="row"><h2 id="drillTitle">Timed practice</h2><button data-icon="close" aria-label="Close timed practice"></button></header>
+    <div id="drillForm"></div>
   </dialog>
   <dialog id="themePicker" aria-labelledby="themeTitle">
     <header class="row"><h2 id="themeTitle">Theme</h2><button data-icon="close" aria-label="Close and keep the current theme"></button></header>

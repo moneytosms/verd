@@ -142,6 +142,18 @@ export function search({query = '',source = '',status = '',min = 0,max = 0,tag =
   const wider = hits.length && !corrected && [...new Set(terms.flatMap(t => aka[t] || []))].filter(t => !terms.includes(t));
   return {hits,corrected:hits.length ? corrected : '',level:[level,wider?.length && 'Also includes ' + wider.join(', ').replace(/, ([^,]*)$/,' and $1') + '.'].filter(Boolean).join(' ')};
 }
+// Whole words that say a difficulty or a topic, so typing them can replace what the menus say.
+export function names(query) {
+  const q = parse(query), tags = new Set(rows.flatMap(p => p.tags));
+  const known = t => aka[t] || tags.has(t) || tags.has(t + 's');
+  return {level:Boolean(q.level || q.min || q.max),topic:q.terms.some(known) || tags.has(q.terms.join(' '))};
+}
+// Both judges. CSES is optional: without it the Codeforces list still stands.
+export async function download() {
+  await request('list',['--limit','1','--refresh']);
+  await request('list',['--limit','1','--source','cses','--refresh']).catch(() => {});
+  await loadArchive(true);
+}
 // A random unsolved problem, weighted to ones that many people have solved.
 export function pick({min = 0,max = 0,tags = [],source = '',avoid} = {}) {
   const pool = rows.filter(p => p.status === 'unsolved' && p.id !== avoid && (!source || p.source === source) &&

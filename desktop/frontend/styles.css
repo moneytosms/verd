@@ -110,6 +110,8 @@ main { position:relative; background:var(--surface); container:main/inline-size 
 @container main (max-width:52rem) { .coding .crumbSource { display:none } }
 @container main (max-width:29rem) { #copyLink { display:none } }
 #crumb { min-width:0 }
+/* An ID cut to 23… is worse than no word beside the bookmark. */
+@container main (max-width:41rem) { #bookmark span { display:none } body:not(.coding) #crumb { flex:0 1 auto; min-width:3.7rem } }
 #crumb strong { font-weight:600; color:var(--ink) }
 #running { color:var(--warm); display:block; flex:0 1 auto; min-width:3rem; max-width:16rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 #running[hidden] { display:none }
@@ -131,7 +133,9 @@ main { position:relative; background:var(--surface); container:main/inline-size 
 .limits,.tags { display:flex; gap:4px 16px; align-items:center; flex-wrap:wrap; font-size:.84rem; color:var(--quiet); margin:10px 0 20px }
 .limits .row { gap:5px }
 .limits summary { padding:0 }
-.tags { gap:4px 12px; margin:4px 0 }
+.limits dl.tags { display:grid; grid-template-columns:max-content minmax(0,1fr); align-items:baseline; gap:4px 14px; margin:6px 0 }
+.tags dt { color:var(--ink); font-weight:500 }
+.tags dd { margin:0; color:var(--text) }
 .story { font:1.03rem/1.65 var(--reader); color:var(--text); white-space:pre-wrap }
 .story h3,.samples h3 { font:650 1.02rem/1.4 var(--sans); margin:24px 0 6px; color:var(--ink) }
 .samples { display:grid; gap:12px; min-width:0 }

@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
@@ -19,7 +20,11 @@ import (
 	"github.com/moneytosms/verd/internal/cf"
 )
 
-type solution struct{ id, lang string }
+type solution struct {
+	id, lang string
+	// main is the solution a brute or gen file belongs to; helper is which of them this is.
+	main, helper string
+}
 
 func (a *App) prepare(response payload) {
 	r, _ := response["result"].(payload)
@@ -31,7 +36,28 @@ func (a *App) prepare(response payload) {
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	a.prepared[path] = solution{id, lang}
+	a.prepared[path] = solution{id: id, lang: lang}
+}
+
+// The two stress helpers sit beside a prepared solution. Only their two names are
+// ever editable, and only while that solution is.
+func (a *App) prepareHelpers(main string, response payload) {
+	r, _ := response["result"].(payload)
+	files, _ := r["files"].([]any)
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	owner, ok := a.prepared[main]
+	if !ok {
+		return
+	}
+	for _, f := range files {
+		m, _ := f.(payload)
+		kind, _ := m["kind"].(string)
+		path, _ := m["path"].(string)
+		if (kind == "gen" || kind == "brute") && path == filepath.Join(filepath.Dir(main), kind+filepath.Ext(main)) {
+			a.prepared[path] = solution{owner.id, owner.lang, main, kind}
+		}
+	}
 }
 
 var revisionPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
@@ -49,10 +75,17 @@ func (a *App) editSource(action string, args []string) payload {
 	a.mu.Lock()
 	ref, ok := a.prepared[path]
 	a.mu.Unlock()
-	if !ok || !a.authorized(path) {
+	main := path
+	if ref.main != "" {
+		main = ref.main
+	}
+	if !ok || !a.authorized(main) {
 		return failure("file", "Prepare this solution again before editing.")
 	}
 	argv := []string{"api", action, ref.id, "--lang", ref.lang}
+	if ref.helper != "" {
+		argv = append(argv, "--helper", ref.helper)
+	}
 	var input io.Reader
 	if action == "save" {
 		if !revisionPattern.MatchString(args[1]) || len(args[2]) > 1<<20 || !utf8.ValidString(args[2]) || strings.IndexByte(args[2], 0) >= 0 {

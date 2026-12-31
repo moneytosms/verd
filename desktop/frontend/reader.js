@@ -2,7 +2,9 @@ import {$, save, load, el, group, button, block, icon, pressed, copy, message, r
 import {formatted,clearDiagrams} from './statement.js';
 import {workbench} from './workbench.js';
 import {testPanel} from './cases.js';
-import {startTimer, parkTimer, stopTimer, refreshTimer} from './timer.js';
+import {startTimer, parkTimer, stopTimer, refreshTimer, limitTimer, ranTimer} from './timer.js';
+import {outcome} from './drill.js';
+import {meanings} from './topics.js';
 import {archive, insights, lookup, pick, setStatus, forgetInsights} from './archive.js';
 import {crumb, sourceName, reference, mark} from './catalog.js';
 import {show} from './pages.js';
@@ -83,7 +85,7 @@ function story(p) {
 }
 function heading(p) {
   const limits = group('limits');
-  limits.append(el('span','num',p.id),el('span','',sourceName(p)));
+  limits.append(el('span','num',p.id === '0First' ? 'Lesson' : p.id),el('span','',p.id === '0First' ? 'verd' : sourceName(p)));
   if (!prefs.spoilers && p.rating) {
     const rating = el('b',ratingClass(p.rating),String(p.rating));
     rating.title = ratingHelp;
@@ -104,7 +106,9 @@ function heading(p) {
   }
   if (!prefs.spoilers && p.tags?.length) {
     const tags = el('details','topics');
-    tags.append(el('summary','','Topics'),group('tags',...p.tags.map(t => el('span','',t))));
+    const list = el('dl','tags');
+    for (const t of p.tags) list.append(el('dt','',t),el('dd','',meanings[t] || ''));
+    tags.append(el('summary','','Topics, a hint'),list);
     limits.append(tags);
   }
   return [el('h2','',p.name || p.id),limits];
@@ -135,8 +139,9 @@ function next() {
   const source = lookup(p.id)?.source || (p.id.startsWith('cses:') ? 'cses' : 'cf');
   const near = p.rating ? {min:p.rating,max:p.rating + 200} : {};
   const found = (p.tags?.length && pick({...near,tags:p.tags,source,avoid:p.id})) || pick({...near,source,avoid:p.id});
-  if (!found) return archive().length ? toast('No unsolved problem near this one. Pick from the list.') :
-    toast('Real problems come from a list you download once.',['Download it',() => { show('home'); document.querySelector('.getList')?.click(); }]);
+  if (!found && archive().length) return toast('No unsolved problem near this one. Pick from the list.');
+  // Home says what the list is and offers the download, for as long as you need to read it.
+  if (!found) { show('home'); return toast('Real problems come from a list you download once, here.'); }
   read(found.url || found.id);
 }
 const context = {heading,story,request,reviewed,next,run:() => run(),submit:() => $('reviewSolution')?.click(),edited:() => actionBar()};
@@ -202,6 +207,7 @@ export function redraw() {
   page.editor?.updateIntelligence(prefs.intelligence);
   page.editor?.updateAutosave(prefs.autosave);
   if (page.bench) {
+    page.bench.updateHelpers();
     page.bench.refresh();
     actionBar();
     return;
@@ -380,6 +386,14 @@ async function prepare() {
     }
   }
 }
+export const stressTest = () => page?.bench?.stress();
+// Timed practice: open, start solving, set the clock.
+export async function solveIn(target, minutes) {
+  await read(target);
+  if (page?.p.id !== idOf(target) && page?.p.url !== target) return;
+  if (!page.path) await prepare();
+  if (page.path) limitTimer(minutes);
+}
 async function run() {
   if (lastRun?.running || !page?.path || page.p.interactive) return;
   const state = page;
@@ -416,11 +430,12 @@ async function run() {
     clearInterval(timer);
     state.running = false;
     $('running').textContent = 'Back to ' + (state.p.name || state.p.id) + (!state.result ? '' : state.result.verdict === 'AC' ? ': passed' : ': not passed yet');
+    state.timed = outcome(state.result && ranTimer(state.p.id,state.result.verdict === 'AC'));
     if (state.result?.verdict === 'AC') {
       state.solvedIn = prefs.showTimer ? stopTimer(state.p.id) : '';
       if (state.p.id === '0First') save('lesson',true);
-      else {
-        save('passed',{...load('passed',{}),[state.p.id]:Date.now()});
+      save('passed',{...load('passed',{}),[state.p.id]:Date.now()});
+      if (state.p.id !== '0First') {
         if (state.solvedIn) save('times',{...load('times',{}),[state.p.id]:state.solvedIn});
       }
       forgetInsights();

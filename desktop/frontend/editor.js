@@ -101,7 +101,7 @@ export function mountEditor(node, options) {
   let autosave = Boolean(options.autosave), later, saving, failed = false, marks = [];
   const top = element(node,'div','ve-toolbar');
   const name = button(top,'ve-name',path.split('/').pop(),()=>editor?.focus());
-  name.id = 'editor';
+  if (!options.helper) name.id = 'editor';
   name.prepend(icon('code'));
   name.title = path;
   const meta = options.metadata || top;
@@ -118,17 +118,17 @@ export function mountEditor(node, options) {
   }
   element(top,'div','spacer');
   const reload = button(top,'ve-reload','',()=>changed?confirmReload(node,load):load());
-  reload.id = 'reloadSolution';
+  if (!options.helper) reload.id = 'reloadSolution';
   reload.title = 'Reload from disk';
   reload.setAttribute('aria-label',reload.title);
   reload.append(icon('refresh'));
   const write = button(top,'ve-save','',save);
-  write.id = 'saveSolution';
+  if (!options.helper) write.id = 'saveSolution';
   write.setAttribute('aria-label','Save solution');
   write.prepend(icon('disk'));
   write.title = 'Save (Ctrl / Cmd + S)';
   const submit = button(options.actions || top,'ve-review secondary','Submit',openReview);
-  submit.id = 'reviewSolution';
+  if (!options.helper) submit.id = 'reviewSolution';
   submit.hidden = !url;
   submit.prepend(icon('submit'));
   submit.title = 'Submit: copy your code and open the judge';
@@ -180,7 +180,7 @@ export function mountEditor(node, options) {
   function mark(value) {
     if (value !== changed) {
       changed = value;
-      window.runtime?.EventsEmit?.('verd:dirty',changed);
+      if (!options.helper) window.runtime?.EventsEmit?.('verd:dirty',changed);
     }
     sync();
   }
@@ -341,6 +341,8 @@ export function mountEditor(node, options) {
       editor?.vim(vim).catch(showError);
     },
     dispose() {
+      // A helper has no unsaved-draft question to ask, so its last words go straight to disk.
+      if (options.helper && changed && editor) request('save',[path,revision,editor.doc().sliceString(0,editor.doc().length,eol)]).catch(() => {});
       disposed = true;
       clearTimeout(later);
       window.removeEventListener('blur',flush);

@@ -1,10 +1,13 @@
-import {button, copy, el, group, message, mod, request, toast} from './ui.js';
+import {button, copy, el, group, message, mod, request, toast,pressed} from './ui.js';
+import {canStress, openStress, stressView} from './stress.js';
 import {compare, pane, reveal, sentence} from './diff.js';
 
 // The test panel: a strip with one segment per test, and the selected test.
 // Everything from the judge, the disk or the compiler goes in as text.
 const names = {AC:'Accepted',WA:'Wrong answer',CE:'Compile error',TLE:'Time limit exceeded',
   MLE:'Memory limit exceeded',RE:'Runtime error','??':'Not judged'};
+// On the small tabs: a word, not a judge's abbreviation.
+const short = {AC:'',WA:'wrong',RE:'crashed',TLE:'too slow',MLE:'memory',CE:'','??':'no answer'};
 const key = name => String(name).toLowerCase().replace(/[\s_-]+/g,'-');
 const pretty = name => key(name).replace(/^(sample|custom)-/,(_,kind) => kind === 'sample' ? 'Sample ' : 'Custom ');
 const megabytes = n => Number(n.toFixed(1)) + ' MB';
@@ -69,7 +72,7 @@ function why(result, diff, p) {
   if (v === 'TLE') return 'Too slow: stopped after ' + (result.time_ms ?? '?') + ' ms' + (p.time_limit_ms ? ', the limit is ' + p.time_limit_ms + ' ms' : '') + '.';
   if (v === 'MLE') return 'Out of memory: used ' + megabytes(result.memory_mb || 0) + (p.memory_limit_mb ? ', the limit is ' + p.memory_limit_mb + ' MB' : '') + '.';
   const f = v === 'RE' && fault(result.stderr);
-  if (f) return f.text + (f.line ? ', on line ' + f.line : '') + '.';
+  if (f) return (f.line ? 'Line ' + f.line + ': ' : '') + f.text + (/[.?!]$/.test(f.text) ? '' : '.');
   if (v === 'RE') return 'Your program crashed' + (result.detail ? ' (' + result.detail + ')' : '') + '.';
   if (v === '??') return 'This test has no expected output to compare with.';
   return '';
@@ -109,7 +112,7 @@ export function testPanel(state, ctx) {
       title.classList.add('good','accepted');
       const old = outdated();
       if (old) head.append(el('span','tp-old','You changed the code since this run'));
-      else if (state.solvedIn) head.append(el('span','quiet num','in ' + state.solvedIn));
+      else if (state.solvedIn) head.append(el('span','quiet num','in ' + state.solvedIn + (state.timed ? ', ' + state.timed : '')));
       head.append(el('div','spacer'));
       if (state.p.id === '0First') head.append(el('span','quiet','Practice only, nothing to submit.'));
       else if (state.p.url) head.append(button('Submit',ctx.submit,(state.draft || old ? 'secondary' : 'primary') + ' tp-submit'));
@@ -138,11 +141,11 @@ export function testPanel(state, ctx) {
       const v = row.result?.verdict;
       const tab = button('',() => select(row.key),'tp-seg ' + (state.running ? 'busy' : !v || v === '??' ? 'none' : v === 'AC' ? 'ac' : 'no'));
       tab.setAttribute('role','tab');
-      tab.setAttribute('aria-selected',String(row.key === state.selected && !state.draft));
+      tab.setAttribute('aria-selected',String(row.key === state.selected && !state.draft && !state.stress?.shown));
       tab.tabIndex = row.key === state.selected ? 0 : -1;
       tab.dataset.key = row.key;
       if (v) tab.title = (unread ? 'Not run' : names[v] || v) + (i < 9 ? ' (Alt ' + (i + 1) + ')' : '');
-      tab.append(el('b','',pretty(row.key)),el('small','num',unread ? 'not run' : v ? [v === 'AC' ? '' : v,row.result.time_ms != null ? row.result.time_ms + ' ms' : ''].filter(Boolean).join(' ') : ''));
+      tab.append(el('b','',pretty(row.key)),el('small','num',unread ? 'not run' : v ? [short[v] ?? v,row.result.time_ms != null ? row.result.time_ms + ' ms' : ''].filter(Boolean).join(' ') : ''));
       // The strip fills test by test, never taking more than a quarter second.
       if (fresh) { tab.classList.add('fill'); tab.style.animationDelay = Math.round(i * Math.min(50,130 / list.length)) + 'ms'; }
       bar.append(tab);
@@ -158,14 +161,30 @@ export function testPanel(state, ctx) {
     };
     tabs.append(bar);
     if (state.path && !state.p.interactive) tabs.append(button('Add a test',() => edit({name:'',input:'',expected:''}),'link tp-add','plus'));
+    if (canStress(state) && state.p.id !== '0First') {
+      const b = button('Stress test',() => stress(!state.stress?.shown),'link tp-openStress','find');
+      b.title = 'Try random inputs until one breaks your code';
+      pressed(b,Boolean(state.stress?.shown));
+      tabs.append(b);
+    }
     return tabs;
   }
+  async function stress(on = true) {
+    if (!on) { state.stress.shown = false; return update(); }
+    try { await openStress(state); } catch (err) { return toast(message(err)); }
+    state.draft = null;
+    if (dead) return;
+    ctx.files?.();
+    update();
+  }
   function select(k) {
+    if (state.stress) state.stress.shown = false;
     state.selected = k;
     state.draft = null;
     update();
   }
   function edit(draft) {
+    if (state.stress) state.stress.shown = false;
     state.draft = draft;
     update();
     node.querySelector('textarea')?.focus();
@@ -258,7 +277,10 @@ export function testPanel(state, ctx) {
     const spent = ran ? el('span','quiet num tp-usage',usage(result)) : null;
     if (text) {
       box.append(group('tp-line',el('p','tp-why',text),spent));
-      if (result.hint) box.append(el('p','tp-hint',result.hint));
+      // Printing nothing at all is nearly always a print that was never reached.
+      const silent = result.verdict === 'WA' && !(result.actual || '').trim() && expected.trim();
+      const hint = result.hint || (silent ? 'Your program finished without printing anything for this input. Check that the line that prints is reached, and is not inside an if or a loop that was skipped.' : '');
+      if (hint) box.append(el('p','tp-hint',hint));
     }
     if (part && state.path) {
       const only = button('Make case ' + nth + ' its own test',() => edit({name:'',input:'1\n' + part.text,expected:expected.trim().split('\n')[nth - 1]}),'link','plus');
@@ -272,8 +294,8 @@ export function testPanel(state, ctx) {
     box.append(cols);
     if (result?.stderr) {
       const d = el('details','tp-stderr');
-      d.open = result.verdict === 'RE';
-      d.append(el('summary','','Standard error'),pane(result.stderr.replace(/File ".*[\\/]/g,'File "')));
+      d.open = true;
+      d.append(el('summary','',result.verdict === 'RE' ? 'Full error message' : 'Debug output (stderr)'),pane(result.stderr.replace(/File ".*[\\/]/g,'File "')));
       box.append(d);
     }
     const tools = group('tp-tools');
@@ -307,6 +329,11 @@ export function testPanel(state, ctx) {
     const {result,draft,p} = state;
     if (p.interactive) body.append(el('p','report','Interactive problems cannot be tested locally.'));
     else if (draft) body.append(form());
+    else if (state.stress?.shown) body.append(stressView(state,ctx,{column,update:() => { if (!dead) update(); },save:async r => {
+      state.stress.shown = false;
+      ctx.showFile?.('main');
+      await write({name:'',input:r.input,expected:r.expected},true);
+    }}));
     else if (result?.compile_error) body.append(compileError());
     else if (row) body.append(detail(row));
     else body.append(el('p','report',state.path ? 'No tests yet. Add one to check your program.' : 'Start solving to run these tests.'));
@@ -316,7 +343,7 @@ export function testPanel(state, ctx) {
       body.append(el('p','quiet tp-note',result.verdict === 'AC' && judge ? 'Run on this computer. To have it judged on more tests, Submit copies your code and opens ' + judge + ', where you need a free account.' : 'Run on this computer. Nothing was sent anywhere.'));
     }
     node.classList.toggle('won',result?.verdict === 'AC' && !state.running);
-    node.replaceChildren(headline(list),...((list.length || state.path) && !(result?.compile_error && !draft) ? [strip(list)] : []),body);
+    node.replaceChildren(headline(list),...((list.length || state.path) && !(result?.compile_error && !draft && !state.stress?.shown) ? [strip(list)] : []),body);
     node.classList.toggle('outdated',outdated());
     // Redrawing must not drop the keyboard out of the panel.
     if (held && !draft && !node.contains(document.activeElement)) (node.querySelector('.tp-seg[aria-selected=true]') || node.querySelector('.tp-add'))?.focus();
@@ -324,7 +351,7 @@ export function testPanel(state, ctx) {
     if (node.offsetParent) for (const pre of node.querySelectorAll('pre')) reveal(pre);
   }
   update();
-  return {node,update,dispose() { dead = true; }};
+  return {node,update,stress,dispose() { dead = true; }};
 }
 export const summary = state => state.running ? 'Running…' : state.error ? 'Stopped' : state.result ?
   [names[state.result.verdict] || state.result.verdict,state.result.total ? state.result.passed + '/' + state.result.total : ''].filter(Boolean).join(' · ') : '';

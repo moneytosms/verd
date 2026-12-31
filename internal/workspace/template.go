@@ -65,6 +65,8 @@ type TemplateVars struct {
 	Time    string // 15:04
 	// DateTime is "2006-01-02 15:04".
 	DateTime string
+	// Single is set when the statement is known to hold one test per input, so there is no count to read.
+	Single bool
 }
 
 func NewVars(contest int, index, name, handle string, now time.Time) TemplateVars {

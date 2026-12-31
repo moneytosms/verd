@@ -206,6 +206,20 @@ module.exports = async (open,assert) => {
     await click('#run.primary');
     await page.waitForSelector('.tp-submit.primary');
     assert.equal(await page.isVisible('#reviewSolution'),false,'one Submit at a time');
+    // Stress test: the helpers open as tabs, and what it finds becomes a test.
+    await click('.tp-openStress');
+    await page.waitForSelector('.tp-stress');
+    await click('.tp-step button:has-text("brute.cpp")');
+    assert.equal(await page.locator('.ve-pane:visible').count(),1);
+    assert.equal(await page.textContent('.ve-name:visible'),'brute.cpp');
+    await click('.tp-tools button:has-text("Find a failing input")');
+    await page.waitForSelector('.tp-stress .tp-cols');
+    assert.match(await page.textContent('.tp-stress'),/The answers differ on input 14/);
+    assert.equal(await page.textContent('.tp-stress .tp-col:nth-child(3) mark.first'),'2');
+    await click('.tp-stress button:has-text("Save as a test")');
+    await page.waitForFunction(() => window.calls.some(c => c[0] === 'cases' && c[1][0] === 'save' && c[1][3] === '2 3\n1 2\n'));
+    assert.equal(await page.textContent('.ve-name:visible'),'main.cpp');
+    await page.waitForFunction(() => !document.querySelector('.tp-stress'));
     // Submission: nothing leaves until the one primary button.
     await click('.tp-submit');
     await page.waitForSelector('.ve-source');

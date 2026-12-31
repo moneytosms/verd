@@ -56,7 +56,7 @@ function review(item) {
   if (removing.has('redo' + item.path)) return removed('redo',item,'removed from the queue.');
   const p = problem(item);
   const later = button('Not today',() => act('redo',['later',item.path]),'link');
-  later.title = 'Ask again in 1, 3, 7, then 14 days';
+  later.title = 'Puts it off: by a day the first time, then 3, 7 and 14 days';
   const done = button('Done',() => remove('redo','done',item),'link');
   done.title = 'Remove from the queue';
   for (const b of [later,done]) b.setAttribute('aria-label',b.textContent + ': ' + item.id);
@@ -65,7 +65,8 @@ function review(item) {
 }
 
 function detail(item, state) {
-  const [, explain] = words[item.verdict] || [item.verdict,''];
+  const [, about] = words[item.verdict] || [item.verdict,''];
+  const explain = state.data?.hint || about;
   const box = group('caseDetail',el('p','',explain));
   if (state.error) box.append(el('p','bad',state.error));
   const d = state.data;
@@ -131,7 +132,7 @@ function render() {
     redo.append(el('p','empty','Nothing here yet. When a problem was hard, open it and choose Review later under its name. It comes back the next day so you can solve it again from memory.'),
       group('actions',last ? button('Open your last problem, ' + (last.name || last.id),() => read(reference(last)),'secondary') : button('Browse problems',() => document.querySelector('nav [data-view=library]').click(),'secondary')));
   }
-  else redo.append(el('p','quiet','Try these from scratch when they are due. Not today brings one back after 1, 3, 7, then 14 days.'),
+  else redo.append(el('p','quiet','Solve these again from memory when they are due. Not today puts one off, a little longer each time.'),
     ...[...queue].sort((a,b) => a.due - b.due).map(review));
   const failed = el('section');
   failed.append(group('head',el('h2','','Inputs that broke your code')));

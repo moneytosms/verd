@@ -1,7 +1,8 @@
 import {$, el, group, button, icon, load, request, message, prefs, pressed, ratingClass, ratingHelp, save, toast} from './ui.js';
 import {show, page, onPage} from './pages.js';
-import {archive, lookup, ready, onArchive, loadArchive, insights} from './archive.js';
-import {reference, prefetch} from './catalog.js';
+import {archive, lookup, ready, onArchive, download as fetchLists, insights} from './archive.js';
+import {reference, prefetch, isSaved, toggleSaved} from './catalog.js';
+import {askDrill} from './drill.js';
 import {calendar, date} from './charts.js';
 
 // A page is wide enough to set the note beside the name, unlike the list's problemRow.
@@ -94,7 +95,7 @@ async function download() {
   downloading = true;
   downloadError = '';
   render();
-  try { await request('list',['--limit','1','--refresh']); await loadArchive(true); }
+  try { await fetchLists(); }
   catch (err) { downloadError = message(err); }
   downloading = false;
   render();
@@ -148,7 +149,7 @@ function renderNext() {
   const list = box.querySelector('.rows');
   const empty = ready() && !archive().length;
   box.querySelector('h2').textContent = empty ? 'Problems to practise' : history() ? 'Try next' : 'Good first problems';
-  box.querySelector('.link').hidden = empty;
+  for (const b of box.querySelectorAll('.head .link')) b.hidden = empty;
   const about = box.querySelector('.about');
   about.hidden = empty || !ready() || history() || prefs.spoilers;
   box.querySelector('.segments').hidden = !history();
@@ -158,14 +159,23 @@ function renderNext() {
     return list.replaceChildren(group('getProblems',el('p',downloadError ? 'bad' : '',downloadError || 'More than 11,000 problems from Codeforces and CSES, two free practice sites. Download the list once while online; browsing it then works offline.'),get));
   }
   if (!ready() || !archive().length || !stats) return;
-  const key = [mode,!!history(),stats.rating,stats.band,stats.weaknesses,archive().length].join();
+  // The same five until you shuffle or solve one, however often you come back.
+  const key = history() ? [mode,stats.rating,stats.band].join() : 'new';
   const stale = picks.some(c => { const p = lookup(c.id); return !p || p.status === 'solved'; });
-  if (key !== pickKey || stale) { pickKey = key; picks = choose(); }
+  if (key !== pickKey || stale || !picks.length) { pickKey = key; picks = choose(); }
   // The first pick leads the page when there is nothing to continue.
   const rest = (history() && stats.solved || load('lesson',false)) && !lastOpen() ? picks.slice(1) : picks;
   list.replaceChildren(...rest.map(c => {
     const p = lookup(c.id);
-    return row(p,{note:reason(c,p),open:() => read(reference(p))});
+    const keep = button('',() => { toggleSaved(p); paint(); },'keepRow','save');
+    const paint = () => {
+      const on = isSaved(p.id);
+      pressed(keep,on);
+      keep.title = on ? 'Saved. Click to remove it.' : 'Save this problem for later';
+      keep.setAttribute('aria-label',(on ? 'Remove from Saved: ' : 'Save for later: ') + p.name);
+    };
+    paint();
+    return group('keeping',row(p,{note:reason(c,p),open:() => read(reference(p))}),keep);
   }));
   if (!picks.length) list.append(el('p','quiet','Nothing unsolved in this range. Try Easier or Harder.'));
 }
@@ -257,7 +267,7 @@ export function home(open) {
     pressed(b,key === mode);
     segments.append(b);
   }
-  const next = section('Next','Try next',segments,button('Shuffle',() => { pickKey = ''; renderNext(); renderLead(); },'link'));
+  const next = section('Next','Try next',segments,button('Timed practice',askDrill,'link timed','timer'),button('Shuffle',() => { pickKey = ''; renderNext(); renderLead(); },'link'));
   const about = el('p','quiet about','The number is the difficulty: 800 is the easiest, 3500 the hardest.');
   next.querySelector('.rows').before(about);
   const due = section('Due','Due for review',button('Review',() => show('practice'),'link'));

@@ -118,6 +118,22 @@ module.exports = async (open, assert) => {
     await page.keyboard.press('Escape');
     assert.equal(await page.evaluate(() => JSON.stringify(localStorage) + sessionStorage.getItem('fixture.prefs')),stored);
 
+    // Timed practice: a pick, a limit, and a line in Progress about how it went.
+    await click('#goHome');
+    await click('.timed');
+    await click('#drillForm button:has-text("Easy")');
+    await click('#drillForm button:has-text("15 min")');
+    await click('#drillForm .primary');
+    await page.waitForSelector('.cm-content');
+    assert.match(await page.textContent('#timer'),/1[45]:\d\d/);
+    await click('#run');
+    await page.waitForSelector('.tp-why');
+    await click('#stats');
+    assert.match(await page.textContent('#timedPractice .prow'),/not passed yet.*1 run/);
+    // Saving from a list, without opening the problem.
+    await click('#goHome');
+    await click('.keepRow');
+    assert.equal(await page.getAttribute('.keepRow','aria-pressed'),'true');
     // No handle, then no problems at all.
     await page.evaluate(async () => {
       window.noHistory = true;

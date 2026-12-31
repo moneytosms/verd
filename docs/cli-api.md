@@ -107,6 +107,13 @@ not a verdict. Use `verd help api` for human-readable usage.
   custom test. Returns `{name, tests}`.
 - **cases delete FILE --name custom-N** returns `{tests}`. Samples cannot be
   saved over or deleted.
+- **stress files FILE** creates `brute` and `gen` beside a solution if missing
+  and returns `{files: [{kind, path, untouched}]}`. `read` and `save` accept
+  `--helper brute|gen` after `--lang NAME` to edit them.
+- **stress run FILE** tries random inputs for up to 20 seconds. Returns `{kind,
+  iterations, time_ms, seed, input, expected, actual, detail, truncated}`.
+  `kind` is `limit` (no difference found), `mismatch`, `solution-re`,
+  `solution-tle` or `error` (a helper failed).
 - **mark ID solved|clear** sets or removes a manual mark and returns
   `{id, status}`. An accepted submission stays solved after `clear`.
 - **account HANDLE** saves the Codeforces handle to the config; `""` clears it.

@@ -94,12 +94,13 @@ export function workbench(state,ctx) {
     toggle.focus();
   });
   const solution = group('solution',node,row.bar,dock,results);
+  const helpers = new Map(); // brute and gen, once a stress test needs them
   const content = group('workbench',task,col.bar,solution,sheet);
   content.id = 'content';
   $('detail').replaceChildren(content);
   setCoding(true);
   toggle.hidden = false;
-  const panel = testPanel(state,{...ctx,goLine:(number,column) => state.editor?.goto(number,column)});
+  const panel = testPanel(state,{...ctx,files,showFile,saveFiles,goLine:(number,column) => { showFile('main'); state.editor?.goto(number,column); }});
   results.append(panel.node);
   function layout() {
     // A compact viewport presents the same reader in a modal, never a thin
@@ -158,6 +159,41 @@ export function workbench(state,ctx) {
     else panel.update();
     results.scrollTop = 0;
   }
+  // Every open file has its own editor and toolbar; the tabs in each lead to the others.
+  function files() {
+    if (helpers.size) return;
+    const kinds = [['main',path],...state.stress.files.map(f => [f.kind,f.path])];
+    for (const [kind,at] of kinds.slice(1)) {
+      const host = group('editorTab'), says = group('metadata');
+      host.hidden = says.hidden = true;
+      node.after(host);
+      metadata.before(says);
+      const editor = mountEditor(host,{path:at,id:p.id,lang,helper:true,metadata:says,autosave:true,look:prefs,vim:prefs.vim,
+        intelligence:'off',run:() => state.stress.run?.(),quit:() => showFile('main'),request});
+      helpers.set(kind,{host,says,editor});
+    }
+    const hosts = {main:node,...Object.fromEntries([...helpers].map(([kind,h]) => [kind,h.host]))};
+    for (const [kind,host] of Object.entries(hosts)) {
+      const own = host.querySelector('.ve-name');
+      const tabs = kinds.map(([to,at]) => {
+        if (to === kind) return own;
+        const b = button(at.split('/').pop(),() => showFile(to),'ve-other','code');
+        b.title = at;
+        return b;
+      });
+      host.querySelector('.ve-toolbar').prepend(...tabs);
+    }
+  }
+  function showFile(kind) {
+    if (!helpers.has(kind)) { if (!helpers.size) return; kind = 'main'; }
+    node.hidden = metadata.hidden = kind !== 'main';
+    for (const [name,h] of helpers) h.host.hidden = h.says.hidden = name !== kind;
+    (helpers.get(kind)?.editor || state.editor).focus();
+  }
+  async function saveFiles() {
+    const saved = await Promise.all([state.editor,...[...helpers.values()].map(h => h.editor)].map(e => e.save()));
+    return saved.every(Boolean);
+  }
   function refresh() {
     const position = task.scrollTop;
     title.replaceChildren(...heading(p));
@@ -182,10 +218,14 @@ export function workbench(state,ctx) {
   const controls = editorControls(node.querySelector('.ve-toolbar'),metadata,state.editor);
   state.editor.onMode(controls.vimMode);
   if (state.result) state.editor.diagnostics(state.result.diagnostics);
+  if (state.stress) files();
   return {
     refresh,updateTests,
+    stress() { showTests(true); panel.stress(); },
+    updateHelpers() { for (const {editor} of helpers.values()) { editor.updateVim(prefs.vim); editor.updateLook(prefs); } },
     dispose() {
       controls.dispose();
+      for (const {editor} of helpers.values()) editor.dispose();
       panel.dispose();
       narrow.removeEventListener('change',layout);
       $('panel').removeEventListener('click',focusMode);

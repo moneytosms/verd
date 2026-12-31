@@ -61,6 +61,10 @@ func recorder(cfg config.Config, path string) func(practice.Failure) {
 func runRecorded(ctx context.Context, cfg config.Config, spec runner.Spec) <-chan runner.Event {
 	if save := recorder(cfg, spec.Solution); save != nil {
 		spec.OnFailure = func(r runner.Result, in io.Reader) {
+			// Code Python cannot read fails on any input; no input broke it.
+			if runner.Unread(r.Stderr) {
+				return
+			}
 			data, err := io.ReadAll(io.LimitReader(in, practice.MaxCase+1))
 			if err != nil || len(data) > practice.MaxCase {
 				return

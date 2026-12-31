@@ -49,6 +49,28 @@ var specificHints = []struct {
 	{regexp.MustCompile(`signed integer overflow: (.+?) cannot be represented in type '([^']+)'`), func(m []string) string {
 		return fmt.Sprintf("%s overflows %s. Use long long (ll) for values that can exceed about 2e9, and cast before multiplying (1LL * a * b).", m[1], m[2])
 	}},
+	// Python names the mistake; say what to type. input() returning text is behind most first errors.
+	{regexp.MustCompile(`SyntaxError: expected ':'`), func([]string) string {
+		return "A colon is missing. Lines that start with if, for, while, else or def end with one."
+	}},
+	{regexp.MustCompile(`IndentationError: expected an indented block after .*? on line (\d+)`), func(m []string) string {
+		return "Line " + m[1] + " ends with a colon, so the code that belongs to it is indented below it. Press Tab at the start of this line."
+	}},
+	{regexp.MustCompile(`IndentationError: unexpected indent`), func([]string) string {
+		return "This line starts with more spaces than the one above it. Remove them, unless it belongs inside an if or a loop."
+	}},
+	{regexp.MustCompile(`SyntaxError: '(.)' was never closed`), func(m []string) string {
+		return "The " + m[1] + " on this line has no partner. Add the closing bracket."
+	}},
+	{regexp.MustCompile(`SyntaxError: unterminated string literal`), func([]string) string {
+		return "The text on this line has an opening quote but no closing one."
+	}},
+	{regexp.MustCompile(`TypeError: can only concatenate str`), func([]string) string {
+		return "This joins text and a number with +. input() gives you text: use int(input()) for a number, or str(x) to join a number to text."
+	}},
+	{regexp.MustCompile(`TypeError: .*?('str' and '(int|float)'|'(int|float)' and 'str'|'str' object cannot be interpreted as an integer|not all arguments converted during string formatting)`), func([]string) string {
+		return "One value here is text where a number is needed. input() gives you text, so wrap it: int(input()), or map(int, input().split()) for several numbers."
+	}},
 }
 
 // stderrHints are checked in order against stderr; the first match wins, so specific rules come first.
@@ -223,9 +245,19 @@ func location(stderr string) string {
 	return ""
 }
 
-func system(path string) bool {
-	return strings.HasPrefix(path, "/usr/") || strings.HasPrefix(path, "/lib")
+// Unread reports whether Python refused the file itself, so no test ran at all.
+func Unread(stderr string) bool {
+	return unread.MatchString(stderr)
 }
+
+var unread = regexp.MustCompile(`(?m)^(?:Syntax|Indentation|Tab)Error: .*\s*\z`)
+
+func system(path string) bool {
+	return strings.HasPrefix(path, "/usr/") || strings.HasPrefix(path, "/lib") || libcSource.MatchString(path)
+}
+
+// With its debug symbols installed, libc names its files relative to its own source tree.
+var libcSource = regexp.MustCompile(`^(?:\.{0,2}/)*(?:nptl|csu|signal|stdlib|sysdeps|debug|assert|string|malloc|libio)/`)
 
 // sourceLine is the trimmed text of loc ("file:line"), or "".
 func sourceLine(loc string) string {

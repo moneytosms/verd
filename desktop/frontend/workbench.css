@@ -214,3 +214,13 @@ body.coding.browsing main::after { content:''; position:absolute; inset:0; z-ind
 #timer button.late { color:var(--warn); text-decoration:none }
 #bookmark[aria-pressed=true] .icon { fill:currentColor }
 body.coding #bookmark span { display:none }
+.ve-other { font-weight:450; color:var(--quiet); border-radius:0 }
+.ve-other .icon { width:14px; height:14px }
+.solution>.editorTab[hidden],.testDock .metadata[hidden] { display:none }
+.tp-stress { display:grid; gap:2px }
+.tp-stress>.tp-why { padding:2px 12px }
+.tp-step { display:flex; align-items:center; gap:12px; padding:4px 12px }
+.tp-step>button { min-width:9rem; justify-content:flex-start; font-family:var(--mono) }
+.tp-step>div { display:grid }
+.tp-openStress { flex:none }
+@media (max-height:650px) { .results.failed { height:min(max(var(--share),16rem),54%) } }

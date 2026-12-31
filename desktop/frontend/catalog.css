@@ -99,3 +99,4 @@ body.coding:not(.focus):is(.browsing,.tourCatalog) aside#catalog { display:flex;
 .problem .unsave .icon { width:1.05rem; height:1.05rem }
 .problem:has(.unsave) .psub { grid-column-end:3 }
 :root[data-density=compact] .problem .unsave { grid-area:1/4 }
+.problem .unsave { width:auto; min-width:0; padding:0 4px; font-size:.8rem }

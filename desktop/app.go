@@ -354,10 +354,10 @@ func (a *App) run(action string, args []string) payload {
 	if a.cliErr != nil {
 		return failure("install", a.cliErr.Error())
 	}
-	if action == "test" && !a.authorized(args[0]) || (action == "redo" || action == "replay") && len(args) > 1 && !a.authorized(args[1]) {
+	if action == "test" && !a.authorized(args[0]) || (action == "redo" || action == "replay" || action == "stress") && len(args) > 1 && !a.authorized(args[1]) {
 		return blockedFile()
 	}
-	isRun := action == "test" || action == "replay" && args[0] == "run"
+	isRun := action == "test" || (action == "replay" || action == "stress") && args[0] == "run"
 	timeout := 60 * time.Second
 	if isRun {
 		timeout = 5 * time.Minute
@@ -384,6 +384,9 @@ func (a *App) run(action string, args []string) payload {
 	response := execute(ctx, a.path, argv)
 	if action == "problem" && response["ok"] == true {
 		a.diagrams.register(response)
+	}
+	if response["ok"] == true && action == "stress" && args[0] == "files" {
+		a.prepareHelpers(args[1], response)
 	}
 	if response["ok"] == true && (action == "edit" || action == "learn" || action == "redo" || action == "replay") {
 		a.remember(response)

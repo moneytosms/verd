@@ -201,7 +201,7 @@ func apiTarget(ctx context.Context, cfg config.Config, s *store.Store, action st
 			}
 			solution.Path = lesson.Path
 		} else {
-			solution.Path, solution.Line, err = startSolution(cfg, p, lang, load)
+			solution.Path, solution.Line, err = startSolution(cfg, p, lang, singleTest(s, p), load)
 			if err != nil {
 				return nil, problemError("workspace", err)
 			}
@@ -229,6 +229,15 @@ func apiTarget(ctx context.Context, cfg config.Config, s *store.Store, action st
 		r.Samples = append(r.Samples, apiSample{sample.Input, sample.Output})
 	}
 	return r, nil
+}
+
+var manyTests = regexp.MustCompile(`(?i)\b(test cases?|data sets?|number of tests|testcases?)\b`)
+
+// singleTest reports whether a cached statement clearly has one test per input. Unknown is false:
+// the usual loop then stays.
+func singleTest(s *store.Store, p cf.Problem) bool {
+	d, err := s.Detail(p.ContestID, p.Index)
+	return err == nil && d != nil && len(d.Statement) > 0 && !manyTests.MatchString(d.Statement)
 }
 
 // Accept canonical main.<ext> only, not a sibling helper, arbitrary path or

@@ -1,7 +1,7 @@
 import {$, all, el, group, request, message, mod, toast} from './ui.js';
 import {setLanguages, dirty, workspaceChanged} from './reader.js';
 import {editorSettings} from './controls.js';
-import {archive, loadArchive, forgetInsights} from './archive.js';
+import {archive, download, loadArchive, forgetInsights} from './archive.js';
 
 const names = {config:'Settings file',workspace:'Solutions folder',c:'C',cpp:'C++',python:'Python',go:'Go',java:'Java',rust:'Rust',javascript:'JavaScript'};
 export async function doctor() {
@@ -17,11 +17,16 @@ export async function doctor() {
     optional.append(el('summary','','Terminal checks (optional)'));
     $('checks').replaceChildren();
     for (const check of checks || []) {
-      const row = group('check',el('strong','',names[check.name] || check.name),el('span','quiet',check.name === 'workspace' && check.detail === workspace ? 'shown below' : check.detail || ''),
+      const row = group('check',el('strong','',names[check.name] || check.name),el('span','quiet',check.name === 'workspace' && check.detail === workspace ? '' : check.detail || ''),
         el('span',{ok:'good',fail:'bad',warn:'warn'}[check.level],{ok:'Ready',fail:'Missing',warn:'Check'}[check.level] || check.level));
       (['config','workspace',...(languages || [])].includes(check.name) || checks.length < 4 ? $('checks') : optional).append(row);
     }
-    if (optional.children.length > 1) $('checks').append(optional);
+    optional.id = 'optionalChecks';
+    $('optionalChecks')?.remove();
+    // The folder's row last, so its path follows it.
+    const folder = [...$('checks').children].find(r => r.firstChild.textContent === names.workspace);
+    if (folder) $('checks').append(folder);
+    if (optional.children.length > 1) $('choose').parentElement.after(optional);
   } catch (err) { $('checks').textContent = message(err); }
   finally { $('check').disabled = false; }
 }
@@ -69,7 +74,7 @@ export function settings() {
       if (!handle) { status.textContent = 'Handle removed. Your local history is kept.'; return; }
       status.textContent = 'Reading submissions for ' + handle + '…';
       const {submissions} = await request('syncHistory');
-      if (!archive().length) { status.textContent = 'Downloading the problem list…'; await request('list',['--limit','1','--refresh']); }
+      if (!archive().length) { status.textContent = 'Downloading the problem list…'; await download(); }
       status.textContent = submissions ? 'Synced. ' + submissions.toLocaleString() + ' new submissions.' : 'Synced. Nothing new since last time.';
       forgetInsights();
       await loadArchive(true);

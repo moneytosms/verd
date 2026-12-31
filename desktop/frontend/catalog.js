@@ -1,8 +1,8 @@
 /* The problem list: a ruled sheet over the in-memory archive. Only the rows in
    view exist in the DOM, so 12,000 problems cost the same as 20. */
-import {search, onArchive, archive, lookup, ready, loadArchive} from './archive.js';
+import {search, names, download, onArchive, archive, lookup, ready, loadArchive} from './archive.js';
 import {show, page, onPage} from './pages.js';
-import {$, all, el, button, group, icon, pressed, load, save, prefs, root, request, message, toast, ratingClass, ratingHelp} from './ui.js';
+import {$, all, el, button, group, icon, pressed, load, save, prefs, root, message, toast, copy, ratingClass, ratingHelp} from './ui.js';
 import * as reading from './reader.js';
 
 const labels = {library:'Problems', saved:'Saved', recent:'Recent'};
@@ -146,7 +146,7 @@ function paintRow(node, i) {
   } else fill(node,item.p,{terms});
   node.querySelector('.unsave')?.remove();
   if (view === 'saved' && item.p && !item.open) {
-    const b = button('',null,'unsave','close');
+    const b = button('Remove',null,'unsave link');
     b.title = 'Remove from Saved';
     b.setAttribute('aria-label',b.title + ': ' + item.p.id);
     b.tabIndex = -1;
@@ -266,8 +266,12 @@ function emptyState(q) {
     fix.id = 'download';
     fix.disabled = syncing;
   } else if (view !== 'library' && !collections[view].length) {
-    text = view === 'saved' ? 'Nothing saved yet. Press B on a problem to keep it here.' : 'Problems you open are listed here, newest first.';
+    text = view === 'saved' ? 'Nothing saved yet. Open a problem and press Save at the top (or the B key) to keep it here.' : 'Problems you open are listed here, newest first.';
     fix = button('Browse problems',() => setView('library'));
+  } else if (state.source === 'cses' && view === 'library' && !archive().some(p => p.source === 'cses')) {
+    text = 'The CSES list is not on this computer yet. You can also open a CSES problem by its number or link.';
+    fix = button(syncing ? 'Downloading…' : 'Download it',sync,'primary');
+    fix.disabled = syncing;
   } else if (filtering(state) && collect({...fresh(),query:state.query}).hits.length) {
     text = q ? 'Problems match “' + q + '”, but your filters hide all of them.' : 'No problem passes all of these filters.';
     fix = button('Clear filters',clearFilters);
@@ -353,6 +357,12 @@ export function renderRows() {
 let frame = 0, again = false;
 function typed() {
   state.query = $('search').value;
+  // "easy strings" typed under Medium and dp means easy strings.
+  if (state.query && (state.min || state.max || state.tag)) {
+    const said = names(state.query);
+    const patch = {...(said.level ? {min:0,max:0} : {}),...(said.topic ? {tag:''} : {})};
+    if (Object.keys(patch).some(k => state[k])) { Object.assign(state,patch); controls(); }
+  }
   if (frame) { again = true; return; }
   update();
   frame = requestAnimationFrame(flush);
@@ -443,7 +453,7 @@ function clearFilters() {
   update();
 }
 // Bring the open problem into view, for a drawer opened over its editor.
-function reveal() {
+export function reveal() {
   const i = items.findIndex(item => item.p?.id === active);
   if (i >= 0) moveTo(i);
 }
@@ -463,6 +473,7 @@ export function setView(name) {
   $('view').textContent = labels[view];
   $('search').placeholder = view === 'library' ? 'Name, topic, ID or URL' : 'Search ' + view + ' problems';
   $('refresh').hidden = view !== 'library';
+  $('copyList').hidden = view !== 'saved';
   controls();
   const {cursor,top} = state;
   items = [];
@@ -535,10 +546,10 @@ export async function sync() {
   $('count').textContent = 'Updating…';
   if (!before) update();
   try {
-    await request('list',['--limit','1','--refresh']);
-    await loadArchive(true);
+    await download();
     const n = archive().length - before;
-    toast(!before ? archive().length.toLocaleString() + ' problems downloaded.' :
+    const cses = archive().some(p => p.source === 'cses');
+    toast(!cses ? 'cses.fi could not be reached, so only Codeforces problems are listed.' : !before ? archive().length.toLocaleString() + ' problems downloaded.' :
       n > 0 ? n.toLocaleString() + (n === 1 ? ' new problem.' : ' new problems.') : 'The problem list is up to date.');
   } catch (err) { toast(message(err)); }
   finally {
@@ -565,6 +576,18 @@ function bookmarkState() {
   pressed($('bookmark'),saved);
   $('bookmark').lastChild.textContent = saved ? 'Saved' : 'Save';
   $('bookmark').title = (saved ? 'Remove saved problem' : 'Save problem') + ' (B)';
+}
+export function copyList() {
+  const list = items.filter(item => item.p).map(({p}) => [p.id,p.name,!prefs.spoilers && p.rating ? '(' + p.rating + ')' : '',p.url].filter(Boolean).join(' '));
+  return list.length ? copy(list.join('\n')) : toast('Nothing to copy yet.');
+}
+// From a list on another page: keeps or drops a problem without opening it.
+export function toggleSaved(p) {
+  const before = collections.saved, had = isSaved(p.id);
+  const {id,name,url,source,status,tags,rating} = {...p,...lookup(p.id)};
+  const set = list => { collections.saved = list; save('saved',list); bookmarkState(); stale = true; };
+  set(had ? before.filter(i => i.id !== id) : [{id,name,url,source,status,tags,rating,at:Date.now()},...before]);
+  toast(had ? 'Removed ' + id + ' from Saved.' : 'Saved ' + id + '.');
 }
 export const isSaved = id => collections.saved.some(item => item.id === id);
 export const currentProblem = () => current;
@@ -699,6 +722,7 @@ export function catalog(open) {
     $('forget').textContent = 'Recent problems cleared';
   };
   $('refresh').onclick = sync;
+  $('copyList').onclick = copyList;
   onPage('problem',() => {
     // The tour points at the search box and the update button.
     if (view !== 'library' && document.body.classList.contains('touring')) return setView('library');

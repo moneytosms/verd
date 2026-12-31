@@ -53,7 +53,7 @@ export function toast(text, ...actions) {
   node.replaceChildren(el('span','',text),...actions.map(([label,fn]) => button(label,() => { hide(); fn(); },'')));
   node.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(hide,actions.length ? 9000 : 2600);
+  toastTimer = setTimeout(hide,actions.length ? 7000 : 2600);
 }
 // Codeforces colours: newbie, pupil, specialist, expert, master, grandmaster, legend.
 export const ratingHelp = 'Difficulty rating. 800 is the easiest, 3500 the hardest.';

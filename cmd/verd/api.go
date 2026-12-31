@@ -79,7 +79,7 @@ func runAPI(out io.Writer, path string, args []string) error {
 
 func dispatchAPI(ctx context.Context, path string, args []string) (any, error) {
 	if len(args) == 0 {
-		return nil, usageError("expected list, catalog, problem, edit, read, save, test, cases, mark, stats, insights, account, sync or doctor")
+		return nil, usageError("expected list, catalog, problem, edit, read, save, test, cases, stress, mark, stats, insights, account, sync or doctor")
 	}
 	action, rest := args[0], args[1:]
 	if action == "doctor" {
@@ -121,6 +121,8 @@ func dispatchAPI(ctx context.Context, path string, args []string) (any, error) {
 		return apiInsights(cfg, s, time.Now())
 	case "cases":
 		return apiCaseAction(cfg, s, rest, os.Stdin)
+	case "stress":
+		return apiStress(ctx, cfg, s, rest)
 	case "mark":
 		return apiMark(ctx, s, rest)
 	case "sync":

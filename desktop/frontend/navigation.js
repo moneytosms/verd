@@ -1,9 +1,11 @@
 /* Command palette and the app's global keys. */
 import {$, all, el, pressed, prefs, mod, request, message, toast} from './ui.js';
 import {focusSearch, listMove, step, recents, problemOption, reference, isReference, currentProblem, isSaved, setView, sync} from './catalog.js';
+import {askDrill} from './drill.js';
+import {limitTimer} from './timer.js';
 import {search, archive, lookup, pick, insights, setStatus, forgetInsights} from './archive.js';
 import {show, page} from './pages.js';
-import {focusEditor, reviewLater} from './reader.js';
+import {focusEditor, reviewLater, stressTest} from './reader.js';
 
 // Other modules add their own palette entries here: {label, words, run, hint}.
 export const extraCommands = [];
@@ -45,6 +47,7 @@ function setSelect(id, value) {
 
 // [label, run, synonyms, shortcut, available, suggest when the box is empty]
 function commands() {
+  const coding = body.classList.contains('coding');
   const here = page();
   const p = here === 'problem' && !$('detail').hidden && currentProblem();
   const known = p && lookup(p.id);
@@ -65,6 +68,9 @@ function commands() {
     p && p.id !== '0First' && ['Review later',reviewLater,'redo again queue spaced repetition practice','',here === 'problem'],
     tool('Copy problem URL','copyLink','link share',''),
     tool('Focus mode','panel','zen fullscreen hide sidebar distraction','F6'),
+    ...(coding ? [15,30,45,60].map(m => ['Time limit: ' + m + ' minutes',() => limitTimer(m),'timer countdown clock interview set minute','',true]) : []),
+    ['Stress test: find an input that breaks my code',stressTest,'random brute force generator compare counterexample','',coding],
+    ['Timed practice',askDrill,'timer interview mock contest clock countdown random','',true,true],
     ['Next problem in the list',() => step(1),'forward','Alt ↓',Boolean(p)],
     ['Previous problem in the list',() => step(-1),'back','Alt ↑',Boolean(p)],
     known && (known.status === 'solved' ?
@@ -255,6 +261,7 @@ export function shortcuts(open) {
     if (e.isComposing || e.defaultPrevented || e.altKey || document.querySelector('dialog[open]')) return;
     const key = e.key.toLowerCase();
     if (!e.metaKey && !e.ctrlKey && !e.repeat) {
+      if (key === 'f1') { e.preventDefault(); $('setup').click(); return; }
       if (key === 'f6' && page() === 'problem') { e.preventDefault(); $('panel').click(); return; }
       if (key === 'f4' && usable('statementToggle')) { e.preventDefault(); $('statementToggle').click(); return; }
     }

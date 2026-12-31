@@ -1,7 +1,9 @@
 import {$, load, el, group, button, root, request, message, prefs, ratingClass} from './ui.js';
 import {show, page, onPage} from './pages.js';
-import {archive, pick, loadArchive, insights, forgetInsights, onArchive, lookup} from './archive.js';
-import {reference, browse} from './catalog.js';
+import {archive, pick, download, loadArchive, insights, forgetInsights, onArchive, lookup} from './archive.js';
+import {reference, browse, reveal} from './catalog.js';
+import {drills, record, levels, askDrill} from './drill.js';
+import {meanings} from './topics.js';
 import {calendar, ratingChart, ratingBars, verdictBar, rankName} from './charts.js';
 import {row, ago} from './home.js';
 
@@ -25,7 +27,7 @@ async function sync(handle) {
     syncNote = result.submissions ? 'Synced. ' + count(result.submissions) + ' new submissions.' : 'Synced. Nothing new since last time.';
     forgetInsights();
     // Solved marks mean nothing without the problems they belong to.
-    if (!archive().length) { syncNote = 'Downloading the problem list…'; render(); await request('list',['--limit','1','--refresh']); }
+    if (!archive().length) { syncNote = 'Downloading the problem list…'; render(); await download(); }
     await loadArchive(true);
     await fetchData(true);
   } catch (err) { syncNote = message(err); }
@@ -94,13 +96,20 @@ function nextUp() {
 // Work done here counts even without a judge account. It is what your tests
 // say, so it is never called solved or accepted.
 function passedHere(lead) {
-  const list = Object.entries(load('passed',{})).sort((a,b) => b[1] - a[1]).map(([id,at]) => ({p:lookup(id) || {id,name:id,tags:[]},at}));
-  if (!list.length) return null;
+  const list = Object.entries(load('passed',{})).sort((a,b) => b[1] - a[1]).filter(([id]) => id !== '0First').map(([id,at]) => ({p:lookup(id) || {id,name:id,tags:[]},at}));
+  const lesson = load('passed',{})['0First'];
+  if (!list.length && !lesson) return null;
   const node = el('section');
   node.id = 'passedHere';
-  node.append(group('statsIntro',el(lead ? 'h1' : 'h2','',list.length === 1 ? 'One problem passes your tests' : list.length + ' problems pass your tests'),
-    el('p','quiet','Run on this computer. A judge may use more tests; submit there, or mark a problem as solved yourself.')));
-  if (!prefs.spoilers) {
+  node.append(group('statsIntro',el(lead ? 'h1' : 'h2','',!list.length ? 'First lesson done' : list.length === 1 ? 'One problem passes its tests' : list.length + ' problems pass their tests'),
+    el('p','quiet',list.length ? 'Run on this computer. A judge may use more tests; submit there, or mark a problem as solved yourself.' : 'You found a failing test and fixed it. Every problem you get right from now on is counted here.')));
+  const midnight = new Date().setHours(0,0,0,0), today = list.filter(i => i.at >= midnight).length + (lesson >= midnight ? 1 : 0);
+  const facts = el('dl','facts');
+  const fact = (label, value) => facts.append(group('',el('dt','',label),el('dd','num',value)));
+  fact('Today',today);
+  if (!prefs.spoilers) for (const [name,,max] of levels) fact(name,list.filter(({p}) => p.rating && (levels.find(l => p.rating <= l[2] + 50) || levels[2])[0] === name).length);
+  node.append(facts);
+  if (!prefs.spoilers && list.length) {
     const counts = new Map();
     for (const {p} of list) for (const t of p.tags || []) counts.set(t,(counts.get(t) || 0) + 1);
     const rated = list.map(i => i.p.rating).filter(Boolean);
@@ -108,21 +117,40 @@ function passedHere(lead) {
     // Common topics at this level that have not come up yet.
     const common = ['implementation','math','greedy','strings','brute force','sortings','binary search','data structures','two pointers','dp','graphs'];
     const gaps = common.filter(t => !counts.has(t)).slice(0,3);
-    const chips = group('topicCounts',...[...counts].sort((a,b) => b[1] - a[1]).map(([t,n]) => group('',el('span','',t),el('b','num',n))));
+    const chips = group('topicCounts',...[...counts].sort((a,b) => b[1] - a[1]).map(([t,n]) => { const c = group('',el('span','',t),el('b','num',n)); c.title = meanings[t] || ''; return c; }));
     node.append(group('head',el('h2','','Topics covered')),chips);
     if (gaps.length) {
       const next = group('nextUp');
       for (const tag of gaps) {
         const go = button('Practise',() => begin(tag,Math.max(800,top - 200),top + 200),'secondary');
         go.setAttribute('aria-label','Practise ' + tag);
-        next.append(group('',el('b','',tag),el('span','quiet','not tried yet, around ' + top),go));
+        next.append(group('',el('b','',tag),el('span','quiet','not tried yet, rated ' + Math.max(800,top - 200) + ' to ' + (top + 200)),go));
       }
       node.append(group('head',el('h2','','Try next')),next);
     }
   }
   const rows = group('rows'), times = load('times',{});
   for (const {p,at} of list.slice(0,50)) rows.append(row(p,{note:'passed ' + ago(at) + (times[p.id] ? ', in ' + times[p.id] : ''),open:() => read(reference(p))}));
+  if (lesson) rows.append(row({id:'Lesson',name:'First lesson',tags:[]},{note:'passed ' + ago(lesson),open:() => read('0First')}));
   node.append(group('head',el('h2','','Passed here')),rows);
+  return node;
+}
+
+// How timed practice went: the point of a clock is seeing it get better.
+function timed() {
+  const list = drills().filter(d => d.runs || Date.now() - d.at < 86400000);
+  const again = button(list.length ? 'Another one' : 'Start one',askDrill,'link','timer');
+  const node = el('section');
+  node.id = 'timedPractice';
+  node.append(group('head',el('h2','','Timed practice'),group('spacer'),again));
+  if (!list.length) return node.append(el('p','quiet empty','Solve one problem against the clock, as in a contest or an interview. How each one went is listed here.')), node;
+  const won = list.filter(d => d.passed && d.ms <= d.minutes * 60000).length;
+  const rows = group('rows');
+  for (const d of list.slice(0,8)) {
+    const p = lookup(d.id) || {id:d.id,name:d.id,tags:[]};
+    rows.append(row(p,{note:record(d),open:() => read(reference(p))}));
+  }
+  node.append(el('p','quiet empty',won + ' of ' + list.length + ' passed in time.'),rows);
   return node;
 }
 
@@ -133,7 +161,8 @@ function begin(tag, min, max) {
   const found = p || pick({tags:[tag]});
   if (!found) return;
   browse({tag,min,max,status:'unsolved'});
-  read(reference(found));
+  // The list shows which of its problems this one is.
+  Promise.resolve(read(reference(found))).then(reveal);
 }
 function practise(tag) {
   const [min,max] = data.band || [];
@@ -267,10 +296,12 @@ function render() {
   const passes = passedHere(fresh);
   if (fresh) {
     wrap.prepend(...(passes ? [passes] : [group('statsIntro',el('h1','','Nothing solved yet'),el('p','','Every problem whose tests you pass in verd is counted here, with the topics you have covered and what to try next. No account needed.'))]));
+    wrap.querySelector('#passedHere,.statsIntro').after(timed());
     return;
   }
   wrap.append(totalsLine());
   if (!prefs.spoilers && data.weaknesses?.length) wrap.append(nextUp());
+  wrap.append(timed());
   const style = getComputedStyle(wrap);
   const width = wrap.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   if (data.history?.length) wrap.append(section('Rating',ratingChart(data.history,{width,height:Math.round(Math.min(280,Math.max(200,width * .3)))})));

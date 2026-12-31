@@ -2,7 +2,8 @@ import {$, decorate, appearance, restorePreferences, request, toast, message} fr
 import {show, page} from './pages.js';
 import {loadArchive} from './archive.js';
 import {catalog, renderRows} from './catalog.js';
-import {reader, dirty, read, redraw} from './reader.js';
+import {reader, dirty, read, redraw, solveIn} from './reader.js';
+import {drill} from './drill.js';
 import {home} from './home.js';
 import {dashboard} from './dashboard.js';
 import {practice} from './practice.js';
@@ -44,6 +45,7 @@ catalog(read);
 home(read);
 dashboard(read);
 practice(read);
+drill(solveIn);
 settings();
 shortcuts(read);
 tour();

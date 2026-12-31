@@ -228,7 +228,11 @@ func practiceCommand(out io.Writer, cfg config.Config, args []string) (any, erro
 				if f.Truncated {
 					fmt.Fprintln(out, "Output preview truncated. Input and expected output are intact.")
 				}
-				return f, nil
+				hint := runner.Explain(runner.Result{Verdict: f.Verdict, Stderr: f.Stderr}).Hint
+				return struct {
+					practice.Failure
+					Hint string `json:"hint"`
+				}{f, hint}, nil
 			}
 			// A review item is not permission to run an arbitrary saved file.
 			realRoot, err := filepath.EvalSymlinks(ws.Root)

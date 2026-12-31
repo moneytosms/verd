@@ -50,6 +50,13 @@ func apiSource(cfg config.Config, action string, args []string, in io.Reader) (s
 			return result, usageError("expected an absolute path assertion")
 		}
 	}
+	helper := ""
+	if len(args) >= 5 && args[3] == "--helper" {
+		if helper = args[4]; helper != "gen" && helper != "brute" {
+			return result, usageError("expected --helper gen or brute")
+		}
+		args = append(args[:3:3], args[5:]...)
+	}
 	if action == "save" {
 		if len(args) != 5 || args[3] != "--revision" {
 			return result, usageError("expected ID --lang NAME --revision SHA256")
@@ -71,7 +78,11 @@ func apiSource(cfg config.Config, action string, args []string, in io.Reader) (s
 	if err != nil {
 		return result, problemError("language", err)
 	}
-	if expected != "" && ref.Path != expected {
+	file := ref.Path
+	if helper != "" {
+		file = filepath.Join(filepath.Dir(ref.Path), helper+filepath.Ext(ref.Path))
+	}
+	if expected != "" && file != expected {
 		return result, problemError("workspace", errors.New("workspace changed; reopen this solution"))
 	}
 	if err = validateSolution(cfg, ref, false); err != nil {
@@ -96,7 +107,7 @@ func apiSource(cfg config.Config, action string, args []string, in io.Reader) (s
 		return result, problemError("workspace", err)
 	}
 	defer folder.Close()
-	name := filepath.Base(ref.Path)
+	name := filepath.Base(file)
 	if rev != "" {
 		err = saveSource(folder, name, rev, data)
 	} else {
@@ -108,7 +119,7 @@ func apiSource(cfg config.Config, action string, args []string, in io.Reader) (s
 	if err != nil {
 		return result, problemError("workspace", err)
 	}
-	return sourceResult{ref.Path, sourceVersion(data), string(data)}, nil
+	return sourceResult{file, sourceVersion(data), string(data)}, nil
 }
 
 func diskSource(dir *os.Root, name string) ([]byte, os.FileInfo, error) {

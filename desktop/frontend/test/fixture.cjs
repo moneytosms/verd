@@ -91,6 +91,11 @@ function fixture() {
           }
           return ok({name:saved,tests:structuredClone(cases)});
         }
+        case 'stress': {
+          const dir = args[1].replace(/[^/]*$/,'');
+          if (args[0] === 'files') return ok({files:[{kind:'brute',path:dir + 'brute.cpp',untouched:true},{kind:'gen',path:dir + 'gen.cpp',untouched:true}]});
+          return ok(window.stressResult || {kind:'mismatch',iterations:14,time_ms:320,seed:14,input:'2 3\n1 2\n',expected:'1 2\n',actual:'2 2\n',detail:'',truncated:false});
+        }
         case 'mark': {
           const p = problems.find(p => p.id === args[0]);
           p.status = args[1] === 'solved' ? 'solved' : 'unsolved';

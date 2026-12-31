@@ -5,13 +5,13 @@ import {extraCommands} from './navigation.js';
 // through it also previews the whole window; only Enter or a click saves.
 function sample() {
   const code = el('code');
-  for (const [cls,text] of [['kw','while '],['op','('],['','lo '],['op','< '],['','hi'],['op',') '],['','x '],['op','= '],['fn','solve'],['op','('],['num','42'],['op',')']])
+  for (const [cls,text] of [['kw','if '],['','x '],['op','> '],['num','0'],['op',': '],['fn','print'],['op','('],['str','"yes"'],['op',')']])
     code.append(el('span',cls && 'syn-' + cls,text));
   return code;
 }
 function row(id, name) {
   const node = group('themeRow',el('strong','',name),sample(),
-    group('themeMarks',el('span','good','AC'),el('span','bad','WA'),el('span','r1 num','1200'),el('span','r5 num','2100')));
+    group('themeMarks',el('span','good','right'),el('span','bad','wrong')));
   node.id = 'theme-' + id;
   node.dataset.theme = id;
   node.setAttribute('role','option');

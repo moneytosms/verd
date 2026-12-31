@@ -30,5 +30,5 @@ def solve():
     {{cursor}}
 
 
-for _ in range(inp()):
-    solve()
+{{if .Single}}solve(){{else}}for _ in range(inp()):
+    solve(){{end}}
