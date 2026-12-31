@@ -217,7 +217,7 @@ export function workbench(state,ctx) {
   refresh();
   const autofocus = state.focus;
   state.focus = false;
-  state.editor = mountEditor(node,{path,id:p.id,url:p.url,lang,line,metadata,copyPath:()=>copy(path),
+  state.editor = mountEditor(node,{path,id:p.id,url:p.url,lang,line,metadata,copyPath:()=>copy(path,'Copied where this file is: ' + path),
     actions:$('operations'),autofocus,run:()=>$('run').click(),vim:prefs.vim,vimrc:prefs.vimrc,intelligence:prefs.intelligence,
     // Later, so Vim has finished its command before the editor goes.
     quit:()=>setTimeout(ctx.quit),
@@ -230,7 +230,11 @@ export function workbench(state,ctx) {
       const found = state.stress?.result, r = state.result;
       if (ctx.broken?.() || found && !state.stress.edited && !['limit','error'].includes(found.kind)) return 'The stress test found an input that breaks this code.';
       return r && r.verdict !== 'AC' && state.editedAfter !== r ? 'This code has not passed its tests here.' : '';
-    },changed(){ ctx.touched?.(); if (state.stress) state.stress.edited = true; if (state.result && state.editedAfter !== state.result) { state.editedAfter = state.result; panel.update(); verdict.classList.add('old'); ctx.edited?.(); } },autosave:prefs.autosave,reviewed:ctx.reviewed,request});
+    },changed(doc){
+      ctx.touched?.(); if (state.stress) state.stress.edited = true;
+      // Undone to exactly what ran: the result describes it again.
+      if (state.editedAfter && state.editedAfter === state.result && state.ran && !state.unbroken && doc.eq(state.ran)) { state.editedAfter = null; panel.update(); verdict.classList.remove('old'); ctx.edited?.(); }
+      else if (state.result && state.editedAfter !== state.result && !(state.ran && doc.eq(state.ran))) { state.editedAfter = state.result; panel.update(); verdict.classList.add('old'); ctx.edited?.(); } },autosave:prefs.autosave,reviewed:ctx.reviewed,request});
   const controls = editorControls(node.querySelector('.ve-toolbar'),metadata,state.editor);
   state.editor.onMode(controls.vimMode);
   if (state.result) state.editor.diagnostics(state.result.diagnostics);

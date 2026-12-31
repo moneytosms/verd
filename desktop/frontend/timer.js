@@ -15,7 +15,7 @@ export function clock(ms) {
   const s = Math.floor(ms / 1000), two = n => String(n).padStart(2,'0');
   return (s >= 3600 ? Math.floor(s / 3600) + ':' + two(Math.floor(s / 60) % 60) : two(Math.floor(s / 60))) + ':' + two(s % 60);
 }
-function remember() {
+export function remember() {
   if (!id) return;
   const all = load('timers',{});
   delete all[id];

@@ -228,6 +228,10 @@ module.exports = async (open,assert) => {
     await click('.cm-content');
     await page.keyboard.type(' ');
     await page.waitForSelector('.tp-submit.secondary');
+    // Taking the change back makes the result true again.
+    await press('Control+z');
+    await page.waitForSelector('.tp-submit.primary');
+    await page.keyboard.type(' ');
     await click('#run.primary');
     await page.waitForSelector('.tp-submit.primary');
     assert.equal(await page.isVisible('#reviewSolution'),false,'one Submit at a time');
@@ -272,6 +276,15 @@ module.exports = async (open,assert) => {
     await click('.tp-more button');
     assert.equal(await page.inputValue('#tp-input'),'1 1\n0\n');
     await click('.tp-form button:has-text("Cancel")');
+    // Codes of the wrong length are a slip in the format, not another right answer.
+    await page.evaluate(() => window.toggles.result = {verdict:'??',passed:0,total:1,diagnostics:[],
+      tests:[{name:'sample-1',verdict:'??',input:'2',expected:'00\n01\n11\n10',actual:'0\n1\n11\n10',time_ms:1}]});
+    await click('#run');
+    await page.waitForSelector('.tp-why:has-text("2 characters long")');
+    await page.evaluate(() => window.toggles.result = {verdict:'AC',passed:1,total:1,diagnostics:[],
+      tests:[{name:'sample-1',verdict:'AC',input:'1',expected:'2',actual:'2',time_ms:1}]});
+    await click('#run');
+    await page.waitForSelector('.tp-submit.primary');
     await click('#toast button');
     await page.waitForSelector('.tp-seg:has-text("Custom")');
     // Stress test: the helpers open as tabs, and what it finds becomes a test.

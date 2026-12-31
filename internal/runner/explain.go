@@ -54,6 +54,9 @@ var specificHints = []struct {
 	{regexp.MustCompile(`SyntaxError: .*Maybe you meant '==' (or ':=' )?instead of '='`), func([]string) string {
 		return "One = stores a value. To ask whether two things are equal, write two: ==. Check that the line ends with a colon too, if it starts with if or while."
 	}},
+	{regexp.MustCompile(`([=!<>]) =[^=\^]*\s\^+\s+SyntaxError: invalid syntax`), func(m []string) string {
+		return "Take out the space: " + m[1] + "= is one sign, so nothing may stand between its two halves."
+	}},
 	{regexp.MustCompile(`SyntaxError: expected ':'`), func([]string) string {
 		return "A colon is missing. Lines that start with if, for, while, else or def end with one."
 	}},

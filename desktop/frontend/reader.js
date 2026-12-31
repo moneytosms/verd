@@ -2,7 +2,7 @@ import {$, save, load, el, group, button, block, icon, pressed, copy, message, r
 import {formatted,clearDiagrams} from './statement.js';
 import {workbench} from './workbench.js';
 import {testPanel} from './cases.js';
-import {startTimer, parkTimer, stopTimer, refreshTimer, limitTimer, ranTimer, slowTimer, reopenTimer} from './timer.js';
+import {startTimer, parkTimer, stopTimer, refreshTimer, limitTimer, ranTimer, remember, slowTimer, reopenTimer} from './timer.js';
 import {outcome} from './drill.js';
 import {hints} from './hints.js';
 import {offer} from './picker.js';
@@ -267,6 +267,7 @@ export async function reviewLater() {
 export async function closing() {
   const {runtime} = window, quit = () => {
     const {editor} = page || {}, leave = () => { runtime.EventsEmit('verd:leaving'); runtime.Quit(); };
+    remember();
     if (!editor) return leave();
     editor.remember();
     // WebKit writes storage to disk half a second later; the window need not be seen waiting.
@@ -467,11 +468,15 @@ async function run() {
       return;
     }
   }
+  // Neither right nor wrong until the code was changed: then that run was a miss.
+  const missed = state.result?.verdict === '??' && state.editedAfter === state.result && state.result.tests.some(t => t.verdict === '??' && (t.expected || '').trim());
   lastRun = state;
   state.running = true;
   state.tab = 'tests';
   state.error = '';
   state.result = state.draft = state.editedAfter = null;
+  state.ran = state.editor?.doc();
+  state.unbroken = false;
   state.solvedIn = '';
   if (state.stress) state.stress.shown = false;
   state.big = null;
@@ -493,6 +498,7 @@ async function run() {
     $('running').textContent = 'Back to ' + (state.p.name || state.p.id) + (!state.result ? '' : state.result.verdict === 'AC' ? ': passed' : ': not passed yet');
     // An answer only a person can check has neither passed nor failed yet.
     const good = state.result?.verdict === 'AC' && !broken(state);
+    if (state.result && missed) { ranRound(state.p.id,false); ranTimer(state.p.id,false); }
     if (state.result && state.result.verdict !== '??') { ranRound(state.p.id,good); state.timed = outcome(ranTimer(state.p.id,good)); }
     if (good) won(state);
     else if (state.result) lost(state);
@@ -511,7 +517,7 @@ function mend(state) {
   if (state.mended) return;
   state.mended = true;
   const {[state.path]:was,...rest} = load('broken',{});
-  if (was) save('broken',rest);
+  if (was) { state.unbroken = true; save('broken',rest); }
 }
 function hunted(state, found) {
   if (found.kind === 'limit') return mend(state);

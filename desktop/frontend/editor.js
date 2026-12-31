@@ -249,7 +249,7 @@ export function mountEditor(node, options) {
       if (before !== editor?.doc()) throw Error('Edited while reloading. Your draft has been kept.');
       const next = cm.createView(pane,{source:file.source,path,line,look,left:left.get(path),onRun:options.run,onQuit:options.quit,onMap:options.map,onReview:() => { if (url) openReview(); },onMode:(...m) => onMode(...m),onPosition,onSave:save,onChange:doc=>{
         mark(!doc.eq(clean));
-        options.changed?.();
+        options.changed?.(doc);
         clearTimeout(later);
         schedule();
       }});
@@ -343,7 +343,7 @@ export function mountEditor(node, options) {
   node.addEventListener('keydown',shortcut,true);
   load();
   return {
-    save, remember:note, focus:()=>editor?.focus(), dirty:()=>changed, autosaves:()=>autosave,
+    save, doc:()=>editor?.doc(), remember:note, focus:()=>editor?.focus(), dirty:()=>changed, autosaves:()=>autosave,
     discard:load,
     goto:(line,column)=>editor?.goto(line,column),
     diagnostics(items) {

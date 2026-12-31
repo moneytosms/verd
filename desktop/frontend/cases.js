@@ -80,8 +80,23 @@ function why(result, diff, p) {
   const f = v === 'RE' && fault(result.stderr);
   if (f) return (f.line ? 'Line ' + f.line + ': ' : '') + f.text + (/[.?!]$/.test(f.text) ? '' : '.');
   if (v === 'RE') return 'Your program crashed' + (result.detail ? ' (' + result.detail + ')' : '') + '.';
-  if (v === '??') return (result.expected || '').trim() ? 'Your answer differs from the sample. This problem can have more than one right answer, so yours may be right too: check it against the rules in the statement.' : 'This test has no expected output to compare with.';
+  if (v === '??') return (result.expected || '').trim() ? shape(result) || 'Your answer differs from the sample. This problem can have more than one right answer, so yours may be right too: check it against the rules in the statement.' : 'This test has no expected output to compare with.';
   return '';
+}
+// After the smallest input its neighbours: where one number is all there is, 2 or 3 may be the special one.
+function further(small, list, rules) {
+  const lines = (small || '').trim().split('\n'), n = Number(lines.at(-1));
+  if (!small || !/^\d+$/.test(lines.at(-1)) || lines.slice(0,-1).some(l => l !== '1') || /\b(even|odd|prime|divisible|multiple|power)\b/i.test(rules)) return '';
+  const tried = new Set(list.map(r => (r.test?.input ?? r.result?.input ?? '').trim()));
+  if (!tried.has(small.trim())) return '';
+  for (let i = n + 1; i <= n + 2; i++) { const t = [...lines.slice(0,-1),i].join('\n'); if (!tried.has(t)) return t + '\n'; }
+  return '';
+}
+// Codes such as 00, 01, 11 all have one length. Dropping zeros in front is a slip, not another answer.
+function shape(result) {
+  const [want,got] = [result.expected,result.actual || ''].map(t => t.trim().split(/\s+/)), n = want[0].length;
+  if (n < 2 || want.length < 2 || !want.every(w => w.length === n && /^[01]+$/.test(w)) || !want.some(w => w[0] === '0') || got.every(w => w.length === n)) return '';
+  return 'Check the format: every value in the sample is ' + n + ' characters long, zeros in front included, and yours are not. The values themselves may differ from the sample.';
 }
 function column(label, text, pre) {
   const head = button('',() => copy(text),'link','copy');
@@ -369,9 +384,15 @@ export function testPanel(state, ctx) {
         el('p','tp-hint',b.debug ? 'It also printed ' + b.debug.toLocaleString() + ' characters or more of debug output, which is slow by itself. Take those lines out and run again before you doubt the idea.' : (b.also || b.n <= 10000) && /\.py$/.test(state.path) ? 'Your idea may well be right: for limits like these, a loop inside a loop is often intended. Plain Python is slow at it. Keep the inner loop as short as you can, or write the same idea in C++.' : 'Look for the loop inside a loop. Sorting first, running totals, two pointers or a set often remove one.'));
       else if (b?.status === 'running') body.append(el('p','quiet tp-big','Now timing it on the largest input the problem allows…'));
       else if (b) body.append(el('p','quiet tp-big',(b.time_ms > b.limit_ms * .7 ? 'Only just fast enough' : 'Fast enough') + ': the largest input verd could make, with ' + size + ', took ' + b.time_ms.toLocaleString() + ' of ' + b.limit_ms.toLocaleString() + ' ms.' + (b.time_ms > b.limit_ms * .7 ? ' That is close to the limit' + (list.some(r => r.result?.stderr) ? '. Take out the debug output before you submit.' : ', and the judge may be slower.') : '') + ' That answer was not checked, only timed.'));
-      if (p.id !== '0First' && !ctx.broken?.() && b?.status !== 'slow' && b?.status !== 'running' && !list.some(r => r.test?.custom)) {
+      const after = list.some(r => r.test?.custom) && further(result.small,list,(p.statement || '').split(/^Input\s*$/m).at(-1).split(/^Output\s*$/m)[0]);
+      if (p.id !== '0First' && !ctx.broken?.() && b?.status !== 'slow' && b?.status !== 'running' && (after || !list.some(r => r.test?.custom))) {
         const more = group('tp-big tp-more',el('span','','Samples are only examples, and wrong code often passes them. '));
-        if (result.small) {
+        if (after) {
+          more.firstChild.textContent = 'Small inputs catch many slips. ';
+          const again = button('Try ' + after.trim().split('\n').at(-1) + ' as well',() => edit({name:'',input:after,expected:''}),'link','plus');
+          again.title = 'Opens a new test with it. Work out the answer by hand, then run';
+          more.append(again);
+        } else if (result.small) {
           const tiny = button('Try the smallest input',() => edit({name:'',input:result.small,expected:''}),'link','plus');
           tiny.title = 'Opens a new test with it. Work out the answer by hand, then run';
           more.append(tiny);
