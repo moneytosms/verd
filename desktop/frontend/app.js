@@ -6,7 +6,7 @@ import {reader, dirty, read, redraw} from './reader.js';
 import {home} from './home.js';
 import {dashboard} from './dashboard.js';
 import {practice} from './practice.js';
-import {settings} from './settings.js';
+import {settings, doctor} from './settings.js';
 import {shortcuts} from './navigation.js';
 import {tour} from './tour.js';
 import {themePicker} from './themes.js';
@@ -50,6 +50,8 @@ themePicker();
 $('goHome').onclick = $('logo').onclick = e => { e.preventDefault(); show('home'); };
 show(page());
 await first;
+// Looks for compilers, so it waits until the first screen has its data.
+doctor();
 window.runtime?.EventsOn?.('verd:solve',handoff);
 window.addEventListener('focus',() => { handoff(); loadArchive().catch(() => {}); });
 document.addEventListener('close',handoff,true);

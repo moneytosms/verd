@@ -90,5 +90,4 @@ export function settings() {
     } catch (err) { if (token === epoch) $('pairing').textContent = message(err); }
     finally { $(action).disabled = false; }
   };
-  doctor();
 }

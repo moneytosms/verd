@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestNewArguments(t *testing.T) {
@@ -108,4 +109,24 @@ func TestNewActionsCLI(t *testing.T) {
 		t.Fatal(err)
 	}
 	requireFailure(t, app.Request("cases", []string{"list", path}), "file")
+}
+
+// The startup reads answer one request each and expire quickly.
+func TestWarmAnswersOnce(t *testing.T) {
+	app := isolated(t, "/bin/false")
+	warmed := success(payload{"rows": "warm"})
+	answer := make(chan payload, 1)
+	answer <- warmed
+	app.warmed, app.warmedAt = map[string]chan payload{"catalog": answer}, time.Now()
+	if r := app.Request("catalog", nil); r["ok"] != true {
+		t.Fatal("warm answer not used:", r)
+	}
+	if r := app.Request("catalog", nil); r["ok"] == true {
+		t.Fatal("warm answer used twice")
+	}
+	answer <- warmed
+	app.warmed, app.warmedAt = map[string]chan payload{"catalog": answer}, time.Now().Add(-time.Minute)
+	if r := app.Request("catalog", nil); r["ok"] == true {
+		t.Fatal("stale warm answer used")
+	}
 }

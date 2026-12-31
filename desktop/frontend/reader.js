@@ -224,7 +224,13 @@ export function redraw() {
   actionBar();
 }
 async function queue() {
-  try { await request('redo',['add',page.path]); toast('Added to Review. It comes back in a few days.'); }
+  const {path} = page;
+  try {
+    await request('redo',['add',path]);
+    // A new entry is due at once; "later" moves it to tomorrow, then 3, 7 and 14 days.
+    await request('redo',['later',path]);
+    toast('Added to Review. It comes back tomorrow.');
+  }
   catch (err) { toast(message(err)); }
 }
 // Never discard a local draft as a side effect of changing problems, workspace,

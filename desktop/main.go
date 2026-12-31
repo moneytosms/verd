@@ -50,6 +50,7 @@ func main() {
 	if err != nil {
 		log.Fatal(err)
 	}
+	app.warm()
 	var dirty atomic.Bool
 	err = wails.Run(&options.App{
 		Title: "Verd", Width: 1260, Height: 804, MinWidth: 840, MinHeight: 570,

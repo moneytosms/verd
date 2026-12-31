@@ -45,12 +45,40 @@ type App struct {
 	writing    sync.Mutex
 	judgeMu    sync.Mutex
 	cancelRun  context.CancelFunc
+	warmed     map[string]chan payload
+	warmedAt   time.Time
 }
 
 func newApp(path string, cliErr error) *App {
 	ctx, stop := context.WithCancel(context.Background())
 	return &App{ctx: ctx, stop: stop, path: path, cliErr: cliErr, files: make(map[string]bool), prepared: make(map[string]solution),
 		inbox: make(chan cf.Problem, 1), slots: make(chan struct{}, 4)}
+}
+
+// warm starts the first screen's reads while the WebView is still booting. Each
+// answer serves one request, and only during startup, so nothing can go stale.
+func (a *App) warm() {
+	a.warmed = map[string]chan payload{"catalog": make(chan payload, 1), "insights": make(chan payload, 1)}
+	a.warmedAt = time.Now()
+	for action, answer := range a.warmed {
+		a.settings.RLock()
+		go func() {
+			defer a.settings.RUnlock()
+			answer <- a.run(action, nil)
+		}()
+	}
+}
+
+// takeWarm returns the pending answer for this action, if it has not been used yet.
+func (a *App) takeWarm(action string) chan payload {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	answer := a.warmed[action]
+	delete(a.warmed, action)
+	if time.Since(a.warmedAt) > 5*time.Second {
+		return nil
+	}
+	return answer
 }
 
 func configPath() string { return filepath.Join(config.Dir(), "config.toml") }
@@ -279,6 +307,11 @@ func (a *App) Request(action string, args []string) payload {
 		return busy
 	}
 	defer a.settings.RUnlock()
+	if len(args) == 0 {
+		if answer := a.takeWarm(action); answer != nil {
+			return <-answer
+		}
+	}
 	select {
 	case a.slots <- struct{}{}:
 		defer func() { <-a.slots }()
