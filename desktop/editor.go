@@ -1,7 +1,9 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -74,6 +76,54 @@ func (a *App) editSource(action string, args []string) payload {
 		}
 	}
 	return response
+}
+
+// Test cases of a prepared solution. Input and expected output hold newlines,
+// so they travel on stdin, never through command() or argv.
+func (a *App) cases(args []string) payload {
+	bad := failure("arguments", "Expected list, save or delete for a solution's tests.")
+	if len(args) < 2 {
+		return bad
+	}
+	op, path := args[0], args[1]
+	argv := []string{"api", "cases", op, path}
+	var input io.Reader
+	switch {
+	case op == "list" && len(args) == 2:
+	case op == "delete" && len(args) == 3 && customName.MatchString(args[2]):
+		argv = append(argv, "--name", args[2])
+	case op == "save" && len(args) == 5 && (args[2] == "" || customName.MatchString(args[2])):
+		for _, text := range args[3:] {
+			if len(text) > 1<<20 || !utf8.ValidString(text) || strings.IndexByte(text, 0) >= 0 {
+				return failure("arguments", "Test input and output are UTF-8 text up to 1 MiB each.")
+			}
+		}
+		data, err := json.Marshal(map[string]string{"input": args[3], "expected": args[4]})
+		if err != nil {
+			return bad
+		}
+		input = bytes.NewReader(data)
+		if args[2] != "" {
+			argv = append(argv, "--name", args[2])
+		}
+	default:
+		return bad
+	}
+	if a.cliErr != nil {
+		return failure("install", a.cliErr.Error())
+	}
+	if !a.authorized(path) {
+		return blockedFile()
+	}
+	if op != "list" {
+		if !a.writing.TryLock() {
+			return failure("busy", "A save is already in progress.")
+		}
+		defer a.writing.Unlock()
+	}
+	ctx, cancel := context.WithTimeout(a.ctx, 30*time.Second)
+	defer cancel()
+	return executeWithInput(ctx, a.path, argv, input)
 }
 
 // Build a fresh URL from typed IDs. The WebView never navigates to the judge,

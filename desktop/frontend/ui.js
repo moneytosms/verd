@@ -182,6 +182,7 @@ function apply() {
   root.dataset.theme = prefs.theme === 'system' ? (light.matches ? 'day' : 'dark') : prefs.theme;
   for (const key of ['surface','font','density','reduce']) root.dataset[key] = prefs[key];
   root.style.fontSize = prefs.size + 'px';
+  save('boot',[root.dataset.theme,prefs.size]);
   for (const key of ['font','size','density','after','intelligence']) $(key).value = prefs[key];
   for (const key of ['spoilers','vim','reduce','autosave','showTimer']) $(key).checked = prefs[key];
   for (const key of ['theme','surface']) {

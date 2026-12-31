@@ -267,6 +267,14 @@ func (a *App) Request(action string, args []string) payload {
 		}
 	}
 	busy := failure("busy", "Verd is busy. Try again in a moment.")
+	if action == "account" {
+		// Rewrites the shared config: nothing else may be reading it.
+		if !a.settings.TryLock() {
+			return busy
+		}
+		defer a.settings.Unlock()
+		return a.run(action, args)
+	}
 	if !a.settings.TryRLock() {
 		return busy
 	}
@@ -277,10 +285,9 @@ func (a *App) Request(action string, args []string) payload {
 	default:
 		return busy
 	}
-	blocked := failure("file", "Prepare this solution again. It must be a regular file inside your current workspace.")
 	if action == "open" && len(args) == 1 {
 		if !a.authorized(args[0]) {
-			return blocked
+			return blockedFile()
 		}
 		return a.open(args[0])
 	}
@@ -299,6 +306,14 @@ func (a *App) Request(action string, args []string) payload {
 	if action == "read" || action == "save" {
 		return a.editSource(action, args)
 	}
+	if action == "cases" {
+		return a.cases(args)
+	}
+	return a.run(action, args)
+}
+
+// run validates a fixed command family and runs it. The caller holds settings.
+func (a *App) run(action string, args []string) payload {
 	argv, ok := command(action, args)
 	if !ok {
 		return failure("arguments", "Invalid Verd action or arguments.")
@@ -307,7 +322,7 @@ func (a *App) Request(action string, args []string) payload {
 		return failure("install", a.cliErr.Error())
 	}
 	if action == "test" && !a.authorized(args[0]) || (action == "redo" || action == "replay") && len(args) > 1 && !a.authorized(args[1]) {
-		return blocked
+		return blockedFile()
 	}
 	isRun := action == "test" || action == "replay" && args[0] == "run"
 	timeout := 60 * time.Second
@@ -317,6 +332,7 @@ func (a *App) Request(action string, args []string) payload {
 	ctx, cancel := context.WithTimeout(a.ctx, timeout)
 	defer cancel()
 	if isRun {
+		busy := failure("busy", "Verd is busy. Try again in a moment.")
 		a.mu.Lock()
 		if a.cancelRun != nil {
 			a.mu.Unlock()
@@ -329,6 +345,9 @@ func (a *App) Request(action string, args []string) payload {
 	if action == "problem" {
 		argv = append(argv, "--rich")
 	}
+	if action == "catalog" {
+		return executeRaw(ctx, a.path, argv)
+	}
 	response := execute(ctx, a.path, argv)
 	if action == "problem" && response["ok"] == true {
 		a.diagrams.register(response)
@@ -340,6 +359,10 @@ func (a *App) Request(action string, args []string) payload {
 		}
 	}
 	return response
+}
+
+func blockedFile() payload {
+	return failure("file", "Prepare this solution again. It must be a regular file inside your current workspace.")
 }
 
 func (a *App) exportStats(args []string) payload {

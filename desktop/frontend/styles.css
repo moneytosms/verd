@@ -27,7 +27,7 @@
   --line:#d9dedb; --outline:#7d8981; --ink:#131815; --text:#333b36; --quiet:#59645d;
   --accent:#176b40; --tint:#dcefe3; --fill:#176b40; --on:#fff;
   --blue:#2459a8; --warm:#8a5200; --bad:#ad2f27; --type:#0e6a62;
-  --r0:#666f69; --r1:#25763a; --r2:#0a7469; --r3:#2f55c0; --r4:#8a3aa3; --r5:#995700; --r6:#b52d25;
+  --r0:#5d665f; --r1:#25763a; --r2:#0a7469; --r3:#2f55c0; --r4:#8a3aa3; --r5:#995700; --r6:#b52d25;
   --syn-kw:#8a2fa0; --syn-type:#0d6e66; --syn-fn:#2354ad; --syn-str:#4a6b0c; --syn-num:#a34a00; --syn-meta:#ad2b4a; --syn-com:#66716a; --syn-op:#4b564f;
 }
 :root[data-theme="night"] {

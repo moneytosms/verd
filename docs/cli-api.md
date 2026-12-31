@@ -28,7 +28,7 @@ target again keeps your changes.
 Check the schema version and ignore additional fields. Handle failures using
 the code, not the English text. Codes include `invalid_arguments`, `config`,
 `store`, `workspace`, `language`, `refresh`, `detail`, `test_setup`, `runner`,
-`cancelled` and `internal`. Missing or malformed stdout is a transport failure,
+`cancelled`, `source`, `conflict`, `account` and `internal`. Missing or malformed stdout is a transport failure,
 not a verdict. Use `verd help api` for human-readable usage.
 
 ## Commands
@@ -80,6 +80,35 @@ not a verdict. Use `verd help api` for human-readable usage.
   (16 KiB per field, 256 KiB shared, 500 test rows, 32 diagnostics); when
   truncated, totals still count every completed test. Use `verd test FILE -v`
   for the human report. Interrupting a request is not a passing verdict.
+
+- **catalog** returns the whole local archive in list order:
+  `{revision, tags, rows}`. Each row is
+  `[id, source, name, rating, [tag index...], status, solved_count, url]`,
+  where status is 0 unsolved, 1 attempted or 2 solved. An empty `url` means
+  `https://codeforces.com/problemset/problem/CONTEST/INDEX`. `revision`
+  changes when the content does.
+- **insights** returns profile stats from the cache: `handle, rating,
+  max_rating, rank, streak, max_streak, solved, attempted, submissions,
+  ac_rate` (0 to 1), `history` (`contest, rating, delta, at`, oldest first),
+  `days` (accepted per local day, last 371 days), `by_rating`, `verdicts`,
+  `tags, strengths, weaknesses, band`, up to 20 `unsolved` and `synced_at`
+  (Unix seconds, 0 if never).
+- **cases list FILE** returns `{tests: [{name, custom, input, expected}]}`,
+  samples first. A field is cut at 256 KiB, and all fields share 3 MiB; such a
+  test has `truncated: true` and should not be saved back. It works offline
+  and writes cached samples that are missing.
+- **cases save FILE [--name custom-N]** reads `{"input":"...","expected":"..."}`
+  from stdin, up to 1 MiB of UTF-8 each. Without a name it creates the next
+  custom test. Returns `{name, tests}`.
+- **cases delete FILE --name custom-N** returns `{tests}`. Samples cannot be
+  saved over or deleted.
+- **mark ID solved|clear** sets or removes a manual mark and returns
+  `{id, status}`. An accepted submission stays solved after `clear`.
+- **account HANDLE** saves the Codeforces handle to the config; `""` clears it.
+- **sync** fetches submissions and rating for that handle and returns
+  `{handle, submissions, rating}`, where `submissions` counts new ones. It
+  uses the network and gives up after 55 seconds. Changing the handle
+  replaces the cached history on the next sync.
 
 IDs: `1900A`, `cses:1068`, or `0First` (local lesson). Official HTTPS problem
 URLs work too. For a live round or gym, use the original URL with **problem**

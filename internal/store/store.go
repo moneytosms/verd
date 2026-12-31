@@ -321,7 +321,23 @@ func scanProblem(row *sql.Rows, p *cf.Problem, extra ...any) error {
 	if err := row.Scan(append(dest, extra...)...); err != nil {
 		return err
 	}
-	return json.Unmarshal([]byte(tags), &p.Tags)
+	var err error
+	p.Tags, err = parseTags(tags)
+	return err
+}
+
+// parseTags decodes a tags column. The usual ["a","b"] without escapes is
+// split directly: reflection per row dominated reading the whole archive.
+func parseTags(s string) ([]string, error) {
+	if len(s) >= 4 && strings.HasPrefix(s, `["`) && strings.HasSuffix(s, `"]`) && !strings.ContainsAny(s, "\\\n\r\t") {
+		out := strings.Split(s[2:len(s)-2], `","`)
+		if strings.Count(s, `"`) == 2*len(out) {
+			return out, nil
+		}
+	}
+	var out []string
+	err := json.Unmarshal([]byte(s), &out)
+	return out, err
 }
 
 // SaveDetail replaces a Problem's scraped detail and Sample Tests, atomically.

@@ -53,7 +53,7 @@ func main() {
 	var dirty atomic.Bool
 	err = wails.Run(&options.App{
 		Title: "Verd", Width: 1260, Height: 804, MinWidth: 840, MinHeight: 570,
-		BackgroundColour: options.NewRGB(23, 34, 44),
+		BackgroundColour: options.NewRGB(25, 28, 26),
 		AssetServer:      &assetserver.Options{Assets: files},
 		Bind:             []any{app},
 		OnStartup: func(ctx context.Context) {
