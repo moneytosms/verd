@@ -45,7 +45,7 @@ export function themePicker() {
     list.focus();
   }
   $('themes').onclick = $('themeOpen').onclick = open;
-  dialog.onclose = () => root.dataset.theme = shown(prefs.theme);
+  dialog.oncancel = dialog.onclose = () => root.dataset.theme = shown(prefs.theme);
   list.onkeydown = e => {
     const nodes = all('.themeRow'), at = nodes.findIndex(n => n.dataset.id === current);
     const next = {ArrowDown:at+1,ArrowUp:at-1,Home:0,End:nodes.length-1}[e.key];

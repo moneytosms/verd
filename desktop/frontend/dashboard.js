@@ -1,3 +1,262 @@
-import {$, el} from './ui.js';
-import {show} from './pages.js';
-export function dashboard() { $('dashboard').append(el('h1','','Progress')); $('stats').onclick = () => show('stats'); }
+import {$, el, group, button, root, request, message, prefs, ratingClass} from './ui.js';
+import {show, page, onPage} from './pages.js';
+import {pick, loadArchive, insights, forgetInsights, onArchive, lookup} from './archive.js';
+import {reference} from './catalog.js';
+import {calendar, ratingChart, ratingBars, verdictBar, rankName} from './charts.js';
+import {row, ago} from './home.js';
+
+let read, data, totals, failure = '', syncNote = '', syncing = false;
+let sort = {key:'solved',dir:-1};
+const count = n => (n || 0).toLocaleString();
+const percent = n => Math.round((n || 0) * 100) + '%';
+const section = (title, ...nodes) => {
+  const node = el('section');
+  node.append(group('head',el('h2','',title)),...nodes);
+  return node;
+};
+
+async function sync(handle) {
+  syncing = true;
+  syncNote = 'Reading your submissions…';
+  render();
+  try {
+    if (handle != null) await request('account',[handle]);
+    const result = await request('syncHistory');
+    syncNote = result.submissions ? 'Synced. ' + count(result.submissions) + ' new submissions.' : 'Synced. Nothing new since last time.';
+    forgetInsights();
+    await loadArchive(true);
+    await fetchData(true);
+  } catch (err) { syncNote = message(err); }
+  syncing = false;
+  render();
+}
+
+function header() {
+  const box = el('header');
+  box.id = 'statsHead';
+  if (!data.handle) {
+    const input = el('input');
+    input.type = 'text';
+    input.id = 'statsHandle';
+    input.maxLength = 24;
+    input.placeholder = 'Your handle';
+    input.setAttribute('aria-label','Codeforces handle');
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    const submit = el('button','primary',syncing ? 'Syncing…' : 'Save and sync');
+    submit.disabled = syncing;
+    const form = el('form','row');
+    form.append(input,submit);
+    form.onsubmit = e => { e.preventDefault(); const value = input.value.trim(); if (value) sync(value); };
+    const note = el('p','quiet',syncNote);
+    note.setAttribute('role','status');
+    box.append(group('statsIntro',el('h1','','No Codeforces handle yet'),
+      el('p','','Without one there is no rating, history or topic breakdown. Your handle is public and no password is needed.'),form,note));
+    return box;
+  }
+  const rating = group('statsRating',el('b',(data.rating ? ratingClass(data.rating) : 'num') + ' big',data.rating || '–'));
+  rating.append(group('statsWho',el('h1','',data.handle),el('p','',data.rating ? rankName(data.rating) + ', highest ' + data.max_rating : 'Unrated. Enter a contest to get a rating.')));
+  const now = button(syncing ? 'Syncing…' : 'Sync now',() => sync(),'secondary','refresh');
+  now.disabled = syncing;
+  const note = el('p','quiet',syncNote || (data.synced_at ? 'Synced ' + ago(data.synced_at * 1000) : 'Not synced yet'));
+  note.setAttribute('role','status');
+  box.append(rating,group('statsSync',note,now));
+  return box;
+}
+
+function totalsLine() {
+  const list = el('dl','facts');
+  const add = (label, value) => list.append(group('',el('dt','',label),el('dd','num',value)));
+  add('Solved',count(totals?.total ?? data.solved));
+  if (totals) { add('Codeforces',count(totals.codeforces)); add('CSES',count(totals.cses)); }
+  add('Attempted, unsolved',count(data.attempted));
+  add('Submissions',count(data.submissions));
+  if (data.submissions) add('Accepted',percent(data.ac_rate));
+  add('Current streak',count(data.streak) + ' d');
+  add('Best streak',count(data.max_streak) + ' d');
+  return list;
+}
+
+function practise(tag) {
+  const [min,max] = data.band || [];
+  const p = pick({min,max,tags:[tag]}) || pick({tags:[tag]});
+  if (p) read(reference(p));
+}
+const columns = [['tag','Topic'],['solved','Solved'],['coverage','Your range'],['first_try','First try']];
+function topics() {
+  const weak = new Set(data.weaknesses);
+  const table = el('table','topicTable');
+  const head = el('tr');
+  for (const [key,label] of columns) {
+    const th = el('th');
+    const b = button(label,() => {
+      sort = {key,dir:sort.key === key ? -sort.dir : key === 'tag' ? 1 : -1};
+      $('topicBox').replaceChildren(topics());
+      $('topicBox').querySelector('[data-key=' + key + ']').focus();
+    },'sort');
+    b.dataset.key = key;
+    const arrow = el('span','',sort.dir > 0 ? '↑' : '↓');
+    arrow.setAttribute('aria-hidden','true');
+    if (sort.key === key) { th.setAttribute('aria-sort',sort.dir > 0 ? 'ascending' : 'descending'); b.append(arrow); }
+    th.append(b);
+    head.append(th);
+  }
+  head.append(el('th'));
+  const rows = [...data.tags].sort((a,b) => sort.dir * (sort.key === 'tag' ? a.tag.localeCompare(b.tag) : a[sort.key] - b[sort.key]));
+  const body = el('tbody');
+  for (const t of rows) {
+    const tr = el('tr',weak.has(t.tag) ? 'weak' : '');
+    const name = el('th','',t.tag);
+    name.scope = 'row';
+    if (weak.has(t.tag)) name.append(el('small','warn','weak'));
+    const meter = el('i','meter');
+    meter.style.setProperty('--v',Math.min(1,t.coverage || 0));
+    const coverage = el('td','num');
+    coverage.title = t.solved_in_band + ' of ' + t.in_band + ' problems in your range solved';
+    coverage.append(meter,el('span','',percent(t.coverage)));
+    const go = button('Practise',() => practise(t.tag),'link');
+    go.setAttribute('aria-label','Practise ' + t.tag);
+    const action = el('td');
+    action.append(go);
+    tr.append(name,el('td','num',count(t.solved)),coverage,el('td','num',percent(t.first_try)),action);
+    body.append(tr);
+  }
+  const thead = el('thead');
+  thead.append(head);
+  table.append(thead,body);
+  return table;
+}
+
+// Export choices outlive the re-renders around them.
+const shared = {format:'SVG',palette:'current',profile:false,problems:false,status:''};
+function exporter() {
+  const select = (id, key, label, choices) => {
+    const node = el('select');
+    node.id = id;
+    for (const [value,text] of choices) node.append(new Option(text,value));
+    node.value = shared[key];
+    node.onchange = () => shared[key] = node.value;
+    const wrap = el('label','',label);
+    wrap.append(node);
+    return wrap;
+  };
+  const check = (id, key, label, disabled) => {
+    const input = el('input');
+    input.type = 'checkbox';
+    input.id = id;
+    input.checked = shared[key] && !disabled;
+    input.disabled = disabled;
+    input.onchange = () => shared[key] = input.checked;
+    const wrap = el('label','toggle');
+    wrap.append(input,' ' + label);
+    return wrap;
+  };
+  const status = el('p','quiet',shared.status);
+  status.id = 'exportStatus';
+  status.setAttribute('role','status');
+  const save = button('Save as…',async () => {
+    save.disabled = true;
+    const actual = getComputedStyle(root).colorScheme.includes('light') ? 'light' : 'dark';
+    const args = [shared.format.toLowerCase(),shared.palette === 'current' ? actual : shared.palette,
+      $('includeProfile').checked ? 'profile' : '',$('includeProblems').checked ? 'problems' : ''];
+    try {
+      const {path} = await request('export',args);
+      shared.status = path ? 'Saved to ' + path : 'Export cancelled.';
+    } catch (err) { shared.status = message(err); }
+    save.disabled = false;
+    if ($('exportStatus')) $('exportStatus').textContent = shared.status;
+  },'secondary','disk');
+  save.id = 'export';
+  const node = section('Export a progress card',
+    group('exportRow',select('format','format','Format',[['SVG','SVG'],['PNG','PNG'],['PDF','PDF']]),
+      select('paletteChoice','palette','Colours',[['current','Match appearance'],['light','Light'],['dark','Dark']]),save),
+    group('exportOptions',check('includeProfile','profile','Include my Codeforces profile link',!totals?.handle),
+      check('includeProblems','problems','Include problem links (plain text in PNG)',!totals?.problems?.length)),status);
+  node.id = 'share';
+  return node;
+}
+
+function solved() {
+  const box = el('details','solvedList');
+  box.append(el('summary','','Solved problems (' + count(totals.problems.length) + ')'));
+  const rows = group('rows');
+  let shown = 0;
+  const more = button('Show more',() => fill(),'link');
+  function fill() {
+    for (const p of totals.problems.slice(shown,shown += 100)) {
+      const full = lookup(p.id) || {...p,status:'solved'};
+      rows.append(row(full,{open:() => read(reference(full))}));
+    }
+    more.hidden = shown >= totals.problems.length;
+  }
+  box.ontoggle = () => { if (box.open && !shown) fill(); };
+  box.append(rows,more);
+  return box;
+}
+
+function render() {
+  if (page() !== 'stats') return;
+  const node = $('dashboard');
+  const scroll = node.scrollTop;
+  const wrap = group('sheetPage statsPage');
+  node.replaceChildren(wrap);
+  if (!data) {
+    wrap.append(el('h1','',failure ? 'Could not read your history' : 'Reading local history…'));
+    if (failure) wrap.append(el('p','',failure),group('actions',button('Try again',refresh,'secondary')));
+    return;
+  }
+  wrap.append(header());
+  if (!(totals?.total ?? data.solved) && !data.submissions) {
+    wrap.append(el('p','quiet','No solved problems yet. Sync your Codeforces history above, or run verd sync cses in a terminal.'));
+    return;
+  }
+  wrap.append(totalsLine());
+  const style = getComputedStyle(wrap);
+  const width = wrap.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+  if (data.history?.length) wrap.append(section('Rating',ratingChart(data.history,{width,height:Math.round(Math.min(280,Math.max(200,width * .3)))})));
+  wrap.append(section('Last 12 months',calendar(data.days || {},{weeks:53,width})));
+  if (data.verdicts && Object.keys(data.verdicts).length) wrap.append(section('Verdicts',verdictBar(data.verdicts)));
+  if (prefs.spoilers) wrap.append(el('p','quiet','Ratings and topics of problems are hidden. Change that in Settings.'));
+  else {
+    const pair = group('statsPair');
+    if (data.by_rating?.length) pair.append(section('Solved by problem rating',ratingBars(data.by_rating)));
+    if (data.tags?.length) {
+      const box = group('',topics());
+      box.id = 'topicBox';
+      pair.append(section('Topics',el('p','quiet','Your range is ' + data.band?.join(' to ') + '. The bar shows how much of each topic there you have solved.'),box));
+    }
+    wrap.append(pair);
+  }
+  wrap.append(exporter());
+  if (totals?.problems?.length) wrap.append(solved());
+  node.scrollTop = scroll;
+}
+
+let seen = '';
+async function fetchData(force) {
+  const [a,b] = await Promise.allSettled([insights(force),request('stats')]);
+  if (a.status === 'fulfilled') { data = a.value; failure = ''; }
+  else failure = message(a.reason);
+  if (b.status === 'fulfilled') totals = b.value;
+}
+async function refresh() {
+  await fetchData();
+  const next = JSON.stringify([data,totals,failure]);
+  if (next !== seen) { seen = next; render(); }
+}
+
+export function dashboard(open) {
+  read = open;
+  $('stats').onclick = () => show('stats');
+  onPage('stats',() => { if (!syncing) syncNote = ''; render(); refresh(); });
+  onArchive(() => { if (!syncing) render(); });
+  $('prefs').addEventListener('close',render);
+  let width = 0, frame;
+  new ResizeObserver(([entry]) => {
+    const next = Math.round(entry.contentRect.width);
+    if (!next || next === width) return;
+    const first = !width;
+    width = next;
+    if (!first) { cancelAnimationFrame(frame); frame = requestAnimationFrame(render); }
+  }).observe($('dashboard'));
+}

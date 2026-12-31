@@ -1,0 +1,139 @@
+// Home, Progress, Review, Settings, Help and the tour against the synthetic bridge.
+// Run: const test = require('./pages.cjs'); test(require('./drive.cjs').open, require('node:assert/strict'))
+module.exports = async (open, assert) => {
+  const {page,errors,close} = await open({width:1260,height:804,theme:'dark'});
+  const sent = action => page.evaluate(a => calls.filter(c => c[0] === a).map(c => c[1]),action);
+  const click = async selector => { await page.click(selector); };
+  const hostile = '<img src=x onerror="window.pwned=1">';
+  try {
+    await page.evaluate(name => {
+      const real = window.go.main.App.Request;
+      const ok = result => ({schema_version:1,ok:true,result});
+      const item = {id:'1401A',path:'/tmp/verd/1401/A/main.cpp',name,verdict:'WA',timestamp:Date.now() / 1000 - 60};
+      let redo = [{id:'1400A',path:'/tmp/verd/1400/A/main.cpp',note:name,due:1},{id:name,path:'/tmp/b.cpp',note:'',due:Date.now() / 1000 + 3 * 86400}];
+      window.go.main.App.Request = async (action,args) => {
+        if (action !== 'redo' && action !== 'replay') return real(action,args);
+        calls.push([action,args]);
+        if (action === 'redo') {
+          if (args[0] === 'done') redo = redo.filter(i => i.path !== args[1]);
+          return ok({items:redo});
+        }
+        if (args[0] === 'show') return ok({...item,input:name,expected:'1 4\n',actual:'2 3\n',stderr:name});
+        if (args[0] === 'run') return ok({...item,verdict:'AC'});
+        return ok({items:[item]});
+      };
+      localStorage.setItem('verd.recent',JSON.stringify([{id:'9999Z',name,rating:1100,url:'https://codeforces.com/problemset/problem/9999/Z',at:Date.now() - 7200000}]));
+    },hostile);
+
+    // Home
+    await click('#stats');
+    await click('#goHome');
+    await page.waitForSelector('#homeNext .prow');
+    await page.waitForSelector('#homeDue .prow');
+    assert.equal(await page.textContent('#homeLead h1'),hostile);
+    assert.match(await page.textContent('#homeLead'),/2 hours ago/);
+    assert.equal(await page.locator('#homeNext .prow').count(),5);
+    assert.equal(await page.locator('#home .primary').count(),1);
+    await page.click('#homeNext .segments button:has-text("Weak topics")');
+    for (const note of await page.locator('#homeNext .note').allTextContents()) assert.match(note,/graphs|dp|data structures/);
+    assert.ok(await page.locator('#homeActivity rect').count() > 150);
+
+    // Progress
+    await click('#stats');
+    await page.waitForSelector('#export');
+    assert.equal(await page.textContent('#statsHead .big'),'1342');
+    await page.focus('.ratingChart');
+    await page.keyboard.press('ArrowLeft');
+    assert.match(await page.textContent('.readout'),/Contest .*1391/);
+    await page.focus('.statsPage .cal');
+    await page.keyboard.press('ArrowLeft');
+    assert.match(await page.textContent('.statsPage .cal .tip'),/accepted/i);
+    await page.click('.topicTable [data-key=tag]');
+    assert.equal(await page.textContent('.topicTable tbody th'),'brute force');
+    await click('#export');
+    assert.deepEqual((await sent('export')).at(-1),['svg','dark','','']);
+    await page.selectOption('#format','PDF');
+    await page.selectOption('#paletteChoice','light');
+    await page.check('#includeProfile');
+    await page.check('#includeProblems');
+    await click('#export');
+    assert.deepEqual((await sent('export')).at(-1),['pdf','light','profile','problems']);
+    await page.click('button:has-text("Sync now")');
+    await page.waitForFunction(() => /Synced\./.test(document.querySelector('#statsHead')?.textContent));
+    await page.click('.solvedList summary');
+    await page.waitForSelector('.solvedList .prow');
+
+    // Review
+    await click('#practice');
+    await page.waitForSelector('.caseHead');
+    await page.click('.caseHead');
+    await page.waitForSelector('.caseDetail pre');
+    assert.equal(await page.locator('.caseDetail pre').first().textContent(),hostile);
+    await page.click('button:has-text("Run again with current code")');
+    await page.waitForSelector('.caseDetail [role=status].good');
+    await page.click('[aria-label="Done: 1400A"]');
+    await page.click('.entry.removed button:has-text("Undo")');
+    await page.waitForSelector('[aria-label="Done: 1400A"]');
+    assert.ok((await sent('redo')).every(a => a[0] !== 'done'));
+    await page.clock.install();
+    await page.click('[aria-label="Done: 1400A"]');
+    await page.clock.fastForward(9000);
+    await page.waitForFunction(() => calls.some(c => c[0] === 'redo' && c[1][0] === 'done'));
+    await page.click('[aria-label^="Later:"]');
+    assert.equal((await sent('redo')).at(-1)[0],'later');
+
+    // Settings and Help
+    await click('#settings');
+    await page.check('#spoilers');
+    assert.equal(await page.textContent('#prefSaved'),'Saved');
+    assert.equal(await page.evaluate(() => JSON.parse(sessionStorage.getItem('fixture.prefs')).spoilers),true);
+    await page.keyboard.press('Escape');
+    await click('#goHome');
+    assert.equal(await page.locator('#homeNext .prow .num[class*=" r"]').count(),0);
+    assert.doesNotMatch((await page.locator('#homeNext .note').allTextContents()).join(),/graphs|dp|1342/);
+    await click('#setup');
+    await click('#extension summary');
+    await click('#pair');
+    await page.waitForFunction(() => /fixture-secret/.test(document.querySelector('#pairing').textContent));
+    await click('#extension summary');
+    await page.waitForSelector('#pairing:empty',{state:'attached'});
+    await page.fill('#handle','someone');
+    await click('#saveHandle');
+    await page.waitForFunction(() => /Synced/.test(document.querySelector('#accountStatus').textContent));
+    assert.deepEqual((await sent('account')).at(-1),['someone']);
+    await page.keyboard.press('Escape');
+
+    // Tour: every step lands on something visible and nothing is written.
+    const stored = await page.evaluate(() => JSON.stringify(localStorage) + sessionStorage.getItem('fixture.prefs'));
+    await click('#settings');
+    await click('#tourStart');
+    for (let i = 0; i < 7; i++) {
+      const box = await page.locator('#highlight').boundingBox();
+      assert.ok(box.width > 10 && box.height > 10,'Invisible tour step ' + i);
+      await click('#forward');
+    }
+    await page.waitForSelector('#prefs[open]');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => JSON.stringify(localStorage) + sessionStorage.getItem('fixture.prefs')),stored);
+
+    // No handle, then no problems at all.
+    await page.evaluate(async () => {
+      window.noHistory = true;
+      (await import('./archive.js')).forgetInsights();
+    });
+    await click('#stats');
+    await page.waitForSelector('#statsHandle');
+    await page.evaluate(async () => {
+      window.emptyArchive = true;
+      const archive = await import('./archive.js');
+      const real = window.go.main.App.Request;
+      window.go.main.App.Request = async (a,args) => a === 'catalog' ? {schema_version:1,ok:true,result:{revision:'0',tags:[],rows:[]}} : real(a,args);
+      await archive.loadArchive(true);
+    });
+    await click('#goHome');
+    await page.click('button:has-text("Download the problem list")');
+    await page.waitForFunction(() => calls.some(c => c[0] === 'list' && c[1].includes('--refresh')));
+    assert.equal(await page.evaluate(() => window.pwned),undefined);
+    assert.deepEqual(errors,[]);
+  } finally { await close(); }
+};
