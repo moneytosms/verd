@@ -180,7 +180,7 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 .tp-form kbd { margin-left:4px; color:inherit; border-color:currentColor; opacity:.75 }
 /* Only a small window hides the statement by itself, so only there is it named. */
 #statementToggle span { display:none }
-@media (max-width:879px) { #statementToggle span { display:inline } }
+:root[data-narrow] #statementToggle span { display:inline }
 /* The list slides over the code, which dims to show it is still there. */
 body.coding.browsing main::after { content:''; position:absolute; inset:0; z-index:9; background:#0006; animation:enter .13s var(--ease) }
 
@@ -207,8 +207,12 @@ body.coding.browsing main::after { content:''; position:absolute; inset:0; z-ind
 
 /* A short window keeps its lines for code: find on one row, results lower. */
 @media (max-height:650px) {
-  .tp-tools { position:sticky; bottom:0; background:var(--surface); border-top:1px solid var(--line) }
+  .tp-form .tp-tools { position:sticky; bottom:0; background:var(--surface); border-top:1px solid var(--line) }
   .results,.results.failed { height:min(max(var(--share),13rem),44%) }
+  /* What went in and came out comes first, the advice after it. */
+  .tp-head .tp-verdict.accepted { font-size:1.2rem }
+  .tp-body { display:flex; flex-direction:column }
+  .tp-body>.tp-big { order:1 }
   .solution:has(.cm-find) .results { height:min(var(--share),30%) }
 }
 .tp-text mark.part { background:color-mix(in srgb,var(--accent) 20%,transparent); color:inherit; box-shadow:-6px 0 0 color-mix(in srgb,var(--accent) 20%,transparent); font-weight:inherit; outline:0; border:0 }

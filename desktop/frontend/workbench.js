@@ -1,5 +1,5 @@
 import {editorControls} from './controls.js';
-import {$,change,button,copy,el,group,icon,persist,prefs,pressed,toast} from './ui.js';
+import {$,change,button,copy,el,group,icon,persist,prefs,pressed,toast,narrow} from './ui.js';
 import {mountEditor} from './editor.js';
 import {withMapping} from './vimrc.js';
 import {crumb} from './catalog.js';
@@ -58,7 +58,6 @@ export function workbench(state,ctx) {
   const {heading,story,queue,request} = ctx;
   const {p,path,lang,line} = state;
   const body = document.body;
-  const narrow = matchMedia('(max-width:879px)');
   const toggle = $('statementToggle');
   const task = el('section','task');
   task.id = 'task';

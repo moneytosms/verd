@@ -57,9 +57,10 @@ func TestUnconvertedInput(t *testing.T) {
 		"a = input().split()\nprint(a[0] + 1)\n":                 "list(map(int, input().split()))",
 		"p, q = input().split()\nprint(q - p)\n":                 "Line 1 reads text, not numbers. If they are numbers, write: p, q = map(int, input().split())",
 		"w = input()\nprint(w[0] + len(w) - 2 + w[-1])\n":        "str(len(w) - 2)",
-		"m, n = input()\n":                         "m, n = map(int, input().split())",
-		"n = input()\nprint(n > 3)\n":              "n = int(input())",
-		"n = input()\nm = input()\nprint(n > 3)\n": "One value here is text",
+		"c = 0\nc = c + print(c)\n":                              "Put it on a line of its own",
+		"m, n = input()\n":                                       "m, n = map(int, input().split())",
+		"n = input()\nprint(n > 3)\n":                            "n = int(input())",
+		"n = input()\nm = input()\nprint(n > 3)\n":               "One value here is text",
 	} {
 		if err := os.WriteFile(path, []byte(src), 0o644); err != nil {
 			t.Fatal(err)
@@ -71,6 +72,9 @@ func TestUnconvertedInput(t *testing.T) {
 		}
 		if src == "m, n = input()\n" {
 			e = Explain(Result{Verdict: RE, ExitCode: 1, Stderr: fmt.Sprintf("  File %q, line 1, in <module>\nValueError: too many values to unpack (expected 2)\n", path)})
+		}
+		if strings.Contains(src, "+ print") {
+			e = Explain(Result{Verdict: RE, ExitCode: 1, Stderr: fmt.Sprintf("  File %q, line 2, in <module>\nTypeError: unsupported operand type(s) for +: 'int' and 'NoneType'\n", path)})
 		}
 		if strings.Contains(src, "p, q") {
 			e = Explain(Result{Verdict: RE, ExitCode: 1, Stderr: fmt.Sprintf("  File %q, line %d, in <module>\nTypeError: unsupported operand type(s) for -: 'str' and 'str'\n", path, line)})

@@ -19,7 +19,7 @@ export function outcome(d) {
     (d.runs > 1 ? ', on run ' + d.runs : ', first run');
 }
 export function record(d) {
-  if (d.passed && d.slow) return 'too slow for the largest input, ' + clock(d.ms);
+  if (d.slow) return 'too slow for the largest input, ' + clock(d.ms);
   return d.passed ? 'passed in ' + clock(d.ms) + ', ' + outcome(d) : 'not passed yet, ' + clock(d.ms) + ' of ' + d.minutes + (d.runs ? ', ' + d.runs + (d.runs === 1 ? ' run' : ' runs') : '');
 }
 

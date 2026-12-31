@@ -206,6 +206,9 @@ module.exports = async (open,assert) => {
     await page.evaluate(() => window.toggles.big = {status:'slow',name:'n',n:200000,time_ms:3000,limit_ms:1000});
     await click('#run');
     await page.waitForSelector('.tp-verdict.warn:has-text("Passed, but too slow")');
+    assert.match(await page.textContent('.tp-body'),/loop inside a loop/);
+    // That is no pass, so the clock is running again.
+    await page.waitForFunction(() => !document.querySelector('#timer .done, #timer .paused'));
     assert.match(await page.textContent('.tp-why'),/n = 200,000.*3,000 ms/);
     assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('verd.passed') || localStorage.getItem('passed') || '{}')).length),0);
     await page.evaluate(() => window.toggles.big = {status:'fast',name:'n',n:200000,time_ms:90,limit_ms:1000});

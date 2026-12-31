@@ -9,7 +9,7 @@ import {offer} from './picker.js';
 import {hasNudges} from './nudges.js';
 import {ranRound, slowRound, nextInRound, paintRound, inRound, rounds} from './round.js';
 import {archive, insights, lookup, pick, setStatus, forgetInsights} from './archive.js';
-import {crumb, sourceName, reference, mark, backToList, topicShown} from './catalog.js';
+import {sync, crumb, sourceName, reference, mark, backToList, topicShown} from './catalog.js';
 import {show} from './pages.js';
 
 let sequence = 0, page, lastRun;
@@ -140,8 +140,7 @@ export function next() {
   const gentle = p.id === '0First' || p.rating <= 1000 && hasNudges(p.id) ? archive().filter(q => q.status === 'unsolved' && q.id !== p.id && hasNudges(q.id) && !load('passed',{})[q.id]) : [];
   const found = gentle.sort((a,b) => a.rating - b.rating || b.solves - a.solves)[0] || (p.tags?.length && pick({...near,tags:p.tags,source,avoid:p.id})) || pick({...near,source,avoid:p.id});
   if (!found && archive().length) return toast('No unsolved problem near this one. Pick from the list.');
-  // Home says what the list is and offers the download, for as long as you need to read it.
-  if (!found) { show('home'); return toast('Real problems come from a list you download once, here.'); }
+  if (!found) { show('home'); toast('Downloading the list of real problems, once…',{stay:true}); return sync(); }
   read(found.url || found.id);
 }
 const context = {heading,story,request,reviewed,next,accept,run:() => run(),submit:() => $('reviewSolution')?.click(),edited:() => actionBar(),quit:() => close()};

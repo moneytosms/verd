@@ -170,7 +170,6 @@ progress::-webkit-progress-value { background:var(--accent) }
   #commands span,#commands kbd { display:none }
   #detail { padding:24px 24px 48px }
 }
-@media (max-width:879px) { body[data-page=problem]:not(.coding) { grid-template-columns:var(--rail) 256px minmax(0,1fr) } }
 @media (max-height:640px) { nav button { height:min(2.6rem,48px); gap:1px } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after,::backdrop { animation:none!important; transition:none!important } }
 :root[data-reduce=true] :is(*,*::before,*::after) { animation:none!important; transition:none!important }

@@ -23,6 +23,8 @@ type apiBigResult struct {
 	Also    string `json:"also,omitempty"`
 	TimeMS  int    `json:"time_ms"`
 	LimitMS int    `json:"limit_ms"`
+	// Debug is how much a slow program had written to stderr, when that alone may explain it.
+	Debug int `json:"debug,omitempty"`
 }
 
 func apiBig(ctx context.Context, cfg config.Config, s *store.Store, args []string) (apiBigResult, error) {
@@ -83,6 +85,9 @@ func apiBig(ctx context.Context, cfg config.Config, s *store.Store, args []strin
 			}
 			if res.Verdict == runner.TLE {
 				r.Status = "slow"
+				if n := len(res.Stderr); n >= 10_000 {
+					r.Debug = n
+				}
 				return r, nil
 			}
 		}

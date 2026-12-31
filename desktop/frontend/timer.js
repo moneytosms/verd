@@ -90,7 +90,7 @@ export function limitTimer(m) {
 // After each run. Returns the finished practice when this run passed it.
 export function ranTimer(problem, passed) {
   if (problem !== id || !drill || drill.passed) return;
-  keep({runs:drill.runs + 1,ms:Math.round(elapsed()),passed});
+  keep({runs:drill.runs + 1,ms:Math.round(elapsed()),passed,slow:false});
   return passed ? drill : undefined;
 }
 // It passed the samples, then failed a test of one's own: the clock goes on.
@@ -100,9 +100,13 @@ export function reopenTimer(problem) {
   manual = done = false;
   resume();
 }
-// It passed the samples but not the clock.
+// It passed the samples but is too slow: not a pass, so the clock goes on.
 export function slowTimer(problem) {
-  save('drills',load('drills',[]).map((d,i,all) => i === all.findIndex(d => d.id === problem) && d.passed ? {...d,slow:true} : d));
+  if (problem === id && drill) keep({passed:false,slow:true});
+  else save('drills',load('drills',[]).map((d,i,all) => i === all.findIndex(d => d.id === problem) && d.passed ? {...d,passed:false,slow:true} : d));
+  if (problem !== id) return;
+  manual = done = false;
+  resume();
 }
 export function startTimer(problem, {pauseAway = true} = {}) {
   leaves = pauseAway;

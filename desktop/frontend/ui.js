@@ -195,6 +195,20 @@ export async function restorePreferences() {
   Object.assign(prefs,old);
   if (nativeSettings && Object.keys(old).length) await persist();
 }
+// Too narrow for the statement beside the code. Counted in letters, not pixels:
+// extra large text on a small laptop has as little room as a small window.
+class Narrow extends EventTarget {
+  matches = false;
+  check() {
+    const now = innerWidth / prefs.size < 55;
+    root.toggleAttribute('data-narrow',now);
+    if (now === this.matches) return;
+    this.matches = now;
+    this.dispatchEvent(new Event('change'));
+  }
+}
+export const narrow = new Narrow();
+window.addEventListener('resize',() => narrow.check());
 const light = matchMedia('(prefers-color-scheme: light)');
 export const themeName = id => id === 'system' ? 'Match system' : themes.find(t => t[0] === id)[1];
 export const isLight = () => themes.find(t => t[0] === root.dataset.theme)?.[2] === 'light';
@@ -203,6 +217,7 @@ function apply() {
   for (const key of ['surface','font','density','reduce']) root.dataset[key] = prefs[key];
   root.dataset.size = prefs.size;
   root.style.fontSize = prefs.size + 'px';
+  narrow.check();
   root.style.setProperty('--code-size',prefs.codeSize + 'px');
   save('boot',[root.dataset.theme,prefs.size]);
   for (const key of ['font','size','density','after','intelligence','starter']) $(key).value = prefs[key];

@@ -120,11 +120,11 @@ export function testPanel(state, ctx) {
       title.textContent = slow ? 'Passed, but too slow' : given ? result.total === 1 ? 'The sample passed' : 'All ' + result.total + ' samples passed' : 'All tests passed, ' + result.passed + ' of ' + result.total;
       title.classList.add(slow ? 'warn' : 'good','accepted');
       if (old) head.append(el('span','tp-old','You changed the code since this run'));
-      else if (state.solvedIn) head.append(el('span','quiet num','in ' + state.solvedIn + (state.timed && !slow ? ', ' + state.timed : '')));
+      else if (state.solvedIn && !slow) head.append(el('span','quiet num','in ' + state.solvedIn + (state.timed && !slow ? ', ' + state.timed : '')));
       head.append(el('div','spacer'));
       if (state.p.id === '0First') head.append(el('span','quiet','Practice only, nothing to submit.'));
       else if (state.p.url) head.append(button('Submit',ctx.submit,(state.draft || old || slow ? 'secondary' : 'primary') + ' tp-submit'));
-      head.append(button(archive().length ? 'Next problem' : 'Get real problems',ctx.next,'secondary tp-next'));
+      head.append(button(archive().length ? 'Next problem' : 'Download real problems',ctx.next,'secondary tp-next'));
     } else if (result) {
       const syntax = fault(result.tests?.find(t => t.verdict === 'RE')?.stderr)?.syntax;
       title.textContent = syntax ? 'Syntax error, nothing ran' : (names[result.verdict] || result.verdict || 'Run ended') + (result.total ? ', ' + result.passed + ' of ' + result.total + ' passed' : '');
@@ -359,7 +359,7 @@ export function testPanel(state, ctx) {
     if (result?.verdict === 'AC' && !state.running && !draft && !state.stress?.shown && !outdated()) {
       const b = state.big, size = b?.n && b.name + ' = ' + b.n.toLocaleString() + (b.also ? ' and ' + b.also : '');
       if (b?.status === 'slow') body.append(el('p','tp-why tp-slow','With ' + size + ', the largest the problem allows, your program was still running after ' + b.time_ms.toLocaleString() + ' ms. The limit is ' + b.limit_ms.toLocaleString() + ' ms, and the judge tests inputs that large.'),
-        el('p','tp-hint',b.also && /\.py$/.test(state.path) ? 'Two loops over both numbers may well be the way here, but not in this language as written: keep the inner loop as small as you can, or use C++.' : 'Look for the loop inside a loop. Sorting first, running totals, two pointers or a set often remove one.'));
+        el('p','tp-hint',b.debug ? 'It also printed ' + b.debug.toLocaleString() + ' characters or more of debug output, which is slow by itself. Take those lines out and run again before you doubt the idea.' : b.also && /\.py$/.test(state.path) ? 'Two loops over both numbers may well be the way here, but not in this language as written: keep the inner loop as small as you can, or use C++.' : 'Look for the loop inside a loop. Sorting first, running totals, two pointers or a set often remove one.'));
       else if (b?.status === 'running') body.append(el('p','quiet tp-big','Now timing it on the largest input the problem allows…'));
       else if (b) body.append(el('p','quiet tp-big','Fast enough: the largest input verd could make, with ' + size + ', took ' + b.time_ms.toLocaleString() + ' of ' + b.limit_ms.toLocaleString() + ' ms. That answer was not checked, only timed.'));
       if (p.id !== '0First' && b?.status !== 'slow' && b?.status !== 'running' && !list.some(r => r.test?.custom)) body.append(el('p','quiet tp-big','Samples are examples, and wrong code often passes them. Add a test of your own: the smallest input allowed, equal values, or one long step.'));

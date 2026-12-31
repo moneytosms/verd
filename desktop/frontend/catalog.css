@@ -89,10 +89,8 @@ body.coding:not(.focus):is(.browsing,.tourCatalog) aside#catalog { display:flex;
 #choices [aria-selected=true] :is(.pid,.psub) { color:var(--text) }
 #choices>p { padding:14px 12px; color:var(--quiet); font-size:.86rem }
 
-@media (max-width:879px) {
-  body[data-page=problem]:not(.coding):not(.focus) { grid-template-columns:var(--rail) clamp(288px,17rem,40vw) minmax(0,1fr) }
-  .problem { grid-template-columns:4.6rem minmax(0,1fr) 2.4rem 1rem; padding-left:8px }
-}
+:root[data-narrow] body[data-page=problem]:not(.coding):not(.focus) { grid-template-columns:var(--rail) clamp(288px,17rem,42vw) minmax(0,1fr) }
+:root[data-narrow] .problem { grid-template-columns:minmax(3.1rem,max-content) minmax(0,1fr) 2.3rem 1rem; padding-left:8px }
 
 /* Saved: a way out on the row itself, in the space topics give up. */
 .problem .unsave { grid-area:2/3/3/-1; justify-self:end; min-height:2rem; min-width:2.2rem; padding:0; justify-content:center; color:var(--text) }

@@ -306,6 +306,15 @@ func Explain(r Result) Explanation {
 			}
 		}
 	}
+	// print gives nothing back, so it cannot be a value inside another line.
+	if strings.Contains(flat, "'NoneType'") && strings.Contains(flat, "TypeError") {
+		if i := strings.Index(e.Code, "print("); i > 0 && strings.Trim(e.Code[:i], " \t") != "" {
+			e.Hint = "print(...) shows a value but gives nothing back, so it cannot be part of another line. Put it on a line of its own."
+		} else {
+			e.Hint = "One of the values here is None, which means \"nothing\". Often a function ended without return, or the result of .sort(), .append() or print() was kept in a variable."
+		}
+		return e
+	}
 	for _, h := range stderrHints {
 		if strings.Contains(flat, h.match) {
 			e.Hint = h.hint

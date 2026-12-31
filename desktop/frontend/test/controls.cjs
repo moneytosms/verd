@@ -10,6 +10,19 @@ module.exports = async (open,assert) => {
     await page.click('#prepare');
     await page.waitForSelector('.cm-content[contenteditable=true]');
 
+    // The largest text on a small laptop gets the small window's layout: code across the
+    // whole width, and a result whose input and output are in sight.
+    await page.setViewportSize({width:1000,height:640});
+    assert.equal(await page.isVisible('#task'),true);
+    await page.evaluate(() => { const s = document.querySelector('#size'); s.value = '20'; s.dispatchEvent(new Event('change')); });
+    await page.waitForFunction(() => document.querySelector('#task').offsetParent === null && document.querySelector('#statementToggle span').offsetParent);
+    await page.click('#run');
+    await page.waitForSelector('.tp-cols');
+    const seen = await page.evaluate(() => document.querySelector('.tp-cols').getBoundingClientRect().bottom <= innerHeight);
+    assert.ok(seen,'the test table is out of sight');
+    await page.click('#tests');
+    await page.evaluate(() => { const s = document.querySelector('#size'); s.value = '16'; s.dispatchEvent(new Event('change')); });
+    await page.setViewportSize({width:840,height:570});
     // One popover holds every option; Escape returns focus to its button.
     await page.click('#editorOptions');
     const fits = await page.evaluate(() => { const r = document.getElementById('editorPanel').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; });
