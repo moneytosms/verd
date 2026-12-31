@@ -224,3 +224,7 @@ body { -webkit-user-select:none; user-select:none }
 .roundLeft[hidden] { display:none }
 /* WebKit draws the scroll bars of what lies under a dialog on top of it. */
 body:has(dialog[open]) :is(#task,#detail,.page,.cm-scroller,#testOutput),body.browsing :is(#task,.cm-scroller,#testOutput) { overflow:hidden !important }
+/* Above the code the statement names the problem and has its own button, so there is room for words. */
+:root[data-narrow] body.coding #panel:not([aria-pressed=true]) { display:none }
+:root[data-narrow] body.coding:has(#task:not([hidden])) #crumb { display:none }
+:root[data-narrow] body.coding #commands>span { display:inline }

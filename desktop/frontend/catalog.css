@@ -8,8 +8,8 @@ body[data-page=problem]:not(.coding):not(.focus) { grid-template-columns:var(--r
 #catalog>header button { width:32px; padding:0; color:var(--quiet); position:relative }
 /* Words where the list has the page to itself; beside a problem there is only room for the signs. */
 #catalog>header button span { display:none }
-body:not([data-page=problem]) #catalog>header button:has(span) { width:auto; padding:0 10px; gap:6px }
-body:not([data-page=problem]) #catalog>header button span { display:inline }
+:is(body:not([data-page=problem]),:root[data-narrow] body.coding) #catalog>header button:has(span) { width:auto; padding:0 10px; gap:6px }
+:is(body:not([data-page=problem]),:root[data-narrow] body.coding) #catalog>header button span { display:inline }
 #catalog>header #copyList { width:auto; padding:0 8px; color:var(--accent) }
 #catalog>header #filters[aria-expanded=true] { background:var(--lift); color:var(--ink) }
 #catalog>header #filters.on { color:var(--accent) }

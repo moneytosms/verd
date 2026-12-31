@@ -146,7 +146,7 @@ func textNumbers(solution, input string) string {
 		if m == nil || strings.Contains(src, "int, "+m[1]) || strings.Contains(src, "int("+m[1]) || regexp.MustCompile(`int\(\w+\) for \w+ in `+m[1]).MatchString(src) {
 			continue
 		}
-		return fmt.Sprintf("Line %d keeps the numbers as text, and text never equals a number: '1' == 1 is false, and '10' comes before '9'. To get numbers, write: %s = list(map(int, input().split()))", n+1, m[1])
+		return fmt.Sprintf("Line %d keeps the numbers as text, and text never equals a number: '1' == 1 is false, and '10' comes before '9'. To get numbers, write: %s = list(map(int, input().split())). There split cuts the line at its spaces, and map(int, …) turns every piece into a number", n+1, m[1])
 	}
 	return ""
 }

@@ -116,8 +116,8 @@ module.exports = async (open,assert) => {
     await page.evaluate(() => document.querySelector('#vimMode').click());
     await page.waitForSelector('.cm-fat-cursor');
     const code = () => page.textContent('.cm-content');
-    await page.click('#panel');
-    await page.click('#panel');
+    await press('F6');
+    await press('F6');
     assert.equal(await page.evaluate(() => document.activeElement.classList.contains('cm-content')),true);
     const was = await code();
     await page.evaluate(() => document.execCommand('insertText',false,'q'));

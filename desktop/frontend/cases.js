@@ -1,5 +1,6 @@
 import {archive} from './archive.js';
 import {button, copy, el, group, message, mod, request, toast,pressed, prefs} from './ui.js';
+import {bound} from './hints.js';
 import {canStress, openStress, stressView} from './stress.js';
 import {compare, pane, reveal, sentence} from './diff.js';
 
@@ -388,7 +389,8 @@ export function testPanel(state, ctx) {
       const after = list.some(r => r.test?.custom) && further(result.small,list,(p.statement || '').split(/^Input\s*$/m).at(-1).split(/^Output\s*$/m)[0]);
       if (p.id !== '0First' && !ctx.broken?.() && b?.status !== 'slow' && b?.status !== 'running' && (after || !list.some(r => r.test?.custom))) {
         const more = group('tp-big tp-more',el('span','','Samples are only examples, and wrong code often passes them. '));
-        if (!b && /\.(py|cpp|c)$/.test(state.path) && !p.interactive) more.firstChild.textContent += 'verd could not make a large input for this problem, so its speed is not checked either. ';
+        // Where the numbers stay small any program is fast enough, and saying so only spoils a first pass.
+        if (!b && bound(p.statement)?.max > 5000 && /\.(py|cpp|c)$/.test(state.path) && !p.interactive) more.firstChild.textContent += 'The website also has far larger inputs. verd could not make one for this problem, so it has not checked that your program is fast enough. ';
         if (after) {
           more.firstChild.textContent = 'Small inputs catch many slips. ';
           const again = button('Try ' + after.trim().split('\n').at(-1) + ' as well',() => edit({name:'',input:after,expected:''}),'link','plus');
