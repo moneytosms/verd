@@ -137,6 +137,112 @@ module.exports = async (open,assert) => {
     assert.equal(await page.locator('.cm-find').count(),0);
     await page.click('#findInCode');
     assert.equal(await page.isVisible('.cm-find-second'),true);
+    await press('Escape');
+
+    // Vim mappings: a box under the switch, only while it is on.
+    await page.click('#settings');
+    assert.equal(await page.isVisible('#vimrc'),false);
+    await page.locator('label:has(#vim)').click();
+    assert.equal(await page.isVisible('#vimrc'),true);
+    assert.equal(await page.getAttribute('#vimrc','placeholder'),'inoremap jk <Esc>');
+    assert.equal(await page.evaluate(() => document.getElementById('vim').closest('label').nextElementSibling.id),'vimrcBox');
+    await page.fill('#vimrc','inoremap jk <Esc>\nset nu\n" note\n');
+    await page.waitForFunction(() => document.getElementById('vimrcError').textContent);
+    assert.match(await text('#vimrcError'),/^Can’t read line 2: “set nu”/);
+    await page.waitForFunction(() => window.calls.some(c => c[0] === 'savePreferences' && c[1][0].includes('inoremap jk')));
+    await page.fill('#vimrc','é'.repeat(2049));
+    await page.waitForFunction(() => /4096/.test(document.getElementById('vimrcError').textContent));
+    assert.equal((await saved()).vimrc,'inoremap jk <Esc>\nset nu\n" note\n');
+    await page.fill('#vimrc','inoremap jk <Esc>');
+    await press('Escape');
+    const mode = () => text('#vimMode');
+    const jk = async () => {
+      await page.focus('.cm-content');
+      await press('Escape');
+      await page.keyboard.type('ijk');
+      return mode();
+    };
+    assert.equal(await jk(),'NORMAL');
+    // The status line tells the three visual modes apart.
+    for (const [key,name] of [['v','VISUAL'],['Shift+V','V-LINE'],['Control+v','V-BLOCK']]) {
+      await press(key);
+      assert.equal(await mode(),name);
+      assert.equal(await page.getAttribute('#vimMode','data-mode'),'visual');
+      await press('Escape');
+    }
+    // Kept for the next launch.
+    await page.reload();
+    await page.waitForFunction(() => window.calls?.some(c => c[0] === 'handoff'));
+    const openSolution = async () => {
+      await page.click('[data-view=library]');
+      await page.click('.problem');
+      await page.click('#prepare');
+      await page.waitForSelector('.cm-fat-cursor');
+    };
+    await openSolution();
+    assert.equal(await jk(),'NORMAL');
+    await page.click('#settings');
+    await page.fill('#vimrc','');
+    await press('Escape');
+    assert.equal(await jk(),'INSERT');
+    await press('Escape');
+
+    // The theme list takes j and k.
+    const theme = () => page.getAttribute('html','data-theme');
+    await page.click('#themes');
+    const first = await theme();
+    await press('j');
+    assert.notEqual(await theme(),first);
+    await press('k');
+    assert.equal(await theme(),first);
+    await press('Escape');
+
+    // :q leaves for the problem list; with autosave on the draft is written first.
+    const gone = async () => {
+      await page.waitForSelector('.cm-content',{state:'detached'});
+      assert.equal(await page.evaluate(() => document.activeElement.id),'results');
+      assert.equal(await page.isVisible('#catalog'),true);
+      assert.equal(await page.isVisible('#blank'),true);
+      assert.equal(await page.evaluate(() => document.body.classList.contains('coding')),false);
+    };
+    const ex = async command => {
+      await page.focus('.cm-content');
+      await press('Escape');
+      await page.keyboard.type(command);
+      await press('Enter');
+    };
+    const back = async () => {
+      await press('Enter');
+      await page.click('#prepare');
+      await page.waitForSelector('.cm-fat-cursor');
+    };
+    const file = () => page.evaluate(() => window.calls.filter(c => c[0] === 'save').at(-1)?.[1][2]);
+    await page.focus('.cm-content');
+    await page.keyboard.type('ggOkept');
+    await ex(':q');
+    await gone();
+    assert.match(await file(),/^kept/);
+    await back();
+    // By hand, :q asks and keeps the draft; :wq does not need to ask.
+    await page.click('#settings');
+    await page.locator('label:has(#autosave)').click();
+    await press('Escape');
+    await page.focus('.cm-content');
+    await page.keyboard.type('ggOdraft');
+    await ex(':q');
+    await page.waitForSelector('#toast:has-text("unsaved changes")');
+    assert.equal(await page.locator('#toast button').first().textContent(),'Save and leave');
+    assert.match(await page.textContent('.cm-content'),/draft/);
+    assert.doesNotMatch(await file(),/draft/);
+    await page.click('#toast button:has-text("Save and leave")');
+    await gone();
+    assert.match(await file(),/^draft/);
+    await back();
+    await page.focus('.cm-content');
+    await page.keyboard.type('ggOlast');
+    await ex(':wq');
+    await gone();
+    assert.match(await file(),/^last/);
     assert.deepEqual(errors,[]);
   } finally { await close(); }
 };

@@ -1,4 +1,5 @@
 import {$,icon,toast} from './ui.js';
+import {parseVimrc} from './vimrc.js';
 
 // Keep source out of localStorage, URLs and the working directory of the webview.
 // Only this prepared solution is accepted by the desktop bridge.
@@ -95,6 +96,7 @@ const left = new Map();
 export function mountEditor(node, options) {
   const {request,path,url,line} = options;
   let vim = Boolean(options.vim), look = options.look || {}, onMode = () => {};
+  let vimrc = options.vimrc || '';
   let intelligence = options.intelligence || "off";
   let editor, clean, revision, eol;
   let changed = false, disposed = false, pending = false;
@@ -222,6 +224,7 @@ export function mountEditor(node, options) {
       }});
       editor?.destroy();
       editor = next;
+      editor.remap(parseVimrc(vimrc).maps);
       clean = editor.doc();
       revision = file.revision;
       eol = file.source.includes('\r\n') ? '\r\n' : '\n';
@@ -334,6 +337,11 @@ export function mountEditor(node, options) {
       if (intelligence===setting) return;
       intelligence=setting;
       configure().catch(showError);
+    },
+    updateVimrc(text = '') {
+      if (vimrc === text) return;
+      vimrc = text;
+      editor?.remap(parseVimrc(vimrc).maps);
     },
     updateVim(enabled) {
       if (vim === Boolean(enabled)) return;

@@ -1,6 +1,6 @@
 import {vim, CodeMirror, Vim, getCM} from '@replit/codemirror-vim';
 import {EditorView} from '@codemirror/view';
-import {Prec, Transaction} from '@codemirror/state';
+import {EditorState, Prec, Transaction} from '@codemirror/state';
 import {undoDepth} from '@codemirror/commands';
 // Vim's own patterns: \<word\>, \(group\), \+.
 Vim.setOption('pcre',false);
@@ -15,14 +15,48 @@ CodeMirror.prototype.openNotification=function(node,options){
 CodeMirror.commands.save = call('save');
 Vim.defineEx('run','ru',call('run'));
 Vim.defineEx('test','te',call('run'));
-// There is no window to close, so :q offers the way out people want: no Vim.
+// There is no window to close: :q leaves the problem. The host guards unsaved text.
 Vim.defineEx('quit','q',call('quit'));
-Vim.defineEx('wquit','wq',cm=>{call('save')(cm);call('quit')(cm);});
+// Leaving waits for the file; a save that fails keeps you here.
+const saveQuit=cm=>{const own=actions.get(cm.cm6);Promise.resolve(own?.save?.()).then(ok=>ok && own.quit?.());};
+Vim.defineEx('wquit','wq',saveQuit);
+Vim.defineEx('xit','x',saveQuit);
+Vim.defineAction('saveQuit',saveQuit);
+Vim.mapCommand('ZZ','action','saveQuit',{},{context:'normal'});
 Vim.defineEx('submit','sub',call('submit'));
+// Time to finish a mapping such as jk; the package's 200 ms is too quick for most.
+Vim.setOption('insertModeEscKeysTimeout',1000);
+// The user's own mappings. Only ours are taken back, so built-in commands stay.
+let mine=[];
+export function remap(maps) {
+  for (const {lhs,ctx} of mine.reverse()) Vim.unmap(lhs,ctx);
+  mine=maps.filter(({lhs,rhs,ctx,noremap})=>{
+    try { Vim[noremap?'noremap':'map'](lhs,rhs,ctx); return true; } catch { return false; }
+  });
+}
+// Space and comma are commands themselves, and the package runs a command before
+// waiting for more. When they start one of your mappings, wait instead.
+const findKey=Vim.findKey;
+Vim.findKey=function(cm,key,origin) {
+  const state=cm.state.vim;
+  if (origin!=='mapping' && state && !state.insertMode && !state.expectLiteralNext && key!=='<Esc>') {
+    const keys=(state.inputState.keyBuffer.join('')+key).replace(/^[1-9]\d*/,'');
+    const ctx=state.visualMode?'visual':'normal';
+    if (/^(<Space>|,|\\)/.test(keys) && mine.some(m=>(!m.ctx || m.ctx===ctx && !state.inputState.operator) && m.lhs!==keys && m.lhs.startsWith(keys))) {
+      state.inputState.keyBuffer.push(key);
+      return ()=>true;
+    }
+  }
+  return findKey.call(this,cm,key,origin);
+};
+// The current line's background would paint over the selection drawn behind it.
+const selecting=EditorView.editorAttributes.compute(['selection'],state=>
+  state.selection.ranges.some(r=>!r.empty) ? {class:'cm-selecting'} : {});
 export function bindings(view,handlers,steps) {
   actions.set(view,handlers);
   spans.set(view,{steps,base:undoDepth(view.state)});
-  return [vim(),guard,settle];
+  // Visual block is one range per line.
+  return [vim(),EditorState.allowMultipleSelections.of(true),selecting,guard,settle];
 }
 // In Vim one command is one undo: "ciw", the new word and all. The history splits it
 // by time and cursor, so remember where each command began and undo back to there.
@@ -66,11 +100,12 @@ const guard=Prec.highest(EditorView.inputHandler.of((view,from,to,text)=>{
 export function watch(view,report) {
   const cm=getCM(view);
   if (!cm) return;
-  let mode='normal';
-  const tell=()=>report(mode,mode==='normal' && !/^[:/?]/.test(cm.state.vim?.status || '') ? cm.state.vim?.status : '');
+  let mode='normal', kind;
+  const tell=()=>report(mode,mode==='normal' && !/^[:/?]/.test(cm.state.vim?.status || '') ? cm.state.vim?.status : '',kind);
   cm.on('vim-mode-change',e=>{
     if (mode==='insert' && e.mode!=='insert') finish(view);
     mode=e.mode;
+    kind=e.subMode;
     tell();
   });
   cm.on('vim-command-done',()=>{ if (!cm.state.vim?.insertMode) finish(view); });

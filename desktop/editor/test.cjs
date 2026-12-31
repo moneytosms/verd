@@ -45,6 +45,7 @@ async function test() {
       window.file={path,source:'int answer = 1;\r\n// second\r\n',revision:'a'.repeat(64)};
       window.app=mountEditor(document.querySelector('.editorTab'),{
         path,id:'1400A',url:'https://codeforces.com/contest/1400/problem/A',lang:'cpp',vim:false,
+        quit:()=>window.quits=(window.quits||0)+1,
         request:async(action,args)=>{
           if(action==='intelligence'){
             const method=args[1];
@@ -148,9 +149,127 @@ async function test() {
     await page.evaluate(()=>app.updateIntelligence('off'));
     assert.equal(await page.isVisible('.ve-intelligence'),false);
     assert.equal(await page.evaluate(()=>queries.at(-1)),'stop');
+    // Vim: visual block, leaving, and the user's own mappings.
+    assert.equal(await page.evaluate(()=>new Promise(r=>{app.onMode((...m)=>{window.modes=m;r(m[0]);});app.updateVim(true);})),'normal');
+    const code=()=>page.locator('.cm-line').allTextContents();
+    const keys=async list=>{for(const k of list.split(' '))await press(k);};
+    const start=async text=>{
+      await page.focus('.cm-content');
+      await keys('Escape Escape g g d Shift+G i');
+      await page.keyboard.insertText(text);
+      await keys('Escape g g 0');
+    };
+    // The real app's WebKit hands text over in beforeinput, so go the same road.
+    const beforeinput=text=>page.evaluate(text=>{
+      const box=document.querySelector('.cm-content');
+      for(const data of text)if(box.dispatchEvent(new KeyboardEvent('keydown',{key:data,bubbles:true,cancelable:true})))
+        box.dispatchEvent(new InputEvent('beforeinput',{inputType:'insertText',data,bubbles:true,cancelable:true}));
+    },text);
+    await start('aaa\nbbb\nccc');
+    await keys('v');
+    assert.deepEqual(await page.evaluate(()=>[modes[0],modes[2]]),['visual','']);
+    await keys('Shift+V');
+    assert.equal(await page.evaluate(()=>modes[2]),'linewise');
+    await keys('Escape Control+v 2 j l');
+    assert.equal(await page.evaluate(()=>modes[2]),'blockwise');
+    // A rectangle: two columns on each of three lines.
+    const boxes=await page.evaluate(()=>[...document.querySelectorAll('.cm-selectionBackground')].map(n=>n.getBoundingClientRect()).map(r=>[r.x,r.y,r.width]));
+    assert.equal(boxes.length,3);
+    assert.equal(new Set(boxes.map(b=>b[0]+':'+b[2])).size,1);
+    assert.equal(new Set(boxes.map(b=>b[1])).size,3);
+    assert.equal(await page.evaluate(()=>[...document.querySelectorAll('.cm-activeLine')].every(n=>getComputedStyle(n).backgroundColor==='rgba(0, 0, 0, 0)')),true,'nothing paints over the rectangle');
+    await keys('Escape g g 0 Control+v 2 j Shift+I');
+    await page.keyboard.type('//');
+    await press('Escape');
+    assert.deepEqual(await code(),['//aaa','//bbb','//ccc']);
+    await press('u');
+    assert.deepEqual(await code(),['aaa','bbb','ccc']);
+    await press('Control+r');
+    assert.deepEqual(await code(),['//aaa','//bbb','//ccc']);
+    // Typing through beforeinput reaches every cursor, indentation included.
+    await start('aaa\nbbb\nccc');
+    await keys('Control+v 2 j Shift+I');
+    await beforeinput('  x=');
+    await press('Escape');
+    assert.deepEqual(await code(),['  x=aaa','  x=bbb','  x=ccc']);
+    await start('aaa\nbbb\nccc');
+    await keys('l Control+v 2 j Shift+A');
+    await beforeinput('-');
+    await press('Escape');
+    assert.deepEqual(await code(),['aa-a','bb-b','cc-c']);
+    await start('a\nbbbb\ncc');
+    await keys('Control+v 2 j $ Shift+A');
+    await page.keyboard.type(';');
+    await press('Escape');
+    assert.deepEqual(await code(),['a;','bbbb;','cc;']);
+    await start('aaa\nbbb\nccc');
+    await keys('Control+v 2 j l c');
+    await page.keyboard.type('X');
+    await press('Escape');
+    assert.deepEqual(await code(),['Xa','Xb','Xc']);
+    await press('u');
+    assert.deepEqual(await code(),['aaa','bbb','ccc']);
+    await keys('g g 0 Control+v 2 j d');
+    assert.deepEqual(await code(),['aa','bb','cc']);
+    await keys('u g g 0 Control+v 2 j r z');
+    assert.deepEqual(await code(),['zaa','zbb','zcc']);
+
+    // Own mappings. j on its own is still a letter.
+    await page.evaluate(()=>app.updateVimrc('" mine\nlet mapleader = " "\ninoremap jk <Esc>\nnnoremap <leader>d dd\nnmap <Leader>w :w<cr>\nnnoremap H ^\nvnoremap L $\nimap <c-b> x\nset nu\nnnoremap :w dd'));
+    await start('one\ntwo\nthree');
+    await keys('Shift+A j');
+    await page.waitForTimeout(1200);
+    await page.keyboard.type('a');
+    assert.equal((await code())[0],'oneja');
+    await press('j');
+    await press('k');
+    assert.equal(await page.evaluate(()=>modes[0]),'normal');
+    assert.equal((await code())[0],'oneja');
+    await press('i');
+    await beforeinput('qj');
+    await press('k');
+    assert.equal((await code())[0],'onejqa');
+    assert.equal(await page.evaluate(()=>modes[0]),'normal');
+    await keys('g g Space d');
+    assert.deepEqual(await code(),['two','three']);
+    await keys('Space w');
+    await page.waitForFunction(()=>!app.dirty() && file.source.includes('two') && !file.source.includes('oneja'));
+    await keys('A');
+    await keys('Escape Shift+H i');
+    await page.keyboard.type('^');
+    await press('Escape');
+    assert.equal((await code())[0],'^two');
+    // Taken away, a mapping is gone and the built-in keys and commands are back.
+    await page.evaluate(()=>app.updateVimrc(''));
+    await start('one\ntwo');
+    await keys('Space');
+    await press('x');
+    assert.deepEqual(await code(),['oe','two']);
+    await keys('Shift+A j k Escape');
+    assert.deepEqual(await code(),['oejk','two']);
+
+    // :w says Saved; :wq, :x and ZZ save and then leave; :q only leaves.
+    const ex=async text=>{await page.keyboard.type(text);await press('Enter');};
+    await ex(':w');
+    await page.waitForSelector('.ve-status:text-is("Saved")');
+    assert.equal(await page.evaluate(()=>window.quits||0),0);
+    await ex(':q');
+    await page.waitForFunction(()=>quits===1);
+    for(const [i,how] of [':wq',':x','ZZ'].entries()) {
+      await start('text '+i);
+      if(how==='ZZ')await keys('Shift+Z Shift+Z'); else await ex(how);
+      await page.waitForFunction(n=>quits===n,i+2);
+      assert.equal(await page.evaluate(()=>file.source.replace(/\r/g,'')),'text '+i);
+    }
+    // A save that fails keeps you in the file.
+    await page.evaluate(()=>{file.revision='e'.repeat(64);});
+    await start('mine');
+    await ex(':wq');
+    await page.waitForSelector('.ve-warning:has-text("changed")');
+    assert.equal(await page.evaluate(()=>quits),4);
     await page.evaluate(()=>app.dispose());
     assert.deepEqual(errors,[]);
-    console.log('PASS: isolated editor, CRLF save, conflict/reload, Vim dw + :w, concurrent edits, explicit clipboard and URL-only judge handoff, on-demand and automatic code intelligence');
+    console.log('PASS: isolated editor, CRLF save, conflict/reload, Vim dw + :w, visual block, own mappings, :q/:wq/:x/ZZ, concurrent edits, explicit clipboard and URL-only judge handoff, on-demand and automatic code intelligence');
   } finally {await browser.close();}
 }
 test().catch(err=>{console.error(err);process.exitCode=1;});

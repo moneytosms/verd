@@ -1,4 +1,5 @@
 import {languageToolsUI} from './lsp_tools.js';
+import {fitsVimrc} from './vimrc.js';
 // Id, name and family. Colours live in themes.css.
 export const themes = [['dark','verd Dark','dark'],['day','verd Light','light'],['night','verd Mint','dark'],['ocean','verd Ocean','dark'],['dusk','verd Dusk','dark'],
   ['tokyo-night','Tokyo Night','dark'],['dracula','Dracula','dark'],['catppuccin','Catppuccin Mocha','dark'],['gruvbox','Gruvbox','dark'],
@@ -131,7 +132,7 @@ export function decorate() {
 
 const defaults = {
   theme:'system', surface:'matte', font:'sans', size:'16', density:'regular',
-  spoilers:false, vim:false, reduce:false, after:'stay', intelligence:'off',
+  spoilers:false, vim:false, vimrc:'', reduce:false, after:'stay', intelligence:'off',
   statementView:'auto', statementWidth:30, testHeight:40, autosave:true, showTimer:true,
   codeSize:15, starter:'auto', indent:'4', wrap:false, relative:false, brackets:true
 };
@@ -149,6 +150,8 @@ function knownSettings(values) {
     if (ranges[key]) {
       const [min,max] = ranges[key];
       if (Number.isInteger(value) && value >= min && value <= max) safe[key] = value;
+    } else if (key === 'vimrc') {
+      if (typeof value === 'string' && fitsVimrc(value)) safe[key] = value;
     } else if (options[key]?.includes(value) || (!options[key] && typeof value === 'boolean')) safe[key] = value;
   }
   return safe;

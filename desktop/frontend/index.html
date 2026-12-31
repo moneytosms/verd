@@ -154,6 +154,12 @@
       <label class="field">Open solutions in<select id="after"><option value="stay">verd</option><option value="open">Your default app</option></select></label>
       <label class="field">New files start with<select id="starter"><option value="auto">A few lines, until I add my handle</option><option value="short">A few lines</option><option value="full">The full contest template</option></select></label>
       <label class="toggle"><input type="checkbox" id="vim"> Vim keys <small class="quiet">In the editor, lists and statements</small></label>
+      <div id="vimrcBox" hidden>
+        <label for="vimrc">Vim mappings</label>
+        <textarea id="vimrc" rows="4" placeholder="inoremap jk &lt;Esc&gt;" aria-describedby="vimrcHelp vimrcError" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <small class="quiet" id="vimrcHelp">One per line, as in a vimrc. let mapleader works too.</small>
+        <small class="bad" id="vimrcError" role="status"></small>
+      </div>
       <label class="field">Code suggestions<select id="intelligence" aria-describedby="intelligenceNote"><option value="off">Off</option><option value="manual">When I ask</option><option value="auto">As I type</option></select></label>
       <small class="quiet" id="intelligenceNote">Needs clangd for C and C++, or Pyright for Python. They read files in your workspace, so turn this on only for code you trust.</small>
     </section>

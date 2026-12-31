@@ -457,6 +457,13 @@ export function reveal() {
   const i = items.findIndex(item => item.p?.id === active);
   if (i >= 0) moveTo(i);
 }
+// The keyboard goes to the list, with the problem you were on under it.
+export function backToList() {
+  if (document.body.classList.contains('focus')) $('panel').click();
+  document.body.classList.remove('browsing');
+  $('results').focus();
+  reveal();
+}
 // Shows the library narrowed to `filters`, for a problem opened from another page.
 export function browse(filters) {
   states.library = {...fresh(),...filters};
