@@ -64,6 +64,9 @@ func TestHintDetection(t *testing.T) {
 	for text, want := range map[string]string{
 		"If there are multiple answers, print any of them.":                                      "none",
 		"You may output any valid permutation.":                                                  "none",
+		"Then Bob chooses any element. Alice can choose any three elements.":                     "",
+		"Perform the operation any number of times: choose any index i.":                         "",
+		`Pick two.</p></div><div class="output-specification"><p>You may print any.`:             "none",
 		"Your answer is accepted if absolute or relative error does not exceed 1e-6. Print any.": "float", // float wins
 		"If a ring is scheduled for any of these minutes, it is postponed.":                      "",
 		"You may print any of them.":                                                             "none",

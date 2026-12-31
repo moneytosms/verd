@@ -380,7 +380,7 @@ function moveTo(i, way = 1) {
   i = Math.max(0,Math.min(i,items.length - 1));
   if (items[i].head) i += i + way >= 0 ? way : 1;
   state.cursor = i;
-  if (!viewH) viewH = $('results').clientHeight;
+  if (!viewH) viewH = $('results').clientHeight || 600;
   const top = items[i - 1]?.head ? offset(i - 1) : offset(i), bottom = offset(i) + height(i);
   if (top < scrolled) scrollList(top);
   else if (bottom > scrolled + viewH) scrollList(bottom - viewH);
@@ -656,6 +656,8 @@ export function catalog(open) {
   measure();
   new ResizeObserver(([entry]) => {
     viewH = entry.contentRect.height;
+    // Moved while hidden behind the editor: only now can the list scroll there.
+    if (viewH && list.scrollTop !== scrolled) list.scrollTop = scrolled;
     if (viewH && !stale) render();
   }).observe(list);
   list.onscroll = () => { scrolled = list.scrollTop; render(); };

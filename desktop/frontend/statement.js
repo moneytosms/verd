@@ -131,7 +131,7 @@ async function typeset(math) {
   for (const {span,value,display} of math) {
     if (!span.isConnected) continue;
     try {
-      katex.render(value,span,{displayMode:display,output:'mathml',trust:false,
+      katex.render(value.replace(/\\style\s*\{[^{}]*\}/g,''),span,{displayMode:display,output:'mathml',trust:false,
         throwOnError:true,strict:'ignore',maxExpand:200,maxSize:12,macros:{}});
     } catch {
       span.classList.add('raw');

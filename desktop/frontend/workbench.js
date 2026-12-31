@@ -39,9 +39,10 @@ function splitter(pane, label, key, min, max, collapse) {
   };
   bar.onpointerdown = e => {
     if (!e.isPrimary || e.button !== 0) return;
-    bar.focus();
     bar.setPointerCapture(e.pointerId);
   };
+  // The mouse borrows the bar; the keyboard stays with the code.
+  bar.onmousedown = e => e.preventDefault();
   bar.onpointermove = e => {
     if (!bar.hasPointerCapture(e.pointerId)) return;
     const r = bar.parentElement.getBoundingClientRect();

@@ -13,6 +13,7 @@ export function activeRound() {
   return r && !r.over && roundLeft(r) > 0 ? r : undefined;
 }
 export const inRound = id => { const r = activeRound(); return r?.ids.includes(id) ? r : undefined; };
+export const openInRound = id => open(id);
 export const solvedIn = r => r.ids.filter(id => r.passed[id]).length;
 export const penalty = r => r.ids.reduce((sum,id) => sum + (r.passed[id] ? Math.floor(r.passed[id] / 60000) + PENALTY * ((r.runs[id] || 1) - 1) : 0),0);
 export function describe(r) {
@@ -26,6 +27,13 @@ export function startRound(ids, minutes, name) {
   put({at:Date.now(),minutes,name,ids,runs:{},passed:{}});
   paintRound();
   return open(ids[0]);
+}
+// Alt with the arrows stays among the problems of the round.
+export function stepRound(by) {
+  const r = inRound(document.body.dataset.problem);
+  if (!r) return false;
+  open(r.ids[(r.ids.indexOf(document.body.dataset.problem) + by + r.ids.length) % r.ids.length]);
+  return true;
 }
 // The next one still to solve, for as long as the round lasts.
 export function nextInRound(id) {
@@ -71,6 +79,7 @@ export function paintRound(current = document.body.dataset.problem) {
     const p = lookup(id), b = button(String.fromCharCode(65 + i),() => open(id),r.passed[id] ? 'passed' : r.runs[id] ? 'tried' : '');
     b.title = (p?.name || id) + (r.passed[id] ? ', passed' : r.runs[id] ? ', not passed yet' : '');
     b.setAttribute('aria-label','Problem ' + b.title);
+    b.title += '. Alt ↑ ↓ moves between them';
     pressed(b,id === current);
     return b;
   }));

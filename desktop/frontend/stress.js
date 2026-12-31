@@ -46,6 +46,7 @@ export function stressView(state, ctx, {column, update, save}) {
   if (r.kind === 'limit') {
     says.className = 'good';
     says.textContent = 'No difference in ' + tries + ', ' + (r.time_ms / 1000).toFixed(1) + ' s.';
+    box.append(el('p','tp-hint','That is no proof: these inputs are short. If you suspect something else, such as long lists or special shapes, change ' + file(gen.path) + ' and run again.'));
     return box;
   }
   if (r.kind === 'error') {

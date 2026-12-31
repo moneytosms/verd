@@ -27,6 +27,7 @@ kbd,code,pre,.number { font-family:var(--mono) }
 kbd { font-size:.72rem; line-height:1.5; color:var(--quiet); border:1px solid var(--line); border-bottom-width:2px; padding:0 .4em; border-radius:3px; white-space:nowrap }
 .quiet { color:var(--quiet); font-size:.82rem }
 .good { color:var(--good) } .warn { color:var(--warm) } .bad { color:var(--bad) }
+:root[data-surface=solid] { --comment-style:normal; --syn-com:var(--text) }
 .cut { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0 }
 .num { font-family:var(--mono); font-variant-numeric:tabular-nums }
 .r0 { color:var(--r0) } .r1 { color:var(--r1) } .r2 { color:var(--r2) } .r3 { color:var(--r3) }

@@ -5,6 +5,7 @@ import {testPanel} from './cases.js';
 import {startTimer, parkTimer, stopTimer, refreshTimer, limitTimer, ranTimer, slowTimer} from './timer.js';
 import {outcome} from './drill.js';
 import {hints} from './hints.js';
+import {hasNudges} from './nudges.js';
 import {ranRound, slowRound, nextInRound, paintRound, inRound} from './round.js';
 import {archive, insights, lookup, pick, setStatus, forgetInsights} from './archive.js';
 import {crumb, sourceName, reference, mark, backToList} from './catalog.js';
@@ -134,7 +135,9 @@ export function next() {
   if (own) return own();
   const source = lookup(p.id)?.source || (p.id.startsWith('cses:') ? 'cses' : 'cf');
   const near = p.rating ? {min:p.rating,max:p.rating + 200} : {};
-  const found = (p.tags?.length && pick({...near,tags:p.tags,source,avoid:p.id})) || pick({...near,source,avoid:p.id});
+  // A beginner's next problem is one with hints written for it.
+  const gentle = p.id === '0First' || p.rating <= 1000 && hasNudges(p.id) ? archive().filter(q => q.status === 'unsolved' && q.id !== p.id && hasNudges(q.id) && !load('passed',{})[q.id]) : [];
+  const found = gentle.sort((a,b) => a.rating - b.rating || b.solves - a.solves)[0] || (p.tags?.length && pick({...near,tags:p.tags,source,avoid:p.id})) || pick({...near,source,avoid:p.id});
   if (!found && archive().length) return toast('No unsolved problem near this one. Pick from the list.');
   // Home says what the list is and offers the download, for as long as you need to read it.
   if (!found) { show('home'); return toast('Real problems come from a list you download once, here.'); }

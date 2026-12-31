@@ -35,7 +35,7 @@ const colors = HighlightStyle.define([
   color([t.string,t.character,t.special(t.string),t.regexp,t.escape],'str'),
   color([t.number,t.bool,t.null,t.atom],'num'),
   color([t.meta,t.processingInstruction,t.annotation],'meta'),
-  color(t.comment,'com',{fontStyle:'italic'}),
+  color(t.comment,'com',{fontStyle:'var(--comment-style,italic)'}),
   color([t.operator,t.definitionOperator,t.compareOperator,t.arithmeticOperator,t.logicOperator,t.updateOperator],'op'),
   {tag:[t.punctuation,t.separator,t.bracket],color:'var(--quiet)'},
   {tag:[t.variableName,t.propertyName],color:'var(--ink)'}
@@ -107,6 +107,21 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
   else if (anchor >= 0) view.dispatch({selection:{anchor},effects:EditorView.scrollIntoView(anchor,{y:'center'})});
   position(view.state);
   const steps = back && left.steps || []; // Vim's own undo steps
+  // When the results open below, the line being edited stays in sight.
+  let tall=0;
+  const fits=new ResizeObserver(([entry])=>{
+    const was=tall, scroll=view.scrollDOM;
+    tall=entry.contentRect.height;
+    if (dead || !was || tall>=was-20) return;
+    const at=view.lineBlockAt(view.state.selection.main.head);
+    if (at.top>=scroll.scrollTop && at.top<scroll.scrollTop+was && at.bottom>scroll.scrollTop+tall-16)
+      view.dispatch({effects:EditorView.scrollIntoView(view.state.selection.main.head,{y:'end',yMargin:24})});
+  });
+  fits.observe(view.scrollDOM);
+  // WebKit takes the caret away when a scroll bar is clicked; the next key would be a shortcut.
+  view.contentDOM.addEventListener('blur',()=>setTimeout(()=>{
+    if (!dead && document.hasFocus() && [document.body,view.scrollDOM].includes(document.activeElement) && view.scrollDOM.matches(':hover')) view.focus();
+  }));
   let toggle=0, generation=0, session, keys, maps=[];
   return {
     doc:()=>view.state.doc,
@@ -156,6 +171,6 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
       view.dispatch({effects:intel.reconfigure(session.extensions)});
     },
     command(name){return session?.command(name);},
-    destroy(){dead=true;++toggle;++generation;session?.disconnect();view.destroy();}
+    destroy(){dead=true;fits.disconnect();++toggle;++generation;session?.disconnect();view.destroy();}
   };
 }

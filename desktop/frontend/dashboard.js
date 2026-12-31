@@ -3,7 +3,7 @@ import {show, page, onPage} from './pages.js';
 import {archive, pick, download, loadArchive, insights, forgetInsights, onArchive, lookup} from './archive.js';
 import {reference, browse, reveal} from './catalog.js';
 import {drills, record, levels, askDrill} from './drill.js';
-import {meanings, core} from './topics.js';
+import {planView, avoided} from './plan.js';
 import {rounds, describe} from './round.js';
 import {date, calendar, ratingChart, ratingBars, verdictBar, rankName} from './charts.js';
 import {row, ago} from './home.js';
@@ -21,6 +21,7 @@ const section = (title, ...nodes) => {
 async function sync(handle) {
   syncing = true;
   syncNote = 'Reading your submissions…';
+  toast('Reading your submissions from Codeforces. This can take a minute.',{stay:true});
   render();
   try {
     if (handle != null) await request('account',[handle]);
@@ -34,6 +35,7 @@ async function sync(handle) {
   } catch (err) { syncNote = message(err); }
   syncing = false;
   render();
+  toast(syncNote);
 }
 
 function header() {
@@ -117,51 +119,6 @@ function passedHere(lead) {
   return node;
 }
 
-// Core topics against difficulty: where the gaps are, and one click to fill one.
-const GOAL = 3;
-// The way through, and how long it takes at an evening's pace.
-function ahead(rows) {
-  const left = i => rows.reduce((n,r) => n + Math.max(0,GOAL - r.cells[i]),0), easy = left(0), medium = left(1);
-  const weeks = n => { const w = Math.ceil(n / 14); return w === 1 ? 'about a week' : 'about ' + w + ' weeks'; };
-  return 'What contests and interviews ask most, basics first. Go down the Easy column, ' + GOAL + ' problems a topic, then Medium. ' +
-    (easy ? 'At two a day, Easy takes you ' + weeks(easy) + (medium ? ' more and Medium ' + weeks(medium) : ' more') + '.' : medium ? 'Easy is done. At two a day, Medium takes ' + weeks(medium) + '.' : 'Both are done. Hard is next.');
-}
-function plan() {
-  const passed = load('passed',{});
-  const done = archive().filter(p => p.rating && (p.status === 'solved' || passed[p.id]));
-  const of = (tag, [,min,max], i) => done.filter(p => p.tags.includes(tag) && (i === 0 ? p.rating < levels[1][1] : i === 1 ? p.rating >= min && p.rating < levels[2][1] : p.rating >= min)).length;
-  const table = el('table','plan'), head = el('tr');
-  head.append(el('th','','Topic'),...levels.map(([name,min,max]) => { const h = el('th','',name); h.title = 'Rated ' + min + ' to ' + max; h.scope = 'col'; return h; }));
-  table.append(head);
-  let next;
-  const known = new Set(archive().flatMap(p => p.tags));
-  const rows = core.filter(t => known.has(t)).map(tag => ({tag,cells:levels.map((l,i) => of(tag,l,i))}));
-  // Breadth before height: every topic at one level, then the next level.
-  for (let i = 0; i < 2 && !next; i++) {
-    const r = rows.filter(r => r.cells[i] < GOAL).sort((a,b) => a.cells[i] - b.cells[i])[0];
-    if (r) next = [r.tag,levels[i],r.cells[i]];
-  }
-  for (const {tag,cells} of rows) {
-    const tr = el('tr'), name = el('th','',tag);
-    name.scope = 'row';
-    name.title = meanings[tag] || '';
-    tr.append(name,...cells.map((n,i) => {
-      const [level,min,max] = levels[i];
-      const b = button(n ? String(n) : '',() => begin(tag,min,max),'num heat' + Math.min(GOAL,n));
-      b.title = 'Practise ' + tag + ', ' + level.toLowerCase();
-      b.setAttribute('aria-label',n + ' done. ' + b.title);
-      if (next?.[0] === tag && next[1] === levels[i]) b.classList.add('next');
-      const td = el('td');
-      td.append(b);
-      return td;
-    }));
-    table.append(tr);
-  }
-  const go = next ? button('Practise ' + next[0] + ', ' + next[1][0].toLowerCase(),() => begin(next[0],next[1][1],next[1][2]),'secondary','play') : null;
-  return [group('head',el('h2','','Topic plan'),group('spacer'),...(go ? [go] : [])),
-    el('p','quiet',ahead(rows)),table];
-}
-
 // How timed practice went: the point of a clock is seeing it get better.
 function timed() {
   const list = drills().filter(d => d.runs || Date.now() - d.at < 86400000);
@@ -170,7 +127,7 @@ function timed() {
   node.id = 'timedPractice';
   node.append(group('head',el('h2','','Timed practice'),group('spacer'),again));
   const played = rounds().filter(r => r.over && Object.keys(r.runs).length);
-  if (!list.length && !played.length) return node.append(el('p','quiet empty','Solve one problem against the clock, as in a contest or an interview. How each one went is listed here.')), node;
+  if (!list.length && !played.length) return node.append(el('p','quiet empty','One problem or a round of several against the clock, as in a contest or an interview. How each one went is listed here.')), node;
   const won = list.filter(d => d.passed && !d.slow && d.ms <= d.minutes * 60000).length;
   const rows = group('rows');
   for (const r of played.slice(0,5)) {
@@ -192,8 +149,8 @@ function timed() {
 }
 
 // The list beside the problem then holds the rest of that topic, not an old search.
-function begin(tag, min, max) {
-  const p = pick({min,max,tags:[tag]});
+export function begin(tag, min, max) {
+  const p = pick({min,max,tags:[tag],without:avoided()});
   if (!p) [min,max] = [0,0];
   const found = p || pick({tags:[tag]});
   if (!found) return toast('No unsolved ' + tag + ' problems left on this computer. Update the problem list for new ones.');
@@ -333,12 +290,12 @@ function render() {
   const passes = passedHere(fresh);
   if (fresh) {
     wrap.prepend(...(passes ? [passes] : [group('statsIntro',el('h1','','Nothing solved yet'),el('p','','Every problem whose tests you pass in verd is counted here, with the topics you have covered and what to try next. No account needed.'))]));
-    wrap.querySelector('#passedHere,.statsIntro').after(...(prefs.spoilers || !archive().length ? [] : [group('planBox',...plan())]),timed());
+    wrap.querySelector('#passedHere,.statsIntro').after(...(prefs.spoilers || !archive().length ? [] : [planView(begin,render,data.rating)]),timed());
     return;
   }
   wrap.append(totalsLine());
   if (!prefs.spoilers && data.weaknesses?.length) wrap.append(nextUp());
-  if (!prefs.spoilers) wrap.append(group('planBox',...plan()));
+  if (!prefs.spoilers) wrap.append(planView(begin,render,data.rating));
   wrap.append(timed());
   const style = getComputedStyle(wrap);
   const width = wrap.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);

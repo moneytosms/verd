@@ -3,6 +3,7 @@ import {pick, archive, insights, lookup} from './archive.js';
 import {startRound, activeRound} from './round.js';
 import {reference} from './catalog.js';
 import {core} from './topics.js';
+import {avoided} from './plan.js';
 
 // Timed practice: a problem, a limit and what came of it, newest first.
 // The timer writes these; this file starts them and tells how they went.
@@ -66,7 +67,7 @@ export async function askDrill() {
       const step = Math.max(100,(max - min) / last.count), ids = [];
       for (let i = 0; i < last.count; i++) {
         const lo = Math.ceil((min + i * step) / 100) * 100;
-        const p = [[lo,lo + step],[min,max + 200]].map(([a,b]) => pick({min:a,max:b,tags:last.topic ? [last.topic] : [],avoid:ids})).find(Boolean);
+        const p = [[lo,lo + step],[min,max + 200]].map(([a,b]) => pick({min:a,max:b,tags:last.topic ? [last.topic] : [],avoid:ids,without:avoided()})).find(Boolean);
         if (p) ids.push(p.id);
       }
       if (ids.length < last.count) return void (note.textContent = 'There are not enough unsolved problems for this. Try another topic or difficulty.');
@@ -76,7 +77,7 @@ export async function askDrill() {
       startRound(ids,last.minutes,last.level + (last.topic ? ', ' + last.topic : ''));
       return;
     }
-    const p = pick({min,max,tags:last.topic ? [last.topic] : []});
+    const p = pick({min,max,tags:last.topic ? [last.topic] : [],without:avoided()});
     if (!p) return void (note.textContent = archive().length ? 'You have solved every ' + last.level.toLowerCase() + ' problem on ' + (last.topic || 'this list') + '. Pick another topic.' : 'Download the problem list on Home first.');
     save('drill',last);
     dialog.close();
@@ -84,13 +85,13 @@ export async function askDrill() {
   },'primary','timer');
   const note = el('p','quiet','verd picks a problem you have not solved and opens the editor. Your time, runs and result are kept in Progress.');
   note.setAttribute('role','status');
-  const describeChoice = () => note.textContent = last.count > 1 ? 'One clock for all ' + last.count + ', and it does not pause. Every failed run on a problem you pass adds 20 minutes of penalty.' :
-    'verd picks a problem you have not solved and opens the editor. Your time, runs and result are kept in Progress.';
+  const describeChoice = () => note.textContent = (([,a,b]) => 'Rated ' + a + ' to ' + b + '. ')(choices.find(l => l[0] === last.level)) + (last.count > 1 ? 'One clock for all ' + last.count + ', and it does not pause. Every failed run on a problem you pass adds 20 minutes of penalty.' :
+    'verd picks a problem you have not solved and opens the editor. Your time, runs and result are kept in Progress.');
   describeChoice();
   if (activeRound()) note.textContent = 'Starting this ends the round you are in.';
   $('drillForm').replaceChildren(
     row('count','Problems',[[1,'One'],[3,'Three'],[5,'Five']],last.count,() => { describeChoice(); }),
-    row('level','Difficulty',choices.map(([name,min,max]) => [name,name,'Rated ' + min + ' to ' + max]),last.level),
+    row('level','Difficulty',choices.map(([name,min,max]) => [name,name,'Rated ' + min + ' to ' + max]),last.level,describeChoice),
     group('field',el('span','','Topic'),topic),
     row('minutes','Time',minutes.map(m => [m,m < 120 ? m + ' min' : '2 hours']),last.minutes),note,group('actions',go));
   dialog.showModal();

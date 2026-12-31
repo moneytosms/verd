@@ -3,7 +3,7 @@ import {$, all, el, pressed, prefs, mod, request, message, toast} from './ui.js'
 import {focusSearch, listMove, step, recents, problemOption, reference, isReference, currentProblem, isSaved, setView, sync} from './catalog.js';
 import {askDrill} from './drill.js';
 import {limitTimer} from './timer.js';
-import {activeRound, finishRound} from './round.js';
+import {activeRound, finishRound, openInRound, stepRound} from './round.js';
 import {search, archive, lookup, pick, insights, setStatus, forgetInsights} from './archive.js';
 import {show, page} from './pages.js';
 import {focusEditor, reviewLater, stressTest, next} from './reader.js';
@@ -88,6 +88,7 @@ function commands() {
     ['Recent problems',goto('recent'),'history last opened','',true],
     ['Settings',click('settings'),'preferences options',mod + ',',true,true],
     ['Codeforces handle and sync',() => { $('settings').click(); $('handle').scrollIntoView({block:'center'}); $('handle').focus(); },'account username login import history solved submissions settings','',true],
+    ...(activeRound()?.ids.map((id,i) => ['Problem ' + String.fromCharCode(65 + i) + ' of this round',() => openInRound(id),'contest switch','',true]) || []),
     ...(activeRound() ? [['End this round',finishRound,'contest stop finish timed practice','',true]] : []),
     ['Change theme',() => ($('themes') || $('settings')).click(),'dark light appearance color colour mode dracula nord solarized gruvbox mint ocean dusk','',true,true],
     ['Help and setup',click('setup'),'keyboard shortcuts keys compiler doctor folder workspace extension','?',true],
@@ -254,7 +255,7 @@ export function shortcuts(open) {
     if (command && !e.shiftKey && key === 'k' || command && e.shiftKey && key === 'p') fn = palette;
     else if (command && key === ',') fn = () => { if (!$('prefs').open && !$('tour').open) { $('palette').close(); $('settings').click(); } };
     else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
-      page() === 'problem' && !document.querySelector('dialog[open]')) fn = () => step(e.key === 'ArrowUp' ? -1 : 1);
+      page() === 'problem' && !document.querySelector('dialog[open]')) fn = () => { const by = e.key === 'ArrowUp' ? -1 : 1; if (!stepRound(by)) step(by); };
     else if (command && e.shiftKey && key === 'enter' && solving()) fn = () => $('reviewSolution')?.click();
     else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^Digit[1-9]$/.test(e.code) && solving()) fn = () => {
       if ($('testOutput').hidden) $('tests').click();

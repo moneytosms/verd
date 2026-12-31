@@ -12,10 +12,11 @@
 
 /* A problem row: ID, name, note, rating, status. */
 .sheetPage .rows { container-type:inline-size }
-.prow { display:grid; grid-template-columns:6.5rem minmax(0,1.3fr) minmax(0,1fr) 3rem 17px; justify-content:stretch; gap:12px; width:100%; min-height:40px; padding:0 8px; border-bottom:1px solid var(--line); border-radius:0; text-align:left; font-size:.88rem; font-weight:400 }
+.prow { display:grid; grid-template-columns:6.5rem minmax(0,1.3fr) minmax(0,1fr) 3rem 17px; justify-content:stretch; gap:12px; width:100%; min-height:40px; padding:4px 8px; border-bottom:1px solid var(--line); border-radius:0; text-align:left; font-size:.88rem; font-weight:400 }
 .prow>* { min-width:0 }
 .prow .pid,.caseHead .pid { font-family:var(--mono); font-size:.8rem; color:var(--quiet) }
 .prow .note { font-size:.8rem; color:var(--quiet) }
+:root[data-size="20"] .prow .note,:root[data-size="20"] .prow .name { white-space:normal; overflow:visible }
 .prow>.num { text-align:right }
 @container (max-width:560px) {
   .prow { grid-template-columns:5.5rem minmax(0,1fr) 3rem 17px; grid-template-rows:auto auto; align-content:center; row-gap:2px; min-height:48px }
@@ -181,7 +182,7 @@
 .plan th { padding:0 22px 0 0; font-weight:450; text-align:left; color:var(--ink) }
 .plan tr:first-child th { font-size:.8rem; color:var(--quiet) }
 .plan td { padding:0 3px 0 0 }
-.plan td button { width:88px; min-height:30px; justify-content:center; border-radius:3px; background:var(--panel); color:var(--quiet) }
+.plan td button { width:88px; min-height:30px; justify-content:center; border-radius:3px; background:var(--panel); color:var(--quiet); box-shadow:inset 0 0 0 1px var(--line) }
 .plan td button:hover { box-shadow:inset 0 0 0 1px var(--outline); color:var(--ink) }
 .plan .heat1 { background:color-mix(in srgb,var(--accent) 16%,var(--panel)); color:var(--ink) }
 .plan .heat2 { background:color-mix(in srgb,var(--accent) 32%,var(--panel)); color:var(--ink) }
@@ -204,3 +205,12 @@
 #drillForm { display:grid; gap:10px }
 #drillForm .segments { border:0; flex-wrap:wrap }
 #drillForm .actions { margin-top:4px }
+
+.planSet { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px }
+.planSet select { width:auto }
+.plan .when { padding-right:20px; font-size:.82rem; white-space:nowrap }
+.plan td button { vertical-align:middle }
+.plan .now th,.plan .now .when { color:var(--accent); font-weight:650 }
+.planLine { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; font-size:.88rem }
+#homePlan { grid-column:1/-1 }
+#homePlan:empty { display:none }

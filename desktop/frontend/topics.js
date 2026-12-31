@@ -39,4 +39,18 @@ export const meanings = {
 };
 
 // What interviews and contests ask most, roughly in the order to learn them.
+// How a solution on the topic is usually built: a second push, once the name is known.
+export const recipes = {
+  'strings':'Ask what you must know about each letter: how often it occurs, what stands next to it, or where it was last seen. One pass and a small table by letter is often all.',
+  'sortings':'Sort by the thing that makes the choice easy, then go through once and compare neighbours. Carry the original position along if you need it at the end.',
+  'greedy':'Find the choice that is safe to make first: the smallest, the one that ends soonest, the one with the most to lose. Test the rule on two items: if swapping them never helps, it holds.',
+  'two pointers':'Let the right end move on one step at a time. While the window breaks the rule, move the left end up. Keep what you know about the window as you go, instead of adding it up anew.',
+  'binary search':'Two ways in. Either the data is sorted and you look for a place in it, or the answer itself is a number: then ask "would x be enough?" If yes for x means yes for everything larger, halve the range.',
+  'data structures':'Write down which question you ask again and again. Smallest so far: a heap. Seen before: a set or dictionary. Last one still open: a stack. Sum of a range: running totals.',
+  'dfs and similar':'Say what a place is and which places are next to it. Start from one not yet visited, mark everything you reach, and count how often you had to start.',
+  'graphs':'Draw the sample. Then ask: is it about what hangs together, about the shortest way, or about an order? The first two are a search from a start, the last goes by how many arrows point in.',
+  'trees':'Assume each child already knows its answer. What does the parent need from them? Write that down as one function that returns it, and work from the leaves up.',
+  'dp':'Finish the sentence "best result using only the first i things is...". Then look at the last thing: used or not. What is left is a smaller question of the same kind.',
+  'math':'Work out the answer for small numbers by hand, in a row, and look for the pattern. Remainders and what a sum has to be even or odd often settle it.'
+};
 export const core = ['implementation','strings','sortings','greedy','two pointers','binary search','math','data structures','dfs and similar','graphs','trees','dp'];

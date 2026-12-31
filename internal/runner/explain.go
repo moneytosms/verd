@@ -51,6 +51,9 @@ var specificHints = []struct {
 		return fmt.Sprintf("%s overflows %s. Use long long (ll) for values that can exceed about 2e9, and cast before multiplying (1LL * a * b).", m[1], m[2])
 	}},
 	// Python names the mistake; say what to type. input() returning text is behind most first errors.
+	{regexp.MustCompile(`SyntaxError: .*Maybe you meant '==' (or ':=' )?instead of '='`), func([]string) string {
+		return "One = stores a value. To ask whether two things are equal, write two: ==. Check that the line ends with a colon too, if it starts with if or while."
+	}},
 	{regexp.MustCompile(`SyntaxError: expected ':'`), func([]string) string {
 		return "A colon is missing. Lines that start with if, for, while, else or def end with one."
 	}},
@@ -137,7 +140,7 @@ func textNumbers(solution, input string) string {
 		if m == nil || strings.Contains(src, "int, "+m[1]) || strings.Contains(src, "int("+m[1]) || regexp.MustCompile(`int\(\w+\) for \w+ in `+m[1]).MatchString(src) {
 			continue
 		}
-		return fmt.Sprintf("Line %d keeps the numbers as text, and text compares letter by letter: '10' comes before '9'. Write: %s = list(map(int, input().split()))", n+1, m[1])
+		return fmt.Sprintf("Line %d keeps the numbers as text, and text never equals a number: '1' == 1 is false, and '10' comes before '9'. To get numbers, write: %s = list(map(int, input().split()))", n+1, m[1])
 	}
 	return ""
 }

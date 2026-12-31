@@ -98,11 +98,24 @@ func TestNegativeGenerator(t *testing.T) {
 			t.Errorf("%q: %v", text, got)
 		}
 	}
+	for text, want := range map[string]bool{
+		`$$$1 \le a_i \le 10^9$$$`: true, `$$$-10^9 \le a_i \le 10^9$$$`: true, "1 ≤ a<sub>i</sub> ≤ 10<sup>9</sup>": true,
+		`$$$1 \le a_i \le 100$$$`: false, `$$$1 \le n \le 10^9$$$`: false,
+	} {
+		if got := largeLimit(text); got != want {
+			t.Errorf("large %q: %v", text, got)
+		}
+	}
 	for _, lang := range []string{"cpp", "c", "python"} {
 		cfg := config.Default()
 		starter, _ := workspace.LoadKindTemplate(t.TempDir(), "gen.", lang, cfg.Lang[lang])
 		if changed := withNegatives(starter); starter == "" || changed == starter || !strings.Contains(changed, "size") {
 			t.Errorf("%s generator is unchanged", lang)
+		}
+		for _, tmpl := range []string{starter, withNegatives(starter)} {
+			if n := strings.Count(withLarge(tmpl), "most"); n < 2 {
+				t.Errorf("%s generator has no large values: %d", lang, n)
+			}
 		}
 	}
 }

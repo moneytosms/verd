@@ -143,6 +143,11 @@ module.exports = async (open, assert) => {
     await click('#round button >> nth=1');
     await page.waitForFunction(was => document.querySelector('#crumb').textContent !== was,first);
     assert.equal(await page.getAttribute('#round button >> nth=1','aria-pressed'),'true');
+    // So do the arrows, both ways round.
+    await page.keyboard.press('Alt+ArrowDown');
+    await page.waitForSelector('#round button[aria-pressed=true] >> text=C');
+    await page.keyboard.press('Alt+ArrowUp');
+    await page.waitForSelector('#round button[aria-pressed=true] >> text=B');
     // Next stays inside the round.
     await page.keyboard.press('Control+k');
     await page.keyboard.type('next problem');
@@ -170,6 +175,13 @@ module.exports = async (open, assert) => {
     // The topic plan starts the box you click. It names topics, so it needs them shown.
     assert.equal(await page.locator('.plan').count(),0);
     await page.evaluate(() => document.getElementById('spoilers').click());
+    // The study plan: a goal, a date, and what comes now.
+    await page.evaluate(async () => (await import('./pages.js')).show('stats'));
+    await page.waitForSelector('.planBox .plan tr >> nth=3');
+    await click('.planBox button:has-text("Interviews")');
+    await page.waitForSelector('.planBox:has-text("Pure contest puzzles are left out")');
+    assert.equal(await page.locator('.planBox select[aria-label="How long"]').inputValue(),'4');
+    assert.deepEqual(await page.evaluate(() => { const {goal,weeks,pace} = JSON.parse(localStorage.getItem('verd.plan')); return [goal,weeks,pace]; }),['interview',4,2]);
     await click('#goHome');
     await click('#stats');
     await click('.plan button');

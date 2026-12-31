@@ -9,7 +9,20 @@ const outdir='../frontend';
 const classes={name:'vim-classes',setup(b){b.onLoad({filter:/codemirror-vim-core[\\/]vim\.js$/},args=>{
   const from="if (nextChar in escapes) {", text=readFileSync(args.path,'utf8');
   if (text.split(from).length!==2) throw Error('The Vim package changed: check its character classes');
-  return {contents:text.replace(from,"var sets = {a:'[A-Za-z]',A:'[^A-Za-z]',l:'[a-z]',L:'[^a-z]',u:'[A-Z]',U:'[^A-Z]',x:'[0-9A-Fa-f]',X:'[^0-9A-Fa-f]',h:'[A-Za-z_]',H:'[^A-Za-z_]',o:'[0-7]','=':'?'};\n        if (Object.hasOwn(sets,nextChar)) return sets[nextChar];\n        "+from),loader:'js'};
+  // Small things a daily Vim user notices: \v\= is a plain "=", G ignores the final line
+  // break, "ap" at the end takes the blank line before, and a short yank says nothing.
+  let core=text;
+  for (const [a,b] of [
+    ["if (nextChar === '}' ||","if (nextChar === '=' && specials === modes.v) return '=';\n        if (nextChar === '}' ||"],
+    ["var lineNum = motionArgs.forward ? cm.lastLine() : cm.firstLine();","var lineNum = motionArgs.forward ? cm.lastLine() : cm.firstLine();\n      if (motionArgs.forward && lineNum > cm.firstLine() && !cm.getLine(lineNum)) lineNum--;"],
+    ["isEmpty(i) == startState || i == line) {\n        if (isBoundary(i, -1","isEmpty(i) == startState) {\n        if (isBoundary(i, -1"],
+    ["var startState = isEmpty(line);\n    for (i = line; i <= max","if (line < max && isEmpty(max)) max--;\n    var startState = isEmpty(line);\n    for (i = line; i <= max"],
+    ["showConfirm(cm, lineCount + ' lines yanked'","if (lineCount > 2) showConfirm(cm, lineCount + ' lines yanked'"]
+  ]) {
+    if (core.split(a).length!==2) throw Error('The Vim package changed: '+a);
+    core=core.replace(a,()=>b);
+  }
+  return {contents:core.replace(from,"var sets = {a:'[A-Za-z]',A:'[^A-Za-z]',l:'[a-z]',L:'[^a-z]',u:'[A-Z]',U:'[^A-Z]',x:'[0-9A-Fa-f]',X:'[^0-9A-Fa-f]',h:'[A-Za-z_]',H:'[^A-Za-z_]',o:'[0-7]','=':'?'};\n        if (Object.hasOwn(sets,nextChar)) return sets[nextChar];\n        "+from),loader:'js'};
 });}};
 const buildResult=await build({
   entryPoints:{'cm-editor':'code.js'},outdir,format:'esm',target:'es2020',

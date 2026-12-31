@@ -51,6 +51,9 @@ export function toast(text, ...actions) {
   const stay = actions[0]?.stay && actions.shift();
   const node = $('toast');
   const hide = () => node.hidden = true;
+  // An open dialog covers everything outside it, messages too.
+  const over = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body;
+  if (node.parentElement !== over) over.append(node);
   node.hidden = true;
   node.replaceChildren(el('span','',text),...actions.map(([label,fn]) => button(label,() => { hide(); fn(); },'')));
   node.hidden = false;

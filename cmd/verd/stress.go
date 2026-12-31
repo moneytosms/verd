@@ -70,6 +70,9 @@ func stressCmd(ctx context.Context, out io.Writer, cfg config.Config, cacheDir s
 
 var (
 	tagRE   = regexp.MustCompile(`<[^>]*>`)
+	largeRE = regexp.MustCompile(`[a-zA-Z]_\{?[ij]\}?[^.]{0,24}(?:≤|\\leq?)\s*(?:\d·)?10\^\{?(?:9|1\d)\b`)
+	supRE   = regexp.MustCompile(`<sup[^>]*>`)
+	subRE   = regexp.MustCompile(`<sub[^>]*>`)
 	belowRE = regexp.MustCompile(`[^\w\s}]\s*[-\x{2212}]\s*\d[\d\s^{}·,]{0,16}(?:≤|\\le)`)
 )
 
@@ -84,6 +87,25 @@ func withNegatives(tmpl string) string {
 		"print(*[rng.randint(1, size)", "print(*[rng.randint(-size, size)").Replace(tmpl)
 }
 
+// largeLimit reports whether the values in a list may be about as large as an int holds.
+func largeLimit(statement string) bool {
+	s := subRE.ReplaceAllString(supRE.ReplaceAllString(statement, "^"), "_")
+	return largeRE.MatchString(strings.ReplaceAll(tagRE.ReplaceAllString(s, ""), `\cdot`, "·"))
+}
+
+// withLarge makes one input in five use values up to the limit; an int that overflows hides otherwise.
+func withLarge(tmpl string) string {
+	const why = "now and then huge values, to catch overflow"
+	return strings.NewReplacer(
+		"    int n = rnd(1, size);\n", "    int n = rnd(1, size);\n    int most = rnd(1, 5) == 1 ? 1000000000 : size; // "+why+"\n",
+		"cout << rnd(1, size)", "cout << rnd(1, most)", "cout << rnd(-size, size)", "cout << rnd(-most, most)",
+		"    int n = rand() % size + 1;\n", "    int n = rand() % size + 1;\n    int most = rand() % 5 == 0 ? 1000000000 : size; // "+why+"\n",
+		`"%d%c", rand() % size + 1`, `"%d%c", rand() % most + 1`,
+		`"%d%c", rand() % (2 * size + 1) - size`, `"%d%c", (int)(rand() % (2LL * most + 1) - most)`,
+		"n = rng.randint(1, size)\n", "n = rng.randint(1, size)\nmost = 10**9 if rng.randint(1, 5) == 1 else size  # "+why+"\n",
+		"print(*[rng.randint(1, size)", "print(*[rng.randint(1, most)", "print(*[rng.randint(-size, size)", "print(*[rng.randint(-most, most)").Replace(tmpl)
+}
+
 // buildStress creates the gen and brute helpers from Templates if missing and assembles the spec.
 // mode "" means the Problem's default Comparison Mode.
 func buildStress(cfg config.Config, cacheDir string, ref workspace.Ref, d *scrape.Detail, mode runner.Mode, iter int, limit time.Duration, jobs, batch, multi int) (stress.Spec, error) {
@@ -95,6 +117,9 @@ func buildStress(cfg config.Config, cacheDir string, ref workspace.Ref, d *scrap
 		tmpl, _ := workspace.LoadKindTemplate(tdir, kind, ref.Lang, l)
 		if kind == "gen." && negativeLimit(d.Statement) {
 			tmpl = withNegatives(tmpl)
+		}
+		if kind == "gen." && largeLimit(d.Statement) {
+			tmpl = withLarge(tmpl)
 		}
 		p, err := ws.EnsureKind(ref.Contest, ref.Index, kind, l, tmpl)
 		if err != nil {

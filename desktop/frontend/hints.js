@@ -1,6 +1,7 @@
 import {el, group, button, request, message, copy, prefs} from './ui.js';
 import {formatted} from './statement.js';
-import {meanings} from './topics.js';
+import {meanings, recipes} from './topics.js';
+import {nudges} from './nudges.js';
 import {archive} from './archive.js';
 
 // One nudge at a time, gentlest first: what the limits allow, then the topics,
@@ -44,10 +45,13 @@ function common(tag) {
 const missing = {none:'The authors published no explanation for this problem.','not-english':'The authors explained this one in Russian only.',
   unsupported:'CSES publishes no explanations.',unsplit:'The authors explained the whole contest in one post, so it cannot be opened here without showing you too much.'};
 function own(p) {
+  // Written for this very problem beats anything general.
+  const mine = nudges(p.id);
+  if (mine.length) return mine.map((text,i) => ['Step ' + (i + 1),el('p','',text)]);
   const list = [], b = bound(p.statement);
   if (b) list.push(['What the limits allow',el('p','',pace(b,p.time_limit_ms))]);
   if (!p.id.startsWith('cses:') && !prefs.spoilers) for (const t of [...(p.tags || [])].filter(t => !t.startsWith('*') && t !== 'implementation').sort((a,b) => common(b) - common(a)))
-    list.push(['Topic: ' + t,el('p','',meanings[t] || 'One of the topics Codeforces files this under.')]);
+    list.push(['Topic: ' + t,el('p','',meanings[t] || 'One of the topics Codeforces files this under.')],...(recipes[t] ? [['How ' + t + ' usually goes',el('p','',recipes[t])]] : []));
   // The program is what your hands did.
   const s = p.samples?.[0], input = s?.input.trim(), lines = input?.split('\n').length;
   if (s && (p.rating || 9999) <= 1300) list.splice(b ? 1 : 0,0,['Do one by hand',el('p','',(lines <= 3 && input.length < 60 ? 'Take the first sample, ' + input.replace(/\n/g,' / ') + ', with the answer ' + s.output.trim().replace(/\n/g,' / ').slice(0,40) + '.' : 'Take the smallest case in the sample.') +

@@ -27,8 +27,11 @@ type Detail struct {
 var (
 	floatHint = regexp.MustCompile(`(?i)absolute or relative error|absolute error|relative error`)
 	// "any of them" style Problems have many valid outputs; a plain compare would mislead.
-	anyHint  = regexp.MustCompile(`(?i)(print|output|find|report|return|give|choose) any\b|any (of (them|these)|valid \w+|correct \w+) (will be|is|are) accepted|(multiple|several|more than one) (valid |possible |correct |optimal |suitable )?(answers|solutions)|if there are (multiple|several)`)
-	limitNum = regexp.MustCompile(`[0-9]+(?:\.[0-9]+)?|\.[0-9]+`)
+	anyHint = regexp.MustCompile(`(?i)(print|output|find|report|return) any (one )?(of (them|these)|(possible |valid |correct |suitable |optimal )?(answer|solution|pair|sequence|permutation|array|string))|any (of (them|these)|valid \w+|correct \w+) (will be|is|are) accepted|(multiple|several|more than one) (valid |possible |correct |optimal |suitable |such )*(answers|solutions|ways|permutations|arrangements)`)
+	// In the output section the instruction is about the answer, so less is enough. In the story
+	// "chooses any element" or "any of these minutes" says nothing about it.
+	anyOutput = regexp.MustCompile(`(?i)\b(print|output|find|report|return) any\b|if there (are|exist) (multiple|several)`)
+	limitNum  = regexp.MustCompile(`[0-9]+(?:\.[0-9]+)?|\.[0-9]+`)
 )
 
 // Parse extracts a Detail from a problem page.
@@ -60,7 +63,7 @@ func Parse(page []byte) (*Detail, error) {
 	case d.Interactive: // never run locally, so no Comparison Mode hint
 	case floatHint.MatchString(text):
 		d.Hint = "float"
-	case anyHint.MatchString(text):
+	case anyAnswer(prose, text):
 		d.Hint = "none"
 	}
 
@@ -120,11 +123,16 @@ func preText(pre *goquery.Selection) string {
 	return strings.Trim(s, "\n") + "\n"
 }
 
+// anyAnswer reports whether the problem accepts more than one answer.
+func anyAnswer(st *goquery.Selection, text string) bool {
+	return anyHint.MatchString(text) || anyOutput.MatchString(strings.Join(strings.Fields(st.Find(".output-specification").Text()), " "))
+}
+
 // DefaultMode is the Comparison Mode to start with: the parsed hint, else tokens.
 func (d *Detail) DefaultMode() string {
 	// Problems saved by an older verd may carry a hint read from the story ("for any of these minutes").
 	if d.Hint == "none" && d.Statement != "" {
-		if doc, err := goquery.NewDocumentFromReader(strings.NewReader(d.Statement)); err == nil && !anyHint.MatchString(strings.Join(strings.Fields(doc.Text()), " ")) {
+		if doc, err := goquery.NewDocumentFromReader(strings.NewReader(d.Statement)); err == nil && !anyAnswer(doc.Selection, strings.Join(strings.Fields(doc.Text()), " ")) {
 			return "tokens"
 		}
 	}

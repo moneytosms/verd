@@ -165,6 +165,15 @@ async function test() {
       for(const data of text)if(box.dispatchEvent(new KeyboardEvent('keydown',{key:data,bubbles:true,cancelable:true})))
         box.dispatchEvent(new InputEvent('beforeinput',{inputType:'insertText',data,bubbles:true,cancelable:true}));
     },text);
+    // The final line break is not a line, "ap" at the end takes the blank line before it,
+    // and under \\v an escaped = is only a =.
+    await start('aaa\n\nx = 1\n');
+    await keys('Shift+G d a p');
+    assert.deepEqual(await code(),['aaa','']);
+    await start('x = 1\n');
+    await page.keyboard.type(':s/\\v(\\w) \\= (\\d)/\\2 = \\1/');
+    await keys('Enter');
+    assert.deepEqual(await code(),['1 = x','']);
     await start('aaa\nbbb\nccc');
     await keys('v');
     assert.deepEqual(await page.evaluate(()=>[modes[0],modes[2]]),['visual','']);

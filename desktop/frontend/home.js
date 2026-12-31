@@ -4,7 +4,10 @@ import {archive, lookup, ready, onArchive, download as fetchLists, insights} fro
 import {solveIn as resume} from './reader.js';
 import {reference, prefetch, isSaved, toggleSaved} from './catalog.js';
 import {askDrill, passedLevel} from './drill.js';
+import {begin} from './dashboard.js';
 import {calendar, date} from './charts.js';
+import {hasNudges} from './nudges.js';
+import {planLine} from './plan.js';
 
 // A page is wide enough to set the note beside the name, unlike the list's problemRow.
 export function row(p, {note = '',open} = {}) {
@@ -65,7 +68,8 @@ function choose() {
   if (!history()) {
     // Someone passing 1400s here has outgrown the first problems.
     const top = passedLevel();
-    const known = (top > 900 ? range(top - 100,top + 200) : range(800,1000)).sort((a,b) => b.solves - a.solves).slice(0,40);
+    // The first ones come with hints written for them.
+    const known = (top > 900 ? range(top - 100,top + 200) : range(800,1000).filter((p,i,all) => hasNudges(p.id) || !all.some(q => hasNudges(q.id)))).sort((a,b) => b.solves - a.solves).slice(0,40);
     return draw(known,5,taken).sort((a,b) => b.solves - a.solves).map(p => ({id:p.id}));
   }
   const [lo,hi] = stats.band?.[0] ? stats.band : [800,1200];
@@ -108,9 +112,9 @@ function lastOpen() {
   const recent = load('recent',[]);
   // The problem you are in the middle of, not the last one you glanced at.
   const done = load('passed',{});
-  const [working] = Object.entries(load('started',{})).filter(([id]) => !done[id] && lookup(id)?.status !== 'solved').sort((a,b) => b[1] - a[1]);
+  const [working] = Object.entries(load('started',{})).filter(([id]) => (id !== '0First' || !load('lesson',false)) && !done[id] && lookup(id)?.status !== 'solved').sort((a,b) => b[1] - a[1]);
   const open = p => p.id === '0First' ? !load('lesson',false) : !done[p.id] && lookup(p.id)?.status !== 'solved';
-  return recent.find(p => p.id === working?.[0] && p.id !== '0First') || recent.find(open);
+  return recent.find(p => p.id === working?.[0]) || recent.find(open);
 }
 function renderLead() {
   const last = lastOpen();
@@ -143,8 +147,10 @@ function renderLead() {
   meta.append(el('span','quiet',last.at ? 'opened ' + ago(last.at) : 'opened last'));
   if (p.status === 'solved') meta.append(el('span','good','Solved'));
   else if (p.status === 'attempted') meta.append(el('span','warn','Tried, not solved'));
+  // Only looked at, so there is nothing to continue.
+  const begun = load('started',{})[last.id];
   box.replaceChildren(group('leadText',meta,el('h1','',last.id === '0First' ? 'First lesson' : p.name || p.id)),
-    button('Continue',() => (load('started',{})[last.id] ? resume : read)(reference(last)),'primary','play'));
+    begun ? button('Continue',() => resume(reference(last)),'primary','play') : button('Open again',() => read(reference(last)),'primary','play'));
 }
 
 function renderNext() {
@@ -165,7 +171,14 @@ function renderNext() {
   // The same five until you shuffle or solve one, however often you come back.
   const key = history() ? [mode,stats.rating,stats.band].join() : 'new' + passedLevel();
   const stale = picks.some(c => { const p = lookup(c.id); return !p || p.status === 'solved'; });
-  if (key !== pickKey || stale || !picks.length) { pickKey = key; picks = choose(); }
+  if (key !== pickKey || stale || !picks.length) {
+    pickKey = key;
+    // Still there tomorrow: you may have had your eye on one.
+    const kept = load('picks',{});
+    const usable = c => { const p = lookup(c.id); return p && p.status !== 'solved' && !load('passed',{})[c.id]; };
+    picks = !stale && kept.key === key && kept.list?.length && kept.list.every(usable) ? kept.list : choose();
+    save('picks',{key,list:picks});
+  }
   // The first pick leads the page when there is nothing to continue.
   const rest = (history() && stats.solved || load('lesson',false)) && !lastOpen() ? picks.slice(1) : picks;
   list.replaceChildren(...rest.map(c => {
@@ -223,6 +236,10 @@ function renderActivity() {
   body.replaceChildren(calendar(stats.days || {},{weeks:26,width:Math.min(body.clientWidth,500)}));
 }
 
+function renderPlan() {
+  const line = planLine(begin,() => { show('stats'); requestAnimationFrame(() => document.querySelector('.planBox')?.scrollIntoView({block:'start'})); },!history(),stats?.rating);
+  slot('Plan').replaceChildren(...(line ? [line] : []));
+}
 // Two empty headings tell a newcomer nothing.
 function renderSide() {
   $('home').querySelector('.homeSide').hidden = !history() && !queue?.length && ready();
@@ -231,7 +248,7 @@ function renderSide() {
 function render() {
   if (page() !== 'home') return;
   renderSide();
-  renderNext(); renderLead(); renderDue(); renderOpen(); renderActivity();
+  renderNext(); renderLead(); renderPlan(); renderDue(); renderOpen(); renderActivity();
 }
 
 let seen = '';
@@ -258,6 +275,8 @@ export function home(open) {
   read = open;
   const lead = el('div');
   lead.id = 'homeLead';
+  const planned = el('div');
+  planned.id = 'homePlan';
   const segments = group('segments');
   segments.setAttribute('role','group');
   segments.setAttribute('aria-label','Difficulty');
@@ -270,14 +289,14 @@ export function home(open) {
     pressed(b,key === mode);
     segments.append(b);
   }
-  const next = section('Next','Try next',segments,button('Timed practice',askDrill,'link timed','timer'),button('Shuffle',() => { pickKey = ''; renderNext(); renderLead(); },'link'));
+  const next = section('Next','Try next',segments,button('Timed practice',askDrill,'link timed','timer'),button('Shuffle',() => { pickKey = ''; save('picks',{}); renderNext(); renderLead(); },'link'));
   const about = el('p','quiet about','The number is the difficulty: 800 is the easiest, 3500 the hardest.');
   next.querySelector('.rows').before(about);
   const due = section('Due','Due for review',button('Review',() => show('practice'),'link'));
   const unfinished = section('Open','Unfinished');
   const activity = section('Activity','Activity',el('span','quiet streak'),button('Progress',() => show('stats'),'link'));
   activity.querySelector('.rows').className = 'calBox';
-  $('home').replaceChildren(group('sheetPage homeGrid',lead,next,group('homeSide',due,unfinished),activity));
+  $('home').replaceChildren(group('sheetPage homeGrid',lead,planned,next,group('homeSide',due,unfinished),activity));
   onPage('home',() => { render(); refresh(); });
   // A sync changes who you are to this page, so it asks again.
   const again = () => { render(); if (page() === 'home') refresh(); };
