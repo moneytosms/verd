@@ -110,6 +110,18 @@ func limits(statement string) []limit {
 	return out
 }
 
+// Lows lists the smallest value allowed for each single number, in the order the input section
+// introduces them. ok is false when there are not exactly want of them.
+func Lows(statement string, want int, tests bool) (lows []int, ok bool) {
+	for i, l := range limits(statement) {
+		if l.many || tests && i == 0 {
+			continue
+		}
+		lows = append(lows, l.lo)
+	}
+	return lows, len(lows) == want
+}
+
 type row struct {
 	kind  byte // 'a' a line of numbers, 's' a word, 'r' a block of equal rows
 	count int  // the header column that says how long it is

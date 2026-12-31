@@ -203,6 +203,10 @@ async function test() {
     await page.keyboard.type('//');
     await press('Escape');
     assert.deepEqual(await code(),['//aaa','//bbb','//ccc']);
+    // The cursor returns to the corner of the block, as in Vim.
+    await press('x');
+    assert.deepEqual(await code(),['/aaa','//bbb','//ccc']);
+    await press('u');
     await press('u');
     assert.deepEqual(await code(),['aaa','bbb','ccc']);
     await press('Control+r');

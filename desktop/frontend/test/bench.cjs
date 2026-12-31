@@ -210,7 +210,7 @@ module.exports = async (open,assert) => {
     assert.equal(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('verd.passed') || localStorage.getItem('passed') || '{}')).length),0);
     await page.evaluate(() => window.toggles.big = {status:'fast',name:'n',n:200000,time_ms:90,limit_ms:1000});
     await click('#run');
-    await page.waitForSelector('.tp-big:has-text("Fast enough: n = 200,000")');
+    await page.waitForSelector('.tp-big:has-text("with n = 200,000")');
     await page.waitForSelector('.tp-submit.primary');
     // Another valid answer is for the person to check, and is never shown as a failure.
     await page.evaluate(() => { window.kept = window.toggles.result; window.toggles.result = {verdict:'??',passed:0,total:1,diagnostics:[],

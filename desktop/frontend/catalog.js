@@ -465,6 +465,8 @@ export function backToList() {
   $('results').focus();
   reveal();
 }
+// The topic you are looking at, when you start a problem from its list.
+export const topicShown = () => states.library.tag;
 // Shows the library narrowed to `filters`, for a problem opened from another page.
 export function browse(filters) {
   states.library = {...fresh(),...filters};
@@ -618,6 +620,7 @@ export function toggleSaved(p, quiet) {
 export const isSaved = id => collections.saved.some(item => item.id === id);
 export const currentProblem = () => current;
 export function mark(p, toggle = false) {
+  const moved = p && p.id !== active;
   current = p;
   active = p?.id;
   if (p) {
@@ -642,7 +645,16 @@ export function mark(p, toggle = false) {
     // Recent is re-sorted the next time it is opened, so rows don't jump under the pointer.
   }
   bookmarkState();
+  if (moved && !toggle) sight();
   render();
+}
+// Opened from somewhere else: the list shows where it is, without moving when it is in sight.
+function sight() {
+  if (stale) update({keep:true});
+  const i = items.findIndex(item => !item.open && item.p?.id === active), tall = viewH || 600;
+  if (i < 0) return;
+  state.cursor = i;
+  if (offset(i) < scrolled || offset(i) + height(i) > scrolled + tall) scrollList(offset(i) - tall / 3);
 }
 
 export function catalog(open) {

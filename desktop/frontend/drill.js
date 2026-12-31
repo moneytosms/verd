@@ -3,7 +3,7 @@ import {pick, archive, insights, lookup} from './archive.js';
 import {startRound, activeRound} from './round.js';
 import {reference} from './catalog.js';
 import {core} from './topics.js';
-import {avoided} from './plan.js';
+import {avoided, classicPick} from './plan.js';
 
 // Timed practice: a problem, a limit and what came of it, newest first.
 // The timer writes these; this file starts them and tells how they went.
@@ -70,6 +70,8 @@ export async function askDrill() {
   const part = (label, list) => { const g = el('optgroup'); g.label = label; g.append(...list.map(t => new Option(t,t))); return g; };
   topic.append(new Option('Any topic',''),part('Most practised',core.filter(t => tags.includes(t))),part('More topics',tags.filter(t => !core.includes(t))));
   topic.value = tags.includes(last.topic) ? last.topic : '';
+  // With an interview plan, a round asks what interviewers ask.
+  const classics = () => avoided().length > 0 && !topic.value && ['Easy','Medium'].includes(last.level);
   const go = button('Start the clock',() => {
     const [,low,high] = choices.find(l => l[0] === last.level), min = Math.min(low,high), max = Math.max(low,high);
     last.topic = topic.value;
@@ -78,17 +80,17 @@ export async function askDrill() {
       const step = Math.max(100,(max - min) / last.count), ids = [];
       for (let i = 0; i < last.count; i++) {
         const lo = Math.ceil((min + i * step) / 100) * 100;
-        const p = [[lo,lo + step],[min,max + 200]].map(([a,b]) => pick({min:a,max:b,tags:last.topic ? [last.topic] : [],avoid:ids,without:avoided()})).find(Boolean);
+        const p = classics() && classicPick(last.level === 'Easy' || i === 0 && last.count > 1,ids) || [[lo,lo + step],[min,max + 200]].map(([a,b]) => pick({min:a,max:b,tags:last.topic ? [last.topic] : [],avoid:ids,without:avoided()})).find(Boolean);
         if (p) ids.push(p.id);
       }
       if (ids.length < last.count) return void (note.textContent = 'There are not enough unsolved problems for this. Try another topic or difficulty.');
       ids.sort((a,b) => lookup(a).rating - lookup(b).rating);
       save('drill',last);
       dialog.close();
-      startRound(ids,last.minutes,last.level + (last.topic ? ', ' + last.topic : ''));
+      startRound(ids,last.minutes,(last.level === 'Other' ? 'rated ' + min + ' to ' + max : last.level) + (last.topic ? ', ' + last.topic : ''));
       return;
     }
-    const p = pick({min,max,tags:last.topic ? [last.topic] : [],without:avoided()});
+    const p = classics() && classicPick(last.level === 'Easy') || pick({min,max,tags:last.topic ? [last.topic] : [],without:avoided()});
     if (!p) return void (note.textContent = archive().length ? 'You have solved every ' + last.level.toLowerCase() + ' problem on ' + (last.topic || 'this list') + '. Pick another topic.' : 'Download the problem list on Home first.');
     save('drill',last);
     dialog.close();
@@ -96,9 +98,10 @@ export async function askDrill() {
   },'primary','timer');
   const note = el('p','quiet','verd picks a problem you have not solved and opens the editor. Your time, runs and result are kept in Progress.');
   note.setAttribute('role','status');
-  const describeChoice = () => { range.hidden = last.level !== 'Other'; note.textContent = (([,a,b]) => 'Rated ' + a + ' to ' + b + '. ')(choices.find(l => l[0] === last.level)) + (last.count > 1 ? 'One clock for all ' + last.count + ', and it does not pause. Every failed run on a problem you pass adds 20 minutes of penalty.' :
+  const describeChoice = () => { range.hidden = last.level !== 'Other'; note.textContent = (classics() ? 'From the classic questions in your interview plan. ' : (([,a,b]) => 'Rated ' + a + ' to ' + b + '. ')(choices.find(l => l[0] === last.level))) + (last.count > 1 ? 'One clock for all ' + last.count + ', and it does not pause. Every failed run on a problem you pass adds 20 minutes of penalty.' :
     'verd picks a problem you have not solved and opens the editor. Your time, runs and result are kept in Progress.'); };
   describeChoice();
+  topic.addEventListener('change',describeChoice);
   if (activeRound()) note.textContent = 'Starting this ends the round you are in.';
   $('drillForm').replaceChildren(
     row('count','Problems',[[1,'One'],[3,'Three'],[5,'Five']],last.count,() => { describeChoice(); }),

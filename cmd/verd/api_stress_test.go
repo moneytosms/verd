@@ -140,6 +140,7 @@ func TestShapedGenerator(t *testing.T) {
 	for _, tc := range []struct{ name, statement, input, want string }{
 		{"three numbers", "", "3 4 5\n", `^-?\d+ -?\d+ -?\d+ ?\n$`},
 		{"tests of two numbers", several, "2\n3 7\n4 12\n", `^1\n-?\d+ -?\d+ ?\n$`},
+		{"numbers from their own limits", several + ` $$$1 \le t \le 1000$$$. Each has $$$n$$$ ($$$70 \le n \le 10^9$$$) and $$$k$$$ ($$$90 \le k \le 10^9$$$).`, "2\n73 97\n74 92\n", `^1\n\d{2,} \d{2,} ?\n$`},
 		{"tests with a list", several, "1\n3\n1 2 3\n", `^1\n\d+\n[-\d ]+\n$`},
 		{"a list", "", "3\n1 2 3\n", `^\d+\n[-\d ]+\n$`},
 	} {

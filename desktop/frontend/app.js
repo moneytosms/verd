@@ -1,4 +1,4 @@
-import {$, decorate, appearance, restorePreferences, request, toast, message} from './ui.js';
+import {$, prefs, decorate, appearance, restorePreferences, request, toast, message} from './ui.js';
 import {show, page} from './pages.js';
 import {loadArchive, lookup} from './archive.js';
 import {catalog, renderRows, reference} from './catalog.js';
@@ -62,4 +62,16 @@ window.runtime?.EventsOn?.('verd:solve',handoff);
 window.runtime?.EventsOn?.('verd:closing',closing);
 window.addEventListener('focus',() => { handoff(); loadArchive().catch(() => {}); });
 document.addEventListener('close',handoff,true);
+// After a dialog opened from another one, WebKit forgets where Tab was: start again from the page.
+document.addEventListener('close',() => setTimeout(() => {
+  const at = document.activeElement;
+  if (!document.querySelector('dialog[open]') && (!at || at === document.body || !at.getClientRects().length)) document.querySelector('.page:not([hidden]),#reader:not([hidden])')?.focus({preventScroll:true});
+}),true);
+// Vim keys scroll a dialog too, such as Help.
+document.addEventListener('keydown',e => {
+  const d = document.querySelector('#guide[open]');
+  if (!d || !prefs.vim || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input,textarea,select')) return;
+  const by = {j:48,k:-48,G:1e6,g:-1e6}[e.key];
+  if (by) { e.preventDefault(); d.scrollTop += by; }
+});
 handoff();

@@ -3,7 +3,8 @@ import {el, group, button, request, message, copy, prefs} from './ui.js';
 import {formatted} from './statement.js';
 import {meanings, recipes} from './topics.js';
 import {nudges} from './nudges.js';
-import {archive} from './archive.js';
+import {common} from './archive.js';
+import {classic} from './interview.js';
 
 // One nudge at a time, gentlest first: what the limits allow, then the topics,
 // then what the authors wrote. Asking for the next one is always a choice.
@@ -33,25 +34,17 @@ export function pace({name,max}, limit) {
     'so never count up to ' + n + ' itself. Look for a formula, or a way to halve the range each time.';
   return most + (limit ? ' and you have ' + limit / 1000 + ' s' : '') + ', ' + says + (max > 6000 && max <= 5e6 ? ' About ' + n + ' log ' + n + ' steps is a safe aim.' : '');
 }
-// Topics most problems share say the least, so they come first.
-let seen, counts;
-function common(tag) {
-  if (seen !== archive()) {
-    seen = archive();
-    counts = new Map();
-    for (const p of seen) for (const t of p.tags) counts.set(t,(counts.get(t) || 0) + 1);
-  }
-  return counts.get(tag) || 0;
-}
+// Said of nearly anything, so said only when there is nothing better.
+const vague = ['math','brute force'];
 const missing = {none:'The authors published no explanation for this problem.','not-english':'The authors explained this one in Russian only.',
   unsupported:'CSES publishes no explanations.',unsplit:'The authors explained the whole contest in one post, so it cannot be opened here without showing you too much.'};
 function own(p) {
   // Written for this very problem beats anything general.
-  const mine = nudges(p.id);
+  const mine = classic(p.id)?.steps || nudges(p.id);
   if (mine.length) return mine.map((text,i) => ['Step ' + (i + 1),el('p','',text)]);
   const list = [], b = bound(p.statement);
   if (b) list.push(['What the limits allow',el('p','',pace(b,p.time_limit_ms))]);
-  if (!p.id.startsWith('cses:') && !prefs.spoilers) for (const t of [...(p.tags || [])].filter(t => !t.startsWith('*') && t !== 'implementation').sort((a,b) => common(b) - common(a)))
+  if (!p.id.startsWith('cses:') && !prefs.spoilers) for (const t of [...(p.tags || [])].filter((t,i,all) => !t.startsWith('*') && t !== 'implementation' && (!vague.includes(t) || all.every(o => vague.includes(o) || o.startsWith('*') || o === 'implementation'))).sort((a,b) => common(b) - common(a)))
     list.push(['Topic: ' + t,el('p','',meanings[t] || 'One of the topics Codeforces files this under.')],...(recipes[t] ? [['How ' + t + ' usually goes',el('p','',recipes[t])]] : []));
   // The program is what your hands did.
   const s = p.samples?.[0], input = s?.input.trim(), lines = input?.split('\n').length;

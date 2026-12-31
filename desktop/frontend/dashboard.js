@@ -4,7 +4,7 @@ import {archive, pick, download, loadArchive, insights, forgetInsights, onArchiv
 import {reference, browse, reveal} from './catalog.js';
 import {drills, record, levels, askDrill} from './drill.js';
 import {planView, avoided} from './plan.js';
-import {rounds, describe} from './round.js';
+import {rounds, describe, result} from './round.js';
 import {date, calendar, ratingChart, ratingBars, verdictBar, rankName} from './charts.js';
 import {row, ago} from './home.js';
 
@@ -131,12 +131,13 @@ function timed() {
   const won = list.filter(d => d.passed && !d.slow && d.ms <= d.minutes * 60000).length;
   const rows = group('rows');
   for (const r of played.slice(0,5)) {
-    const item = group('roundRow',el('b','','Round of ' + r.ids.length),el('span','quiet',r.name + ', ' + date(new Date(r.at))),el('span','',describe(r)));
-    item.append(group('roundIds',...r.ids.map((id,i) => {
-      const b = button(String.fromCharCode(65 + i),() => read(reference(lookup(id) || {id})),r.passed[id] ? 'passed' : r.runs[id] ? 'tried' : '');
-      b.title = lookup(id)?.name || id;
-      return b;
-    })));
+    const item = el('details'), head = el('summary','roundRow');
+    item.open = r === played[0];
+    head.append(el('b','','Round of ' + r.ids.length),el('span','quiet',r.name + ', ' + date(new Date(r.at))),el('span','',describe(r)));
+    item.append(head,...r.ids.map((id,i) => {
+      const p = lookup(id) || {id,name:id,tags:[]}, {note,minutes} = result(r,id);
+      return row({...p,name:String.fromCharCode(65 + i) + '. ' + p.name},{note:note + (minutes === undefined ? '' : ', ' + minutes + ' min'),open:() => read(reference(p))});
+    }));
     rows.append(item);
   }
   for (const d of list.slice(0,8)) {
@@ -149,7 +150,8 @@ function timed() {
 }
 
 // The list beside the problem then holds the rest of that topic, not an old search.
-export function begin(tag, min, max) {
+export function begin(tag, min, max, id) {
+  if (id) return read(reference(lookup(id)));
   const p = pick({min,max,tags:[tag],without:avoided()});
   if (!p) [min,max] = [0,0];
   const found = p || pick({tags:[tag]});

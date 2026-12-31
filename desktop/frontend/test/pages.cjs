@@ -131,6 +131,8 @@ module.exports = async (open, assert) => {
     await click('#stats');
     assert.match(await page.textContent('#timedPractice .prow'),/not passed yet.*1 run/);
     // A round: one clock, the problems beside it, and a score in Progress.
+    // The same three every time: some problems carry hints of their own.
+    await page.evaluate(() => { Math.random = () => .5; });
     await click('#goHome');
     await click('.timed');
     await click('#drillForm button:has-text("Three")');
@@ -172,6 +174,9 @@ module.exports = async (open, assert) => {
     assert.equal(await page.isHidden('#round'),true);
     await click('#stats');
     assert.match(await page.textContent('.roundRow'),/Round of 3.*0 of 3 passed.*1 run/);
+    // Each problem of the last one has its own line.
+    assert.equal(await page.locator('#timedPractice details[open] .prow').count(),3);
+    assert.match(await page.textContent('#timedPractice details[open] .prow'),/A\. .*not passed, 1 failed run/);
     // The topic plan starts the box you click. It names topics, so it needs them shown.
     assert.equal(await page.locator('.plan').count(),0);
     await page.evaluate(() => document.getElementById('spoilers').click());
@@ -210,10 +215,36 @@ module.exports = async (open, assert) => {
     await page.evaluate(() => window.closeWindow());
     await page.waitForFunction(() => window.quits === 1);
     assert.ok(await page.evaluate(() => calls.some(c => c[0] === 'save')));
+    // Opened from Home, a problem is marked in the list, wherever that is.
+    await page.evaluate(async () => (await import('./catalog.js')).browse({}));
+    await click('#goHome');
+    await click('#homeNext .prow >> nth=3');
+    await page.waitForFunction(() => {
+      const row = document.querySelector('#results [aria-current=true]'), box = document.getElementById('results').getBoundingClientRect();
+      const at = row?.getBoundingClientRect();
+      return at && at.top >= box.top - 1 && at.bottom <= box.bottom + 1;
+    });
     // Saving from a list, without opening the problem.
     await click('#goHome');
     await click('.keepRow');
     assert.equal(await page.getAttribute('.keepRow','aria-pressed'),'true');
+    // With CSES here, the interview plan is the classic questions, one topic each.
+    const track = await page.evaluate(async () => {
+      const {topics} = await import('./interview.js'), archive = await import('./archive.js');
+      const ids = topics.flatMap(t => t.ids), real = window.realRequest = window.go.main.App.Request;
+      window.go.main.App.Request = async (a,args) => a === 'catalog' ? {schema_version:1,ok:true,result:{revision:'track',tags:['x'],rows:ids.map(id => [id,'cses','Task ' + id,0,[0],0,9,''])}} : real(a,args);
+      localStorage.setItem('verd.plan',JSON.stringify({goal:'interview',weeks:12,pace:3,at:Date.now()}));
+      localStorage.setItem('verd.passed',JSON.stringify({[ids[0]]:Date.now()}));
+      await archive.loadArchive(true);
+      return {ids,unique:new Set(ids).size};
+    });
+    assert.equal(track.unique,track.ids.length);
+    await click('#stats');
+    await page.waitForSelector('.classics');
+    assert.equal(await page.locator('.classic').count(),track.ids.length);
+    assert.match(await page.textContent('.classics details[open] summary'),/Arrays.*1 of 4/);
+    assert.match(await page.textContent('.classic.next'),new RegExp(track.ids[1]));
+    await page.evaluate(() => { window.go.main.App.Request = window.realRequest; });
     // No handle, then no problems at all.
     await page.evaluate(async () => {
       window.noHistory = true;

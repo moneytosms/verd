@@ -28,8 +28,8 @@ function rows(state) {
 // One plain sentence for why this test failed.
 // Python's own last line, and where it happened: "SyntaxError: invalid syntax", 30.
 // Everything printed is the answer, so prints for yourself go to the other stream.
-const extra = code => 'You print more lines than the answer has. If some are for yourself, write them as ' + code + ' and verd shows them apart.';
-const debugging = {py:extra('print(…, file=sys.stderr)') + ' It needs import sys at the top.',cpp:extra('cerr << … << endl;'),c:extra('fprintf(stderr, …)'),java:extra('System.err.println(…)'),rs:extra('eprintln!(…)'),go:extra('println(…)'),js:extra('console.error(…)')};
+const extra = code => 'You print more lines than the answer has. A print inside a loop runs once for every round; if you want it once, put it after the loop. Printing only for yourself? Use ' + code + ' and verd shows it apart.';
+const debugging = {py:extra('print(…, file=sys.stderr), with import sys at the top,'),cpp:extra('cerr << … << endl;'),c:extra('fprintf(stderr, …)'),java:extra('System.err.println(…)'),rs:extra('eprintln!(…)'),go:extra('println(…)'),js:extra('console.error(…)')};
 function fault(stderr = '') {
   const m = /^((?:\w+\.)*\w*(?:Error|Exception|Interrupt)): ?(.*)$/m.exec(stderr.trimEnd().split('\n').at(-1) || '');
   if (!m) return null;
@@ -360,7 +360,7 @@ export function testPanel(state, ctx) {
       if (b?.status === 'slow') body.append(el('p','tp-why tp-slow','With ' + size + ', the largest the problem allows, your program was still running after ' + b.time_ms.toLocaleString() + ' ms. The limit is ' + b.limit_ms.toLocaleString() + ' ms, and the judge tests inputs that large.'),
         el('p','tp-hint','Look for the loop inside a loop. Sorting first, running totals, two pointers or a set often remove one.'));
       else if (b?.status === 'running') body.append(el('p','quiet tp-big','Now timing it on the largest input the problem allows…'));
-      else if (b) body.append(el('p','quiet tp-big','Fast enough: ' + size + ' took ' + b.time_ms.toLocaleString() + ' of ' + b.limit_ms.toLocaleString() + ' ms. That answer was not checked, only timed.'));
+      else if (b) body.append(el('p','quiet tp-big','Fast enough: the largest input verd could make, with ' + size + ', took ' + b.time_ms.toLocaleString() + ' of ' + b.limit_ms.toLocaleString() + ' ms. That answer was not checked, only timed.'));
       if (p.id !== '0First' && b?.status !== 'slow' && b?.status !== 'running' && !list.some(r => r.test?.custom)) body.append(el('p','quiet tp-big','Samples are examples, and wrong code often passes them. Add a test of your own: the smallest input allowed, equal values, or one long step.'));
     }
     if (p.interactive) body.append(el('p','report','Interactive problems cannot be tested locally.'));

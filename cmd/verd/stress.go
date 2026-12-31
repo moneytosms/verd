@@ -7,10 +7,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/moneytosms/verd/internal/big"
 	"github.com/moneytosms/verd/internal/config"
 	"github.com/moneytosms/verd/internal/practice"
 	"github.com/moneytosms/verd/internal/runner"
@@ -145,12 +147,34 @@ func shaped(tmpl string, d *scrape.Detail) string {
 		tmpl = strings.NewReplacer("    int n = rnd(1, size);\n", "    int n = "+n+"; // numbers on the line\n", "    cout << n << \"\\n\";\n", "",
 			"    int n = rand() % size + 1;\n", "    int n = "+n+"; // numbers on the line\n", "    printf(\"%d\\n\", n);\n", "",
 			"n = rng.randint(1, size)\n", "n = "+n+"  # numbers on the line\n", "print(n)\n", "").Replace(tmpl)
+		if lows, ok := big.Lows(d.Statement, few, many); ok && slices.Max(lows) > 1 && slices.Min(lows) >= 0 {
+			tmpl = withLows(tmpl, lows)
+		}
 	}
 	if many {
 		tmpl = strings.NewReplacer("    int n = ", "    cout << 1 << \"\\n\"; // "+first+"\n    int n = ", "\nn = ", "\nprint(1)  # "+first+"\nn = ").Replace(tmpl)
 		if strings.Contains(tmpl, "<stdio.h>") {
 			tmpl = strings.Replace(tmpl, "cout << 1 << \"\\n\";", "printf(\"1\\n\");", 1)
 		}
+	}
+	return tmpl
+}
+
+// withLows starts each number on the line at the smallest value the statement allows.
+func withLows(tmpl string, lows []int) string {
+	list := strings.Trim(strings.Join(strings.Fields(fmt.Sprint(lows)), ", "), "[]")
+	const why = "smallest value of each"
+	mark := "// numbers on the line\n"
+	tmpl = strings.Replace(tmpl, mark, mark+"    int low[] = {"+list+"}; // "+why+"\n", 1)
+	mark = "# numbers on the line\n"
+	tmpl = strings.Replace(tmpl, mark, mark+"low = ["+list+"]  # "+why+"\n", 1)
+	for _, top := range []string{"size", "most"} {
+		tmpl = strings.NewReplacer("cout << rnd(1, "+top+")", "cout << rnd(low[i], low[i] + "+top+" - 1)",
+			`"%d%c", rand() % `+top+" + 1", `"%d%c", rand() % `+top+" + low[i]",
+			"cout << rnd(-"+top+", "+top+")", "cout << rnd(low[i], low[i] + "+top+" - 1)",
+			`"%d%c", rand() % (2 * size + 1) - size`, `"%d%c", rand() % size + low[i]`, `"%d%c", (int)(rand() % (2LL * most + 1) - most)`, `"%d%c", rand() % most + low[i]`,
+			"print(*[rng.randint(1, "+top+") for _ in range(n)])", "print(*[rng.randint(x, x + "+top+" - 1) for x in low])",
+			"print(*[rng.randint(-"+top+", "+top+") for _ in range(n)])", "print(*[rng.randint(x, x + "+top+" - 1) for x in low])").Replace(tmpl)
 	}
 	return tmpl
 }

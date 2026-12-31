@@ -177,7 +177,7 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 .tp-form kbd { margin-left:4px; color:inherit; border-color:currentColor; opacity:.75 }
 /* Only a small window hides the statement by itself, so only there is it named. */
 #statementToggle span { display:none }
-@media (max-width:999px) { #statementToggle span { display:inline } }
+@media (max-width:879px) { #statementToggle span { display:inline } }
 /* The list slides over the code, which dims to show it is still there. */
 body.coding.browsing main::after { content:''; position:absolute; inset:0; z-index:9; background:#0006; animation:enter .13s var(--ease) }
 
@@ -230,10 +230,10 @@ body.coding #bookmark span { display:none }
 /* A round's problems, next to its clock. */
 #round { display:flex; gap:2px }
 #round[hidden] { display:none }
-#round button,.roundIds button { min-width:28px; min-height:28px; padding:0; justify-content:center; font-weight:650; color:var(--quiet); border-radius:3px }
+#round button { min-width:28px; min-height:28px; padding:0; justify-content:center; font-weight:650; color:var(--quiet); border-radius:3px }
 #round button[aria-pressed=true] { background:var(--lift); color:var(--ink); box-shadow:inset 0 -2px var(--accent) }
-#round .passed,.roundIds .passed { color:var(--good) !important }
-#round .tried,.roundIds .tried { color:var(--bad) !important }
+#round .passed { color:var(--good) !important }
+#round .tried { color:var(--bad) !important }
 
 /* Words where there is room, icons where there is not. */
 .workbench .ve-toolbar #findInCode,.workbench .ve-toolbar #editorOptions { gap:6px; padding-inline:8px; color:var(--text) }

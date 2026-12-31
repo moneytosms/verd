@@ -103,7 +103,14 @@ function place(path, memory, keep) {
   const list = [...left].slice(-FILES).map(([p,m]) => {
     if (JSON.stringify(m).length < ROOM) return [p,m];
     const {history,...state} = m.state;
-    return state.doc.length < ROOM ? [p,{...m,state,steps:[]}] : undefined;
+    if (state.doc.length >= ROOM) return;
+    // The oldest edits go first, half of them at a time.
+    for (let done = history?.done || []; done.length > 1;) {
+      done = done.slice(-Math.floor(done.length / 2));
+      const kept = {...m,state:{...state,history:{done,undone:[]}},steps:[]};
+      if (JSON.stringify(kept).length < ROOM) return [p,kept];
+    }
+    return [p,{...m,state,steps:[]}];
   }).filter(Boolean);
   store('places',list);
 }

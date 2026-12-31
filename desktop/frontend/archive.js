@@ -178,3 +178,14 @@ export function insights(force) {
   return stats;
 }
 export function forgetInsights() { stats = undefined; }
+
+// Topics most problems share say the least, so they come first.
+let seen, counts;
+export function common(tag) {
+  if (seen !== rows) {
+    seen = rows;
+    counts = new Map();
+    for (const p of seen) for (const t of p.tags) counts.set(t,(counts.get(t) || 0) + 1);
+  }
+  return counts.get(tag) || 0;
+}

@@ -58,7 +58,7 @@ export function workbench(state,ctx) {
   const {heading,story,queue,request} = ctx;
   const {p,path,lang,line} = state;
   const body = document.body;
-  const narrow = matchMedia('(max-width:999px)');
+  const narrow = matchMedia('(max-width:879px)');
   const toggle = $('statementToggle');
   const task = el('section','task');
   task.id = 'task';

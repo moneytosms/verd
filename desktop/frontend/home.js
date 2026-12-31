@@ -7,7 +7,7 @@ import {askDrill, passedLevel} from './drill.js';
 import {begin} from './dashboard.js';
 import {calendar, date} from './charts.js';
 import {hasNudges} from './nudges.js';
-import {planLine} from './plan.js';
+import {planLine, nextClassic, likeness} from './plan.js';
 
 // A page is wide enough to set the note beside the name, unlike the list's problemRow.
 export function row(p, {note = '',open} = {}) {
@@ -115,7 +115,8 @@ function lastOpen() {
   const done = load('passed',{});
   const [working] = Object.entries(load('started',{})).filter(([id]) => (id !== '0First' || !load('lesson',false)) && !done[id] && lookup(id)?.status !== 'solved').sort((a,b) => b[1] - a[1]);
   const open = p => p.id === '0First' ? !load('lesson',false) : !done[p.id] && lookup(p.id)?.status !== 'solved';
-  return recent.find(p => p.id === working?.[0]) || recent.find(open);
+  // Shown by a plan or a filter is not the same as begun.
+  return recent.find(p => p.id === working?.[0]) || (working ? undefined : recent.find(p => open(p) && !load('planFor',{})[p.id]));
 }
 function renderLead() {
   const last = lastOpen();
@@ -126,6 +127,12 @@ function renderLead() {
     if (!stats && !empty) return;
     const learnt = load('lesson',false) || passedLevel() > 0;
     const first = !empty && (stats?.solved || learnt) && picks[0];
+    const ask = nextClassic();
+    if (ask) {
+      box.replaceChildren(group('leadText',group('leadMeta',el('span','good','Next in your interview plan'),el('span','quiet',ask.topic + likeness(ask.p))),el('h1','',ask.p.name)),
+        button('Solve this next',() => read(reference(ask.p)),'primary','play'));
+      return;
+    }
     if (first) {
       const p = lookup(first.id);
       const meta = group('leadMeta',...(stats?.solved ? [] : [el('span','good',passedLevel() ? 'Next:' : 'Lesson done. Next, a real problem:')]),el('span','num',p.id));
@@ -143,7 +150,7 @@ function renderLead() {
     return;
   }
   const p = lookup(last.id) || last;
-  const meta = group('leadMeta',el('span','num',p.id));
+  const meta = group('leadMeta',...(p.id === '0First' ? [] : [el('span','num',p.id)]));
   if (!prefs.spoilers && p.rating) meta.append(el('span',ratingClass(p.rating),p.rating));
   meta.append(el('span','quiet',last.at ? 'opened ' + ago(last.at) : 'opened last'));
   if (p.status === 'solved') meta.append(el('span','good','Solved'));
@@ -181,7 +188,7 @@ function renderNext() {
     save('picks',{key,list:picks});
   }
   // The first pick leads the page when there is nothing to continue.
-  const rest = (history() && stats.solved || load('lesson',false)) && !lastOpen() ? picks.slice(1) : picks;
+  const rest = (history() && stats.solved || load('lesson',false)) && !lastOpen() && !nextClassic() ? picks.slice(1) : picks;
   list.replaceChildren(...rest.map(c => {
     const p = lookup(c.id);
     const keep = button('Save',() => { toggleSaved(p,true); paint(); },'keepRow','save');
@@ -239,7 +246,7 @@ function renderActivity() {
 }
 
 function renderPlan() {
-  const line = planLine(begin,() => { show('stats'); requestAnimationFrame(() => document.querySelector('.planBox')?.scrollIntoView({block:'start'})); },!history(),stats?.rating);
+  const line = planLine(begin,() => { show('stats'); requestAnimationFrame(() => document.querySelector('.planBox')?.scrollIntoView({block:'start'})); },!history(),stats?.rating,!lastOpen());
   // Someone with a past on Codeforces should not have to find this at the end of Progress.
   const past = ready() && archive().length && stats && !stats.handle && !history() &&
     group('planLine',el('span','','On Codeforces already?'),button('Bring in what you have solved',() => { $('settings').click(); $('handle').scrollIntoView({block:'center'}); $('handle').focus(); },'secondary'));

@@ -18,7 +18,15 @@ export const solvedIn = r => r.ids.filter(id => r.passed[id]).length;
 export const penalty = r => r.ids.reduce((sum,id) => sum + (r.passed[id] ? Math.floor(r.passed[id] / 60000) + PENALTY * ((r.runs[id] || 1) - 1) : 0),0);
 export function describe(r) {
   const n = solvedIn(r), tries = Object.values(r.runs).reduce((a,b) => a + b,0);
-  return n + ' of ' + r.ids.length + ' passed, ' + r.minutes + ' minute round' + (n ? ', penalty ' + penalty(r) : tries ? ', ' + tries + (tries === 1 ? ' run' : ' runs') : '');
+  return n + ' of ' + r.ids.length + ' passed, ' + r.minutes + ' minute round' + (n ? ', penalty ' + penalty(r) + ' min' : tries ? ', ' + tries + (tries === 1 ? ' run' : ' runs') : '');
+}
+// One line for each problem, like the table after a contest.
+export function result(r, id) {
+  const at = r.passed[id], runs = r.runs[id] || 0, wrong = Math.max(0,at ? runs - 1 : runs);
+  const failed = wrong + (wrong === 1 ? ' failed run' : ' failed runs');
+  if (!at) return {note:runs ? 'not passed, ' + failed : 'not tried'};
+  const s = Math.floor(at / 1000);
+  return {note:'passed at ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2,'0') + (wrong ? ' after ' + failed : ', first try'),minutes:Math.floor(s / 60) + PENALTY * wrong};
 }
 export function rounder(solve, done) { open = solve; ended = done; paintRound(); }
 export function startRound(ids, minutes, name) {

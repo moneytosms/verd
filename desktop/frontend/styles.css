@@ -170,7 +170,7 @@ progress::-webkit-progress-value { background:var(--accent) }
   #commands span,#commands kbd { display:none }
   #detail { padding:24px 24px 48px }
 }
-@media (max-width:999px) { body[data-page=problem]:not(.coding) { grid-template-columns:var(--rail) 256px minmax(0,1fr) } }
+@media (max-width:879px) { body[data-page=problem]:not(.coding) { grid-template-columns:var(--rail) 256px minmax(0,1fr) } }
 @media (max-height:640px) { nav button { height:min(2.6rem,48px); gap:1px } }
 @media (prefers-reduced-motion:reduce) { *,*::before,*::after,::backdrop { animation:none!important; transition:none!important } }
 :root[data-reduce=true] :is(*,*::before,*::after) { animation:none!important; transition:none!important }
@@ -220,3 +220,5 @@ body { -webkit-user-select:none; user-select:none }
 /* A problem of the round shows its clock itself. */
 .roundLeft { align-self:center; margin-right:8px; color:var(--accent) }
 .roundLeft[hidden] { display:none }
+/* WebKit draws the scroll bars of what lies under a dialog on top of it. */
+body:has(dialog[open]) :is(#task,#detail,.page) { overflow:hidden }

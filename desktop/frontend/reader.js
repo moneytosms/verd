@@ -9,7 +9,7 @@ import {offer} from './picker.js';
 import {hasNudges} from './nudges.js';
 import {ranRound, slowRound, nextInRound, paintRound, inRound} from './round.js';
 import {archive, insights, lookup, pick, setStatus, forgetInsights} from './archive.js';
-import {crumb, sourceName, reference, mark, backToList} from './catalog.js';
+import {crumb, sourceName, reference, mark, backToList, topicShown} from './catalog.js';
 import {show} from './pages.js';
 
 let sequence = 0, page, lastRun;
@@ -395,7 +395,7 @@ const unspoken = () => !load('langs',{})[''] && !Object.keys(load('started',{}))
 function ask() {
   return new Promise(done => {
     const options = [...$('language').options];
-    offer($('prepare'),options.map(o => 'Write it in ' + o.textContent),-1,i => done(options[i].value));
+    offer($('prepare'),options.map(o => 'Write it in ' + o.textContent),options.findIndex(o => o.value === $('language').value),i => done(options[i].value));
   });
 }
 async function prepare() {
@@ -415,6 +415,7 @@ async function prepare() {
     if (prefs.indent !== '4') args.push('--indent',prefs.indent);
     const solution = await request('edit',args);
     state.path = solution.path;
+    if (topicShown() && state.p.tags?.includes(topicShown())) save('planFor',{...load('planFor',{}),[state.p.id]:topicShown()});
     save('started',{...load('started',{}),[state.p.id]:Date.now()});
     state.line = solution.line;
     state.lang = solution.lang || state.lang;

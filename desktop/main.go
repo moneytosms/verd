@@ -65,6 +65,14 @@ func main() {
 					}
 				}
 			})
+			// On a small laptop the usual size would hang over the edge of the screen.
+			if screens, err := runtime.ScreenGetAll(ctx); err == nil {
+				for _, s := range screens {
+					if s.IsCurrent && (s.Size.Width < 1280 || s.Size.Height < 880) {
+						runtime.WindowMaximise(ctx)
+					}
+				}
+			}
 			runtime.EventsOn(ctx, "verd:heard", func(...any) { asked.Store(false) })
 			app.dialog.Lock()
 			app.save = func(format string) (string, error) {

@@ -23,6 +23,9 @@ const classes={name:'vim-classes',setup(b){b.onLoad({filter:/codemirror-vim-core
     ["      var unmodifiedLineNumber = searchCursor.to().line;\n      searchCursor.replace(newText);","      var held = '', once = '';\n      newText = newText.replace(/\\uE000([ULEule])|[^\\uE000]/gu, function(t, k) {\n        if (k) { if ('UL'.includes(k)) held = k; else if (k === 'E') held = ''; else once = k; return ''; }\n        var how = (once || held).toUpperCase(); once = '';\n        return how === 'U' ? t.toUpperCase() : how === 'L' ? t.toLowerCase() : t;\n      });\n      var unmodifiedLineNumber = searchCursor.to().line;\n      searchCursor.replace(newText);"],
     // Ctrl+W starts a move between panes; alone it would end there.
     ["    { keys: '<C-w>', type: 'idle', context: 'normal' },\n",""],
+    // Leaving a block insert puts the cursor back at the corner of the block.
+    ["selectForInsert(cm, head, height);","selectForInsert(cm, head, height);\n      vim.blockCorner = insertAt == 'startOfSelectedArea' && height > 1 ? head : null;"],
+    ["cm.setCursor(cm.getCursor().line, cm.getCursor().ch-1);","if (vim.blockCorner) cm.setCursor(vim.blockCorner);\n      else cm.setCursor(cm.getCursor().line, cm.getCursor().ch-1);\n      vim.blockCorner = null;"],
     ["showConfirm(cm, lineCount + ' lines yanked'","if (lineCount > 2) showConfirm(cm, lineCount + ' lines yanked'"]
   ]) {
     if (core.split(a).length!==2) throw Error('The Vim package changed: '+a);

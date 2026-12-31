@@ -95,7 +95,7 @@ function commands() {
     ['Help and setup',click('setup'),'keyboard shortcuts keys compiler doctor folder workspace extension','?',true],
     ['How to read input',openBasics,'python c++ cpp basics split map int cin help learn','',true],
     ['Take the tour',click('tourStart'),'help introduction walkthrough guide','',true],
-    ['Update the problem list',() => { toast('Updating the problem list…'); sync(); },'refresh download sync fetch new','',true],
+    ['Update the problem list',() => { toast('Updating the problem list…',{stay:true}); sync(); },'refresh download sync fetch new','',true],
     ['Open the offline lesson',() => openProblem('0First'),'first tutorial learn example help','',true],
     [prefs.spoilers ? 'Show ratings and topics' : 'Hide ratings and topics',click('spoilers'),'spoilers tags difficulty','',true],
     [prefs.density === 'compact' ? 'Problem list: two lines' : 'Problem list: one line',
