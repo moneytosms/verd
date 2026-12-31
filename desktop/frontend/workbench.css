@@ -179,7 +179,7 @@ body.coding:not(.focus) { grid-template-columns:var(--rail) minmax(0,1fr) }
 .tp-old { color:var(--warm); font-size:.82rem }
 .testDock .verdict.old { color:var(--quiet) }
 /* The accepted panel has its own Submit; one is enough. */
-.coding .toolbar:has(~ #reader .results:not([hidden]) .tp-submit) #reviewSolution { display:none }
+.coding .toolbar:has(~ #reader .results:not([hidden]) .tp-submit) #reviewSolution { visibility:hidden } /* keeps its place, so nothing beside it moves */
 .tp-form kbd { margin-left:4px; color:inherit; border-color:currentColor; opacity:.75 }
 /* Only a small window hides the statement by itself, so only there is it named. */
 #statementToggle span { display:none }
@@ -231,6 +231,7 @@ body.coding #bookmark span { display:none }
 .solution>.editorTab[hidden],.testDock .metadata[hidden] { display:none }
 .tp-stress { display:grid; gap:2px }
 .tp-stress>.tp-why { padding:2px 12px }
+.tp-stress>pre { padding-inline:12px }
 .tp-step { display:flex; align-items:center; gap:12px; padding:4px 12px }
 .tp-step>button { min-width:9rem; justify-content:flex-start; font-family:var(--mono) }
 .tp-step>div { display:grid }

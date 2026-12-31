@@ -98,7 +98,7 @@ export async function askDrill() {
   },'primary','timer');
   const note = el('p','quiet','verd picks a problem you have not solved and opens the editor. Your time, runs and result are kept in Progress.');
   note.setAttribute('role','status');
-  const describeChoice = () => { range.hidden = last.level !== 'Other'; note.textContent = (classics() ? 'From the classic questions in your interview plan. ' : (([,a,b]) => 'Rated ' + a + ' to ' + b + '. ')(choices.find(l => l[0] === last.level))) + (last.count > 1 ? 'One clock for all ' + last.count + ', and it does not pause. Every failed run on a problem you pass adds 20 minutes of penalty.' :
+  const describeChoice = () => { range.hidden = last.level !== 'Other'; note.textContent = (classics() ? 'From the classic questions in your interview plan. ' : (([,a,b]) => 'Rated ' + a + ' to ' + b + '. ')(choices.find(l => l[0] === last.level))) + (last.count > 1 ? 'One clock for all ' + last.count + ', and it does not pause. Penalty, as in an ICPC contest: the minute you pass each problem, plus 20 for every failed run before it.' :
     'verd picks a problem you have not solved and opens the editor. Your time, runs and result are kept in Progress.'); };
   describeChoice();
   topic.addEventListener('change',describeChoice);

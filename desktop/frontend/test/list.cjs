@@ -90,9 +90,11 @@ module.exports = async (open, assert) => {
     await page.selectOption('#to','900');
     await page.selectOption('#status','solved');
     await page.click('#filters');
-    assert.match(await text('#chips'),/Solved ×800–900 ×/);
+    // The range shows in the difficulty menu, the rest as chips.
+    assert.match(await text('#chips'),/Solved ×/);
+    assert.equal(await page.evaluate(() => document.querySelector('#level').selectedOptions[0].text),'800–900');
     await page.click('#filters');
-    assert.equal(await page.getAttribute('#filters','data-count'),'2');
+    assert.equal(await page.getAttribute('#filters','data-count'),'1');
     await search('extra');
     assert.match(await text('#results'),/filters hide all of them/);
     await page.click('#results button:text("Clear filters")');

@@ -292,13 +292,9 @@ function chips() {
   };
   if (s.status) off(s.status[0].toUpperCase() + s.status.slice(1),{status:''});
   // Difficulty and topic already show in their own menus.
-  const shown = Boolean(preset(s)) + Boolean(s.tag);
-  $('level').classList.toggle('on',Boolean(preset(s)));
+  const shown = Boolean(s.min || s.max) + Boolean(s.tag);
+  $('level').classList.toggle('on',Boolean(s.min || s.max));
   $('topic').classList.toggle('on',Boolean(s.tag));
-  if (preset(s)) ;
-  else if (s.min && s.max) off(s.min + '–' + s.max,{min:0,max:0});
-  else if (s.min) off(s.min + ' and up',{min:0});
-  else if (s.max) off('Up to ' + s.max,{max:0});
   const n = list.length;
   $('chips').replaceChildren(...list);
   $('chips').hidden = !n || !$('filterbar').hidden;
@@ -440,6 +436,18 @@ export function step(by) {
 }
 
 /* ---------- Views, filters, sync ---------- */
+// The quick menu names whatever range is on, also one made with the exact filters.
+function shownRange(s) {
+  const level = $('level');
+  level.querySelector('.own')?.remove();
+  level.value = preset(s);
+  if ((s.min || s.max) && !level.value) {
+    const range = new Option(s.min && s.max ? s.min + '–' + s.max : s.min ? s.min + ' and up' : 'Up to ' + s.max,'own');
+    range.className = 'own';
+    level.append(range);
+    level.value = 'own';
+  }
+}
 function controls() {
   const s = state;
   $('search').value = s.query;
@@ -447,7 +455,7 @@ function controls() {
   $('from').value = s.min || '';
   $('to').value = s.max || '';
   $('topic').value = s.tag;
-  $('level').value = preset(s);
+  shownRange(s);
   $('sort').value = s.sort;
   for (const b of all('[data-source]')) pressed(b,b.dataset.source === s.source);
 }
@@ -531,6 +539,7 @@ function filterControls() {
   exact.append(...ratings.slice(1).map(([r]) => new Option(r,r)));
   $('level').append(exact);
   $('level').onchange = () => {
+    if ($('level').value === 'own') return;
     const [,min,max] = presets.find(l => l[0] === $('level').value) || ['',+$('level').value || 0,+$('level').value || 0];
     Object.assign(state,{min,max});
     controls();
@@ -543,6 +552,7 @@ function filterControls() {
       if (key === 'min') state.max = state.min; else state.min = state.max;
       controls();
     }
+    shownRange(state);
     update();
   };
   set('status','status'); set('sort','sort'); set('from','min',true); set('to','max',true); set('topic','tag');

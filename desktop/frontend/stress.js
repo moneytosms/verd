@@ -53,7 +53,7 @@ export function stressView(state, ctx, {column, update, save}) {
     return box;
   }
   if (r.kind === 'error') {
-    box.append(el('p','tp-hint','One of the helper files did not work, so nothing was compared:'),pane(r.detail || 'No message'));
+    box.append(el('p','tp-hint','One of the helper files did not work, so nothing was compared:'),pane((r.detail || 'No message').replace(/^building .*?: (?=.*error)/,'').split(gen.path.slice(0,-file(gen.path).length)).join('')));
     return box;
   }
   const what = {mismatch:'The answers differ','solution-re':'Your program crashed','solution-tle':'Your program was too slow'}[r.kind] || r.kind;
