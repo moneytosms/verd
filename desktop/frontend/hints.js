@@ -5,7 +5,7 @@ import {formatted} from './statement.js';
 import {meanings, recipes} from './topics.js';
 import {nudges} from './nudges.js';
 import {common} from './archive.js';
-import {classic} from './interview.js';
+import {classic, took} from './interview.js';
 
 // One nudge at a time, gentlest first: what the limits allow, then the topics,
 // then what the authors wrote. Asking for the next one is always a choice.
@@ -71,7 +71,7 @@ export function hints(p) {
     if (next) {
       const label = state.shown < base.length ? state.shown ? 'Another hint' : 'Show a hint' :
         part.hint ? 'Show the authors’ ' + (part.title || 'hint').toLowerCase() : 'Show the answer: ' + (part.title || 'explanation').toLowerCase();
-      tools.append(button(label,() => { state.shown++; drillHint(p.id); render(true); },'secondary'));
+      tools.append(button(label,() => { state.shown++; drillHint(p.id); took(p.id,'hint'); render(true); },'secondary'));
       if (state.shown < base.length) tools.append(el('span','quiet num',state.shown + ' of ' + base.length));
     }
     if (!state.parts && !state.note && !p.id.startsWith('cses:') && (state.shown || !next)) {

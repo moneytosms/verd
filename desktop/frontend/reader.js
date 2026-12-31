@@ -5,6 +5,7 @@ import {testPanel} from './cases.js';
 import {startTimer, parkTimer, stopTimer, refreshTimer, limitTimer, ranTimer, remember, slowTimer, reopenTimer} from './timer.js';
 import {outcome} from './drill.js';
 import {hints} from './hints.js';
+import {took} from './interview.js';
 import {offer} from './picker.js';
 import {hasNudges} from './nudges.js';
 import {ranRound, slowRound, nextInRound, paintRound, inRound, rounds} from './round.js';
@@ -515,7 +516,7 @@ async function run() {
     if (state.result && missed) { ranRound(state.p.id,false); ranTimer(state.p.id,false); }
     if (state.result && state.result.verdict !== '??') { ranRound(state.p.id,good); state.timed = outcome(ranTimer(state.p.id,good)); }
     if (good) won(state);
-    else if (state.result) lost(state);
+    else if (state.result) { if (state.result.verdict !== '??') took(state.p.id,'run'); lost(state); }
     if (page === state) {
       // A run may write the samples to disk; list them again next time.
       if (page.bench) page.bench.updateTests(false);

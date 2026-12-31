@@ -248,6 +248,8 @@ module.exports = async (open, assert) => {
       window.go.main.App.Request = async (a,args) => a === 'catalog' ? {schema_version:1,ok:true,result:{revision:'track',tags:['x'],rows:ids.map(id => [id,'cses','Task ' + id,0,[0],0,9,''])}} : real(a,args);
       localStorage.setItem('verd.plan',JSON.stringify({goal:'interview',weeks:12,pace:3,at:Date.now()}));
       localStorage.setItem('verd.passed',JSON.stringify({[ids[0]]:Date.now()}));
+      const {took} = await import('./interview.js');
+      took(ids[0],'run'); took(ids[1],'run'); took(ids.at(-1),'run'); took(ids.at(-1),'run'); took(ids.at(-1),'hint');
       await archive.loadArchive(true);
       return {ids,unique:new Set(ids).size};
     });
@@ -255,7 +257,9 @@ module.exports = async (open, assert) => {
     await click('#stats');
     await page.waitForSelector('.classics');
     assert.equal(await page.locator('.classic').count(),track.ids.length);
-    assert.match(await page.textContent('.classics details[open] summary'),/Arrays.*1 of 4/);
+    assert.match(await page.textContent('.classics details[open] summary'),/Arrays.*1 failed run.*1 of 4/);
+    assert.match(await page.textContent('.weakest'),/^Hardest for you so far: dynamic programming\.$/);
+    if (process.env.SHOT) await page.screenshot({path:process.env.SHOT,fullPage:true});
     assert.match(await page.textContent('.classic.next'),new RegExp(track.ids[1]));
     await page.evaluate(() => { window.go.main.App.Request = window.realRequest; });
     // No handle, then no problems at all.

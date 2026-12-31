@@ -1,3 +1,4 @@
+import {load, save} from './ui.js';
 // The questions interviewers ask, as they exist on CSES: topic by topic, easier ones first.
 // Each is [task, the well-known question it is close to, hints separated by |]. A problem
 // belongs to one topic, so a tick means that topic and nothing else.
@@ -64,3 +65,10 @@ const track = [
 const byId = new Map(track.flatMap(([topic,,easy,list]) => list.map(([task,like,text],i) => ['cses:' + task,{topic,like,easy:i < easy,steps:text.split('|')}])));
 export const classic = id => byId.get(id);
 export const topics = track.map(([name,tag,,list]) => ({name,tag,ids:list.map(([task]) => 'cses:' + task)}));
+// What a problem took before it passed: runs that failed, and whether a hint was opened.
+export const effort = () => load('effort',{});
+export function took(id, what) {
+  if (id === '0First' || load('passed',{})[id]) return;
+  const all = effort(), own = all[id] || {};
+  save('effort',{...all,[id]:what === 'hint' ? {...own,hint:1} : {...own,bad:(own.bad || 0) + 1}});
+}

@@ -1,6 +1,6 @@
 import {el, group, button, icon, load, save, prefs, pressed} from './ui.js';
 import {archive, common, lookup} from './archive.js';
-import {classic, topics as track} from './interview.js';
+import {classic, effort, topics as track} from './interview.js';
 import {levels} from './drill.js';
 import {meanings, core} from './topics.js';
 
@@ -36,11 +36,15 @@ function interview() {
   const rows = track.map(t => ({...t,list:t.ids.slice(0,Math.max(1,Math.ceil(t.ids.length * share))).map(id => lookup(id)).filter(Boolean)}));
   const count = rows.reduce((n,r) => n + r.list.length,0);
   let before = 0;
+  const tries = effort();
   for (const r of rows) {
     r.week = Math.floor(before * s.weeks / count) + 1;
     before += r.list.length;
     r.last = Math.max(r.week,Math.ceil(before * s.weeks / count));
     r.done = r.list.filter(known).length;
+    const all = r.list.map(p => tries[p.id]).filter(Boolean);
+    r.bad = all.reduce((n,t) => n + (t.bad || 0),0);
+    r.hints = all.filter(t => t.hint).length;
   }
   const next = rows.flatMap(r => r.list).find(p => !known(p));
   return {...s,now,rows,count,done:rows.reduce((n,r) => n + r.done,0),next};
@@ -58,12 +62,18 @@ export function classicPick(easy, without = []) {
   const left = track.flatMap(t => t.ids).filter(id => classic(id).easy === easy && !without.includes(id) && lookup(id) && !known(lookup(id)));
   return left.length ? lookup(left[Math.floor(Math.random() * left.length)]) : undefined;
 }
+// The topics that took the most: a slip is no weakness, a hint or several failed runs may be.
+const weakest = rows => rows.filter(r => r.bad + 2 * r.hints > 1).sort((a,b) => b.bad + 2 * b.hints - a.bad - 2 * a.hints).slice(0,3);
+const cost = r => [r.bad && (r.bad === 1 ? '1 failed run' : r.bad + ' failed runs'),r.hints && (r.hints === 1 ? 'a hint' : 'hints on ' + r.hints)].filter(Boolean).join(', ');
 function classics(begin) {
-  const p = interview(), box = group('classics');
+  const p = interview(), box = group('classics'), weak = weakest(p.rows);
+  if (weak.length) box.append(el('p','weakest','Hardest for you so far: ' + weak.map(r => r.name.toLowerCase()).join(', ') + '.'));
   for (const r of p.rows) {
     const part = el('details'), head = el('summary');
     part.open = r.list.includes(p.next);
-    head.append(el('b','',r.name),el('span','quiet',span(r)),el('span','num ' + (r.done === r.list.length ? 'good' : 'quiet'),r.done + ' of ' + r.list.length));
+    const meter = el('i','meter');
+    meter.style.setProperty('--v',r.done / r.list.length);
+    head.append(el('b','',r.name),el('span','quiet',span(r)),el('span','quiet cost',cost(r)),meter,el('span','num ' + (r.done === r.list.length ? 'good' : 'quiet'),r.done + ' of ' + r.list.length));
     part.append(head);
     for (const task of r.list) {
       const {like,easy} = classic(task.id), did = known(task);

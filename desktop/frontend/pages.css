@@ -228,7 +228,10 @@
 .basics pre { margin:0; font:inherit; font-family:var(--mono); white-space:pre; overflow-x:auto; color:var(--ink) }
 .classics { border-bottom:1px solid var(--line) }
 .classics summary { display:flex; align-items:baseline; gap:12px; min-height:40px; padding:9px 4px; border-top:1px solid var(--line); font-size:.88rem; cursor:pointer }
-.classics summary .num { margin-left:auto }
+.classics summary .cost { margin-left:auto }
+.classics summary .meter { flex:none; align-self:center; margin:0 }
+.classics summary .num { min-width:3.6em; text-align:right }
+.weakest { margin:0 0 12px; font-weight:600; font-size:.88rem }
 .classics details { padding-bottom:0 }
 .classics details[open] { padding-bottom:8px }
 .classics details>.link { margin-left:22px }
