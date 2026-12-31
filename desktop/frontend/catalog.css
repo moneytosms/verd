@@ -90,3 +90,10 @@ body.coding:not(.focus):is(.browsing,.tourCatalog) aside#catalog { display:flex;
   body[data-page=problem]:not(.coding):not(.focus) { grid-template-columns:var(--rail) clamp(288px,17rem,40vw) minmax(0,1fr) }
   .problem { grid-template-columns:4.6rem minmax(0,1fr) 2.4rem 1rem; padding-left:8px }
 }
+
+/* Saved: a way out on the row itself, in the space topics give up. */
+.problem .unsave { grid-area:2/3/3/-1; justify-self:end; min-height:26px; min-width:30px; padding:0; justify-content:center; color:var(--quiet) }
+.problem .unsave:hover { color:var(--ink) }
+.problem .unsave .icon { width:14px; height:14px }
+.problem:has(.unsave) .psub { grid-column-end:3 }
+:root[data-density=compact] .problem .unsave { grid-area:1/4 }

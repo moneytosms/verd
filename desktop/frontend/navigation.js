@@ -3,6 +3,7 @@ import {$, all, el, pressed, prefs, mod, request, message, toast} from './ui.js'
 import {focusSearch, listMove, step, recents, problemOption, reference, isReference, currentProblem, isSaved, setView, sync} from './catalog.js';
 import {search, archive, lookup, pick, insights, setStatus, forgetInsights} from './archive.js';
 import {show, page} from './pages.js';
+import {focusEditor, reviewLater} from './reader.js';
 
 // Other modules add their own palette entries here: {label, words, run, hint}.
 export const extraCommands = [];
@@ -61,7 +62,7 @@ function commands() {
     tool('Show or hide test results','tests','local output panel'),
     tool('Show or hide the statement','statementToggle','reader task','F4'),
     tool(isSaved(p?.id) ? 'Remove from Saved' : 'Save problem for later','bookmark','bookmark star favourite favorite','B',true),
-    tool('Review later','reviewLater','redo again queue spaced repetition practice'),
+    p && p.id !== '0First' && ['Review later',reviewLater,'redo again queue spaced repetition practice','',here === 'problem'],
     tool('Copy problem URL','copyLink','link share',''),
     tool('Focus mode','panel','zen fullscreen hide sidebar distraction','F6'),
     ['Next problem in the list',() => step(1),'forward','Alt ↓',Boolean(p)],
@@ -161,7 +162,7 @@ function fill() {
     const exact = isReference(typed);
     const showCommands = () => { if (found.length) { heading('Commands'); for (const [,c] of found) command(c); } };
     const showProblems = () => {
-      if (exact && !hits.some(p => p.key === q.replace(/^cses:?/,'cses:'))) command(['Open ' + typed,() => openProblem(typed)]);
+      if (exact && !hits.some(p => p.key.startsWith(q.replace(/^cses:?/,'cses:')))) command(['Open ' + typed,() => openProblem(typed)]);
       if (!hits.length) return;
       heading(result.corrected ? 'Problems for “' + result.corrected + '”' : 'Problems');
       problems(hits,(result.corrected || q).split(/\s+/));
@@ -207,7 +208,10 @@ function vim(e) {
 export function shortcuts(open) {
   openProblem = open;
   document.addEventListener('verd:pick',atMyLevel);
-  $('panel').onclick = () => pressed($('panel'),body.classList.toggle('focus'));
+  $('panel').onclick = () => {
+    pressed($('panel'),body.classList.toggle('focus'));
+    if (body.classList.contains('coding')) focusEditor();
+  };
   $('commands').onclick = palette;
   $('commands').title = 'Search problems and commands (' + mod + 'K)';
   $('action').oninput = fill;

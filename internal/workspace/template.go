@@ -148,6 +148,18 @@ func LoadTemplate(dir, langKey string, l config.Lang) (string, error) {
 	return "", nil
 }
 
+// LoadShortTemplate is LoadTemplate with a few plain lines in place of the full default.
+// A Template of the user's own still wins.
+func LoadShortTemplate(dir, langKey string, l config.Lang) (string, error) {
+	name := templateFile(langKey, l)
+	if _, err := os.Stat(filepath.Join(dir, name)); errors.Is(err, fs.ErrNotExist) {
+		if b, err := defaultTemplates.ReadFile("templates/short." + name); err == nil {
+			return string(b), nil
+		}
+	}
+	return LoadTemplate(dir, langKey, l)
+}
+
 // InitTemplates writes the embedded default Templates into dir, skipping files that exist unless force.
 // It returns the paths written.
 func InitTemplates(dir string, langs map[string]config.Lang, force bool) ([]string, error) {

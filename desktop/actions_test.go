@@ -25,7 +25,7 @@ func TestNewArguments(t *testing.T) {
 		}
 	}
 	for _, args := range [][]string{
-		{"catalog", "x"}, {"insights", "x"}, {"sync"}, {"syncHistory", "tourist"}, {"mark", "1900A"},
+		{"catalog", "x"}, {"insights", "x"}, {"sync"}, {"edit", "1900A", "--short", "--long"}, {"syncHistory", "tourist"}, {"mark", "1900A"},
 		{"mark", "../x", "solved"}, {"mark", "1900A", "attempted"}, {"account"}, {"account", "a b"},
 		{"account", "a\nb"}, {"account", "../x"}, {"account", "-h"}, {"account", strings.Repeat("a", 25)},
 		{"cases", "list", "/x"},

@@ -23,11 +23,25 @@ function rows(state) {
   return list;
 }
 // One plain sentence for why this test failed.
+// Python's own last line, and where it happened: "SyntaxError: invalid syntax", 30.
+function fault(stderr = '') {
+  const m = /^((?:\w+\.)*\w*(?:Error|Exception|Interrupt)): ?(.*)$/m.exec(stderr.trimEnd().split('\n').at(-1) || '');
+  if (!m) return null;
+  const line = [...stderr.matchAll(/File ".*?", line (\d+)/g)].at(-1)?.[1];
+  return {kind:m[1],text:m[1] + (m[2] ? ': ' + m[2] : ''),line,syntax:/^(Syntax|Indentation|Tab)Error$/.test(m[1])};
+}
+// Samples often hold several cases; when line N answers case N, say so.
+function caseOf(first, result) {
+  const t = /^\s*(\d+)\s*\n/.exec(result.input || '')?.[1];
+  return first && t > 1 && (result.expected || '').trim().split('\n').length === +t ? ', in case ' + first.line + ' of ' + t : '';
+}
 function why(result, diff, p) {
   const v = result.verdict;
-  if (v === 'WA') return (diff ? sentence(diff.first) : result.detail || 'The output differs') + '.';
+  if (v === 'WA') return (diff ? sentence(diff.first) + caseOf(diff.first,result) : result.detail || 'The output differs') + '.';
   if (v === 'TLE') return 'Too slow: stopped after ' + (result.time_ms ?? '?') + ' ms' + (p.time_limit_ms ? ', the limit is ' + p.time_limit_ms + ' ms' : '') + '.';
   if (v === 'MLE') return 'Out of memory: used ' + megabytes(result.memory_mb || 0) + (p.memory_limit_mb ? ', the limit is ' + p.memory_limit_mb + ' MB' : '') + '.';
+  const f = v === 'RE' && fault(result.stderr);
+  if (f) return f.text + (f.line ? ', on line ' + f.line : '') + '.';
   if (v === 'RE') return 'Your program crashed' + (result.detail ? ' (' + result.detail + ')' : '') + '.';
   if (v === '??') return 'This test has no expected output to compare with.';
   return '';
@@ -63,7 +77,7 @@ export function testPanel(state, ctx) {
     if (running) title.textContent = 'Running…';
     else if (error) { title.textContent = error; title.classList.add('bad','report'); }
     else if (result?.verdict === 'AC') {
-      title.textContent = 'Accepted, ' + result.passed + ' of ' + result.total;
+      title.textContent = 'All tests passed, ' + result.passed + ' of ' + result.total;
       title.classList.add('good','accepted');
       const old = outdated();
       if (old) head.append(el('span','tp-old','You changed the code since this run'));
@@ -73,7 +87,8 @@ export function testPanel(state, ctx) {
       else if (state.p.url) head.append(button('Submit',ctx.submit,(state.draft || old ? 'secondary' : 'primary') + ' tp-submit'));
       head.append(button('Next problem',ctx.next,'secondary tp-next'));
     } else if (result) {
-      title.textContent = (names[result.verdict] || result.verdict || 'Run ended') + (result.total ? ', ' + result.passed + ' of ' + result.total + ' passed' : '');
+      const syntax = fault(result.tests?.find(t => t.verdict === 'RE')?.stderr)?.syntax;
+      title.textContent = syntax ? 'Syntax error, nothing ran' : (names[result.verdict] || result.verdict || 'Run ended') + (result.total ? ', ' + result.passed + ' of ' + result.total + ' passed' : '');
       title.classList.add('bad');
     } else {
       const mine = list.filter(r => r.test?.custom).length, given = list.length - mine;
@@ -137,7 +152,7 @@ export function testPanel(state, ctx) {
       state.selected = key(data.name || draft.name);
       state.draft = null;
       forget(state.selected);
-      if (thenRun) ctx.run();
+      if (thenRun) { state.keep = state.selected; ctx.run(); }
     } catch (err) { toast(message(err)); }
     if (!dead) update();
   }
@@ -186,7 +201,9 @@ export function testPanel(state, ctx) {
     return box;
   }
   function compileError() {
-    const {compile_error:text,diagnostics} = state.result;
+    const {diagnostics} = state.result;
+    // The folder says nothing about the mistake and pushes the message off screen.
+    const text = state.result.compile_error.replace(/(^|\s)\/\S*\/(?=[\w.-]+:\d+)/g,'$1');
     const box = group('tp-compile');
     const list = diagnostics || [];
     if (!list.length) box.append(el('p','tp-why','Your program did not compile. The compiler says:'));
@@ -219,7 +236,7 @@ export function testPanel(state, ctx) {
     if (result?.stderr) {
       const d = el('details','tp-stderr');
       d.open = result.verdict === 'RE';
-      d.append(el('summary','','Standard error'),pane(result.stderr));
+      d.append(el('summary','','Standard error'),pane(result.stderr.replace(/File ".*[\\/]/g,'File "')));
       box.append(d);
     }
     const tools = group('tp-tools');
@@ -244,7 +261,8 @@ export function testPanel(state, ctx) {
     if (state.result && state.judged !== state.result) {
       // A finished run lands on the first failure.
       state.judged = state.result;
-      state.selected = (list.find(r => r.result && r.result.verdict !== 'AC') || list[0])?.key;
+      state.selected = (list.find(r => r.result && r.result.verdict !== 'AC') || list.find(r => r.key === state.keep) || list[0])?.key;
+      state.keep = undefined;
     }
     if (!list.some(r => r.key === state.selected)) state.selected = list[0]?.key;
     const row = list.find(r => r.key === state.selected);

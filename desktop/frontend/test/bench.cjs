@@ -195,7 +195,7 @@ module.exports = async (open,assert) => {
     await page.evaluate(() => window.toggles.result = {verdict:'AC',passed:1,total:1,diagnostics:[],
       tests:[{name:'sample-1',verdict:'AC',input:'1',expected:'2',actual:'2',time_ms:1,memory_mb:1}]});
     await click('#run');
-    await page.waitForSelector('.tp-verdict:has-text("Accepted, 1 of 1")');
+    await page.waitForSelector('.tp-verdict:has-text("All tests passed, 1 of 1")');
     await page.waitForSelector('#timer button.done');
     assert.match(await page.textContent('.tp-head'),/in \d\d:\d\d/);
 

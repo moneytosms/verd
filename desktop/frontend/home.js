@@ -100,7 +100,11 @@ async function download() {
 }
 // What there is to continue. A finished lesson is not.
 function lastOpen() {
-  const last = load('recent',[])[0];
+  const recent = load('recent',[]);
+  // The problem you are in the middle of, not the last one you glanced at.
+  const done = load('passed',{});
+  const [working] = Object.entries(load('started',{})).filter(([id]) => !done[id] && lookup(id)?.status !== 'solved').sort((a,b) => b[1] - a[1]);
+  const last = recent.find(p => p.id === working?.[0] && p.id !== '0First') || recent[0];
   return last?.id === '0First' && load('lesson',false) ? undefined : last;
 }
 function renderLead() {
@@ -176,7 +180,7 @@ function renderDue() {
     if (due.length > 3) box.append(button(due.length - 3 + ' more due',() => show('practice'),'link'));
   } else {
     const next = queue.reduce((a,i) => Math.min(a,i.due),Infinity);
-    box.replaceChildren(el('p','quiet',next < Infinity ? 'Nothing due. Next one ' + until(next) + '.' : 'Nothing queued. While solving, choose Review later and the problem comes back here.'));
+    box.replaceChildren(el('p','quiet',next < Infinity ? 'Nothing due. Next one ' + until(next) + '.' : 'Nothing queued. While solving, choose Review later under its name and the problem comes back here.'));
   }
 }
 

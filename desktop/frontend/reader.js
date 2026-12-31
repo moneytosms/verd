@@ -1,9 +1,9 @@
-import {$, save, el, group, button, block, icon, pressed, copy, message, request, prefs, toast, ratingClass} from './ui.js';
+import {$, save, load, el, group, button, block, icon, pressed, copy, message, request, prefs, toast, ratingClass} from './ui.js';
 import {formatted,clearDiagrams} from './statement.js';
 import {workbench} from './workbench.js';
 import {testPanel} from './cases.js';
 import {startTimer, parkTimer, stopTimer, refreshTimer} from './timer.js';
-import {lookup, pick, setStatus, forgetInsights} from './archive.js';
+import {archive, insights, lookup, pick, setStatus, forgetInsights} from './archive.js';
 import {crumb, sourceName, reference, mark} from './catalog.js';
 import {show} from './pages.js';
 
@@ -97,7 +97,10 @@ function heading(p) {
   if (page?.p === p && p.id !== '0First') {
     const b = button(p.status === 'solved' ? 'Mark as unsolved' : 'Mark as solved',() => toggleSolved(p),'link markSolved');
     b.title = 'Change the status verd keeps on this computer';
-    limits.append(b);
+    const later = button(queued.has(p.id) ? 'In review' : 'Review later',reviewLater,'link reviewLater');
+    pressed(later,queued.has(p.id));
+    later.title = queued.has(p.id) ? 'In your review list. Click to take it out.' : 'Solve this again from memory tomorrow';
+    limits.append(b,later);
   }
   if (!prefs.spoilers && p.tags?.length) {
     const tags = el('details','topics');
@@ -132,10 +135,11 @@ function next() {
   const source = lookup(p.id)?.source || (p.id.startsWith('cses:') ? 'cses' : 'cf');
   const near = p.rating ? {min:p.rating,max:p.rating + 200} : {};
   const found = (p.tags?.length && pick({...near,tags:p.tags,source,avoid:p.id})) || pick({...near,source,avoid:p.id});
-  if (!found) return toast('No unsolved problem near this one. Pick from the list.');
+  if (!found) return archive().length ? toast('No unsolved problem near this one. Pick from the list.') :
+    toast('Real problems come from a list you download once.',['Show me',() => show('home')]);
   read(found.url || found.id);
 }
-const context = {heading,story,queue,request,reviewed,next,run:() => run(),submit:() => $('reviewSolution')?.click(),edited:() => actionBar()};
+const context = {heading,story,request,reviewed,next,run:() => run(),submit:() => $('reviewSolution')?.click(),edited:() => actionBar()};
 
 function renderTab() {
   if (!page) return;
@@ -165,18 +169,17 @@ function renderTab() {
 function actionBar() {
   $('operations').hidden = !page;
   $('copyLink').hidden = !page?.p.url;
-  reviewState();
-  $('reviewLater').hidden = !page?.path || page.p.id === '0First';
   $('bookmark').hidden = !page;
   // A way back to a run. A pass you have already seen needs none.
   if (lastRun && page === lastRun && !page.running) lastRun.seen = true;
-  $('running').hidden = !lastRun || (!lastRun.running && (page === lastRun || (lastRun.seen && lastRun.result?.verdict === 'AC')));
+  $('running').hidden = !lastRun || (!lastRun.running && (page?.p.id === lastRun.p.id || (lastRun.seen && lastRun.result?.verdict === 'AC')));
   if (!page) return;
   const {p,path,pending,running,lang} = page;
   $('language').value = lang;
   $('language').disabled = Boolean(pending || running);
   $('prepare').hidden = Boolean(path);
   $('prepare').disabled = Boolean(pending);
+  $('prepare').lastChild.textContent = started(p.id) ? 'Continue solving' : 'Start solving';
   $('open').hidden = !path || prefs.after !== 'open';
   $('run').disabled = !path || p.interactive || Boolean(lastRun?.running);
   $('run').hidden = !path || Boolean(running);
@@ -218,7 +221,6 @@ export function redraw() {
       b.id = key;
       tabs.append(b);
     }
-    tabs.append(group('spacer'),button('Review later',queue,'link'));
     detail.append(tabs);
   }
   const content = group('');
@@ -227,25 +229,26 @@ export function redraw() {
   renderTab();
   actionBar();
 }
-let queued = new Set();
-function reviewState() {
-  const on = Boolean(page?.path && queued.has(page.path)), node = $('reviewLater');
-  pressed(node,on);
-  node.title = on ? 'In your review list. Click to take it out.' : 'Review later: solve this again from memory tomorrow';
-  node.lastElementChild.textContent = on ? 'In review' : 'Review later';
+// Problem ID to solution file, for everything waiting in Review.
+let queued = new Map();
+function listed({items}) {
+  queued = new Map((items || []).map(i => [i.id,i.path]));
+  if (page?.p.name !== undefined && $('detail').isConnected) refreshHeading();
 }
-function listed({items}) { queued = new Set((items || []).map(i => i.path)); reviewState(); }
-async function queue() {
-  const {path} = page;
+export async function reviewLater() {
+  const {p,lang} = page;
   try {
-    if (queued.has(path)) {
-      listed(await request('redo',['done',path]));
+    if (queued.has(p.id)) {
+      listed(await request('redo',['done',queued.get(p.id)]));
       return toast('Taken out of Review.');
     }
+    // Review follows a solution file, so a problem not started yet gets one.
+    let {path} = page;
+    if (!path) ({path} = await request('edit',[reference(p),...(lang ? ['--lang',lang] : []),...(await shortStart() ? ['--short'] : [])]));
     await request('redo',['add',path]);
     // A new entry is due at once; "later" moves it to tomorrow, then 3, 7 and 14 days.
     listed(await request('redo',['later',path]));
-    toast('Added to Review. It comes back tomorrow.');
+    toast('Added to Review. It comes back tomorrow.',['Open Review',() => show('practice')]);
   } catch (err) { toast(message(err)); }
 }
 // Never discard a local draft as a side effect of changing problems, workspace,
@@ -302,7 +305,7 @@ function settle(p) {
     if (lastRun.builtIn) lastRun.tab = 'editor';
     activate(lastRun);
     lastRun.bench?.updateTests(true);
-  } else activate({p,lang:$('language').value,tab:'statement'});
+  } else activate({p,lang:spoken(p.id) || $('language').value,tab:'statement'});
 }
 async function reopen(target, id) {
   const ticket = ++sequence;
@@ -341,6 +344,14 @@ async function openFile() {
   try { await request('open',[page.path]); }
   catch (err) { toast(message(err)); }
 }
+// verd's full template helps in contests and frightens in week one.
+async function shortStart() {
+  if (prefs.starter !== 'auto') return prefs.starter === 'short';
+  try { return !(await insights()).handle; } catch { return true; }
+}
+// Problems you have code for, so Home and the button can say Continue.
+const started = id => Boolean(load('started',{})[id]);
+export const focusEditor = () => page?.editor?.focus();
 async function prepare() {
   const state = page;
   state.pending = true;
@@ -349,10 +360,13 @@ async function prepare() {
   try {
     const args = [reference(state.p)];
     if (state.lang) args.push('--lang',state.lang);
+    if (await shortStart()) args.push('--short');
     const solution = await request('edit',args);
     state.path = solution.path;
+    save('started',{...load('started',{}),[state.p.id]:Date.now()});
     state.line = solution.line;
     state.lang = solution.lang || state.lang;
+    save('langs',{...load('langs',{}),[state.p.id]:state.lang,'':state.lang});
     if (state === page && prefs.after === 'open') await openFile();
     else { state.tab = 'editor'; state.focus = true; }
   } catch (err) { state.problemError = message(err); }
@@ -404,6 +418,7 @@ async function run() {
     if (state.result?.verdict === 'AC') {
       state.solvedIn = prefs.showTimer ? stopTimer(state.p.id) : '';
       if (state.p.id === '0First') save('lesson',true);
+      else save('passed',{...load('passed',{}),[state.p.id]:Date.now()});
       forgetInsights();
     }
     if (page === state) {
@@ -423,9 +438,11 @@ export function workspaceChanged() {
   }
   actionBar();
 }
+// The language a problem was last solved in; without an ID, the last one used.
+const spoken = (id = '') => load('langs',{})[id];
 export function setLanguages(languages, lang) {
   if (!languages?.length) return;
-  const value = page?.lang || lang || languages[0];
+  const value = [page?.lang,spoken(),lang].find(l => languages.includes(l)) || languages[0];
   const names = new Map([['cpp','C++'],['c','C'],['python','Python'],['go','Go'],['java','Java'],
     ['rust','Rust'],['kotlin','Kotlin'],['javascript','JavaScript'],['typescript','TypeScript']]);
   $('language').replaceChildren(...languages.map(l => new Option(names.get(l) || l,l)));
@@ -435,7 +452,6 @@ export function setLanguages(languages, lang) {
 export function reader() {
   $('language').append(new Option('Default',''));
   $('bookmark').onclick = () => mark(page.p,true);
-  $('reviewLater').onclick = queue;
   $('copyLink').onclick = () => copy(page.p.url);
   $('prepare').onclick = prepare;
   $('open').onclick = openFile;
@@ -458,15 +474,18 @@ export function reader() {
     const lang = $('language').value, {p} = page;
     $('language').value = page.lang;
     leave(() => {
+      const coding = Boolean(page.path);
       page = {p,lang,tab:'statement'};
       redraw();
+      // Already solving: go straight to the file in the other language.
+      if (coding) prepare();
     });
   };
   // Ctrl/Cmd+Enter runs from anywhere on an open solution.
   document.addEventListener('keydown',e => {
     if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.altKey || e.defaultPrevented || e.repeat || e.isComposing) return;
-    if (document.body.dataset.page !== 'problem' || !page?.path || document.querySelector('dialog[open]:not(.statementSheet)')) return;
+    if (document.body.dataset.page !== 'problem' || !page || document.querySelector('dialog[open]:not(.statementSheet)')) return;
     e.preventDefault();
-    run();
+    if (page.path) run(); else $('prepare').click();
   });
 }

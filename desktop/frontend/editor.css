@@ -68,3 +68,10 @@
 .ve-pane .cm-find-more[aria-expanded=true] { transform:rotate(90deg) }
 .ve-pane .cm-find-second { padding-left:30px }
 .ve-pane .cm-find-second[hidden] { display:none }
+/* A steady block: with Vim keys the cursor is the only sign of where you are. */
+.ve-pane .cm-vimCursorLayer { animation:none!important }
+.ve-pane .cm-editor .cm-fat-cursor { background:var(--accent)!important; color:var(--bg)!important }
+.ve-pane .cm-editor:not(.cm-focused) .cm-fat-cursor { background:none!important; outline:1px solid var(--accent)!important; color:transparent!important }
+.ve-pane .cm-vim-panel { padding:6px 12px; font:.86rem var(--mono); background:var(--panel); color:var(--ink) }
+.ve-pane .cm-vim-panel>div,.ve-pane .cm-vim-panel>form { display:flex; align-items:baseline; gap:4px; width:100% }
+.ve-pane .cm-vim-panel input { flex:1; min-height:24px; border:0; padding:0; background:none; color:inherit; font:inherit; outline:none }

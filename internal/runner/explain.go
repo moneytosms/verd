@@ -89,6 +89,9 @@ var stderrHints = []struct{ match, hint string }{
 	{"std::length_error", "Created a vector or string with an impossible length (often a negative or uninitialized n)."},
 	{"std::out_of_range", "Index out of range in .at(), substr, stoi or similar. Check the index against the size."},
 	{"terminate called after throwing", "An exception was thrown and never caught (see the type and what() above)."},
+	{"IndentationError", "The spaces at the start of this line do not match the lines around it."},
+	{"TabError", "This file mixes tabs and spaces. Use one of them."},
+	{"SyntaxError", "Python could not read this line, so nothing ran. Look for a missing bracket, quote or colon here or just above."},
 	{"RecursionError", "Recursion too deep. Raise sys.setrecursionlimit or make it iterative."},
 	{"IndexError", "List index out of range. Check the index against len()."},
 	{"KeyError", "Dictionary key not found. Use .get() or check `in` first."},
@@ -151,6 +154,8 @@ func Explain(r Result) Explanation {
 	}
 	if h, ok := signalHints[r.Signal]; ok {
 		e.Hint = h
+	} else if r.ExitCode > 0 && pyLoc.MatchString(r.Stderr) {
+		e.Hint = "Python stopped on an error. Its last line says what went wrong."
 	} else if r.ExitCode > 0 {
 		e.Hint = fmt.Sprintf("Exited with code %d. main must return 0; check for exit(%d) or an uncaught error in stderr.", r.ExitCode, r.ExitCode)
 	}

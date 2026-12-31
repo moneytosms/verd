@@ -73,7 +73,12 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
     }),
     EditorView.updateListener.of(u=>{
       if (u.docChanged) onChange(u.state.doc);
-      if (u.docChanged || u.selectionSet) position(u.state);
+      if (u.docChanged || u.selectionSet) {
+        position(u.state);
+        // After a long line the view can rest a few columns in, hiding the start of every other line.
+        const box = u.view.scrollDOM, {head} = u.state.selection.main;
+        if (box.scrollLeft && (head - u.state.doc.lineAt(head).from + 8) * u.view.defaultCharacterWidth < box.clientWidth - 60) requestAnimationFrame(() => box.scrollLeft = 0);
+      }
     })
   ]});
   function position(state) {

@@ -73,6 +73,12 @@ function near(a, b, max) {
 // A typo, or the spelling a word sounds like: "graf" for "graphs".
 const alike = (typed, word) => near(typed,word,typed.length > 6 ? 2 : 1) || typed.includes('f') && word.startsWith(typed.replace(/f/g,'ph'));
 const levels = {easy:[1,1200],medium:[1300,1700],hard:[1800,4000]};
+// What people call a topic, and what the judges call it.
+const aka = {array:['data structures','two pointers','sortings'],arrays:['data structures','two pointers','sortings'],
+  dynamic:['dp'],programming:['dp'],recursion:['dfs and similar','divide and conquer'],backtracking:['brute force','dfs and similar'],
+  bfs:['dfs and similar','shortest paths'],heap:['data structures'],stack:['data structures'],queue:['data structures'],
+  sliding:['two pointers'],window:['two pointers'],sorting:['sortings'],maths:['math'],prime:['number theory'],primes:['number theory'],
+  string:['strings'],graph:['graphs'],tree:['trees'],shortest:['shortest paths']};
 // "dp 1200-1500 unsolved" narrows as you would say it out loud.
 function parse(query) {
   const q = {terms:[],min:0,max:0,status:'',level:null};
@@ -81,7 +87,8 @@ function parse(query) {
     if (m = /^(\d{3,4})-(\d{3,4})$/.exec(word)) { q.min = +m[1]; q.max = +m[2]; }
     else if (m = /^(<=?|>=?)(\d{3,4})$/.exec(word)) q[m[1][0] === '<' ? 'max' : 'min'] = +m[2];
     else if (statuses.includes(word)) q.status = word;
-    else if (levels[word]) { q.level = levels[word]; q.levelWord = word; }
+    // "(Easy Version)" is a title; "easy graphs" is a wish.
+    else if (levels[word] && !/\bversion\b/i.test(query)) { q.level = levels[word]; q.levelWord = word; }
     // "eazy" is a level too, unless some problem really uses the word.
     else if (word.length > 3 && !words.some(w => w.includes(word)) && (m = Object.keys(levels).find(l => near(word,l,1)))) { q.level = levels[m]; q.levelWord = m; q.fixed = true; }
     else q.terms.push(word);
@@ -114,13 +121,10 @@ export function search({query = '',source = '',status = '',min = 0,max = 0,tag =
   const facets = p => (!source || p.source === source) && (!(status || q.status) || p.status === (status || q.status)) &&
     (!min || p.rating >= min) && (!max || (p.rating && p.rating <= max)) &&
     (!q.min || p.rating >= q.min) && (!q.max || (p.rating && p.rating <= q.max)) && (!tag || p.tags.includes(tag));
-  const all = terms => rows.filter(p => terms.every(t => p.hay.includes(t)) && facets(p));
-  let terms = q.level ? [...q.terms,q.levelWord] : q.terms, corrected = '';
+  const all = terms => rows.filter(p => terms.every(t => p.hay.includes(t) || aka[t]?.some(tag => p.tags.includes(tag))) && facets(p));
+  let terms = q.terms, corrected = '';
   let hits = all(terms);
-  if (!hits.length && q.level) {
-    terms = q.terms;
-    hits = all(terms).filter(p => p.rating >= q.level[0] && p.rating <= q.level[1]);
-  }
+  if (q.level) hits = hits.filter(p => p.rating >= q.level[0] && p.rating <= q.level[1]);
   if (!hits.length && terms.length) {
     const close = terms.map(t => words.some(w => w.includes(t)) || t.length < 4 ? [t] : words.filter(w => alike(t,w)));
     if (close.every(c => c.length)) {
@@ -134,7 +138,8 @@ export function search({query = '',source = '',status = '',min = 0,max = 0,tag =
   else if (sort === '-rating') hits.sort((a,b) => b.rating - a.rating || a.order - b.order);
   else if (sort === 'solves') hits.sort((a,b) => b.solves - a.solves || a.order - b.order);
   else if (phrase && !corrected) hits = ranked(hits,terms,phrase);
-  return {hits,corrected:hits.length ? corrected : ''};
+  const level = q.level && hits.length ? q.levelWord[0].toUpperCase() + q.levelWord.slice(1) + ' here means rated ' + (q.level[1] < 4000 ? (q.level[0] > 1 ? q.level.join(' to ') : 'up to ' + q.level[1]) : q.level[0] + ' and up') + '.' : '';
+  return {hits,corrected:hits.length ? corrected : '',level};
 }
 // A random unsolved problem, weighted to ones that many people have solved.
 export function pick({min = 0,max = 0,tags = [],source = '',avoid} = {}) {

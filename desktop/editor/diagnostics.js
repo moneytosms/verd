@@ -54,6 +54,8 @@ export function mark(state, items) {
     if (!(item.line >= 1) || item.line > state.doc.lines) continue;
     const severity = item.severity === 'warning' ? 'warning' : 'error';
     const at = byLine.get(item.line);
+    // Every test reports the same broken line; once is enough.
+    if (at?.message.split('\n').includes(String(item.message))) continue;
     if (!at) byLine.set(item.line,{from:state.doc.line(item.line).from,severity,message:String(item.message),column:item.column});
     else {
       if (at.message.length < 600) at.message += '\n' + item.message;

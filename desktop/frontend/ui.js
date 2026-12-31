@@ -132,13 +132,13 @@ const defaults = {
   theme:'system', surface:'matte', font:'sans', size:'16', density:'regular',
   spoilers:false, vim:false, reduce:false, after:'stay', intelligence:'off',
   statementView:'auto', statementWidth:30, testHeight:40, autosave:true, showTimer:true,
-  codeSize:15, indent:'4', wrap:false, relative:false, brackets:true
+  codeSize:15, starter:'auto', indent:'4', wrap:false, relative:false, brackets:true
 };
 export const prefs = {...defaults};
 const options = {
   statementView:['auto','visible','hidden'],
   theme:['system',...themes.map(([id]) => id)], surface:['matte','glass','solid'], font:['sans','serif','mono'],
-  size:['14','16','18','20'], density:['regular','compact'], after:['stay','open'], intelligence:['off','manual','auto'], indent:['2','4','tab']
+  size:['14','16','18','20'], density:['regular','compact'], after:['stay','open'], intelligence:['off','manual','auto'], indent:['2','4','tab'], starter:['auto','short','full']
 };
 const ranges = {statementWidth:[24,50],testHeight:[20,65],codeSize:[11,26]};
 function knownSettings(values) {
@@ -196,7 +196,7 @@ function apply() {
   root.style.fontSize = prefs.size + 'px';
   root.style.setProperty('--code-size',prefs.codeSize + 'px');
   save('boot',[root.dataset.theme,prefs.size]);
-  for (const key of ['font','size','density','after','intelligence']) $(key).value = prefs[key];
+  for (const key of ['font','size','density','after','intelligence','starter']) $(key).value = prefs[key];
   for (const key of ['spoilers','vim','reduce','autosave','showTimer']) $(key).checked = prefs[key];
   $('themeOpen').textContent = themeName(prefs.theme);
   for (const b of all('button[data-surface]')) pressed(b,b.dataset.surface === prefs.surface);
@@ -217,6 +217,8 @@ export function appearance(onChange) {
   for (const input of all('#prefs input[id],#prefs select[id]')) {
     input.onchange = () => change({[input.id]:input.type === 'checkbox' ? input.checked : input.value});
   }
+  // Larger text means larger code too; the editor options can still part them.
+  $('size').onchange = () => change({size:$('size').value,codeSize:Math.round(15 * $('size').value / 16)});
   $('reset').onclick = () => change(defaults);
   $('settings').onclick = () => $('prefs').showModal();
 }

@@ -10,6 +10,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -121,7 +122,7 @@ func command(action string, args []string) ([]string, bool) {
 	case "account":
 		valid = n == 1 && (args[0] == "" || handleName.MatchString(args[0]))
 	case "edit":
-		valid = n > 0 && target(args[0]) && language(args[1:])
+		valid = n > 0 && target(args[0]) && language(slices.DeleteFunc(slices.Clone(args[1:]), func(s string) bool { return s == "--short" }))
 	case "test":
 		valid = n == 1 && filepath.IsAbs(args[0])
 	case "learn":

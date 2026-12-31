@@ -1,9 +1,9 @@
 import {$, all, el, group, request, message, mod, toast} from './ui.js';
 import {setLanguages, dirty, workspaceChanged} from './reader.js';
 import {editorSettings} from './controls.js';
-import {loadArchive, forgetInsights} from './archive.js';
+import {archive, loadArchive, forgetInsights} from './archive.js';
 
-const names = {config:'Settings file',workspace:'Solutions folder'};
+const names = {config:'Settings file',workspace:'Solutions folder',c:'C',cpp:'C++',python:'Python',go:'Go',java:'Java',rust:'Rust',javascript:'JavaScript'};
 export async function doctor() {
   $('check').disabled = true;
   if (!$('checks').children.length) $('checks').textContent = 'Checking your compilers…';
@@ -68,6 +68,7 @@ export function settings() {
       if (!handle) { status.textContent = 'Handle removed. Your local history is kept.'; return; }
       status.textContent = 'Reading submissions for ' + handle + '…';
       const {submissions} = await request('syncHistory');
+      if (!archive().length) { status.textContent = 'Downloading the problem list…'; await request('list',['--limit','1','--refresh']); }
       status.textContent = submissions ? 'Synced. ' + submissions.toLocaleString() + ' new submissions.' : 'Synced. Nothing new since last time.';
       forgetInsights();
       await loadArchive(true);

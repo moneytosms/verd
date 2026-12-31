@@ -65,6 +65,25 @@ module.exports = async (open,assert) => {
     await page.click('#vimMode');
     assert.equal(await text('#vimMode'),'Vim off');
 
+    // Vim: renaming by whole word works, and no key is ever text outside insert mode.
+    await page.evaluate(() => document.querySelector('#vimMode').click());
+    await page.waitForSelector('.cm-fat-cursor');
+    const code = () => page.textContent('.cm-content');
+    await page.click('#panel');
+    await page.click('#panel');
+    assert.equal(await page.evaluate(() => document.activeElement.classList.contains('cm-content')),true);
+    const was = await code();
+    await page.evaluate(() => document.execCommand('insertText',false,'q'));
+    await page.evaluate(() => document.execCommand('insertText',false,'zz'));
+    assert.equal(await code(),was);
+    await press('Escape');
+    await page.keyboard.type(':%s/\\<x\\>/renamed/g');
+    await press('Enter');
+    assert.match(await code(),/int n, renamed;/);
+    assert.equal(await page.locator('.cm-vim-message').count(),0);
+    await page.evaluate(() => document.querySelector('#vimMode').click());
+    await page.waitForFunction(() => !document.querySelector('.cm-fat-cursor'));
+
     // Find, count, replace.
     await page.focus('.cm-content');
     await press('Control+f');

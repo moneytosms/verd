@@ -101,7 +101,6 @@
       <button class="link" id="running" hidden></button>
       <span id="timer" class="problemOnly" hidden></span>
       <button data-icon="save" id="bookmark" class="problemOnly" aria-label="Save problem" aria-pressed="false" title="Save problem (B)" hidden></button>
-      <button data-icon="redo" id="reviewLater" class="problemOnly" aria-label="Review later" title="Review later: solve this again from memory tomorrow" aria-pressed="false" hidden><span>Review later</span></button>
       <button data-icon="copy" id="copyLink" class="problemOnly" aria-label="Copy problem URL" title="Copy problem URL" hidden></button>
       <button id="commands" aria-label="Search everything" title="Search problems and commands (Ctrl/Cmd + K)" data-icon="search"><span>Search</span><kbd>⌘K</kbd></button>
       <div id="operations" class="row problemOnly" hidden>
@@ -150,6 +149,7 @@
     </section>
     <section class="sheet"><h3>Editor</h3>
       <label class="field">Open solutions in<select id="after"><option value="stay">verd</option><option value="open">Your default app</option></select></label>
+      <label class="field">New files start with<select id="starter"><option value="auto">A few lines, until I add my handle</option><option value="short">A few lines</option><option value="full">The full contest template</option></select></label>
       <label class="toggle"><input type="checkbox" id="vim"> Vim keys <small class="quiet">In the editor, lists and statements</small></label>
       <label class="field">Code suggestions<select id="intelligence" aria-describedby="intelligenceNote"><option value="off">Off</option><option value="manual">When I ask</option><option value="auto">As I type</option></select></label>
       <small class="quiet" id="intelligenceNote">Needs clangd for C and C++, or Pyright for Python. They read files in your workspace, so turn this on only for code you trust.</small>

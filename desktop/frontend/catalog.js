@@ -64,7 +64,7 @@ function fill(node, p, {terms = [], note = ''} = {}) {
   const [pid,title,rating,status,sub] = node.parts;
   const rated = !prefs.spoilers && p.rating > 0;
   const topics = prefs.spoilers ? '' : (p.tags || []).join(', ');
-  pid.textContent = p.id;
+  pid.textContent = p.id === '0First' ? 'Lesson' : p.id;
   highlight(title,p.name || p.id,terms);
   title.title = p.name || '';
   rating.className = 'prating ' + (rated ? ratingClass(p.rating) : 'num');
@@ -143,8 +143,23 @@ function paintRow(node, i) {
     sub.classList.add('note');
     node.setAttribute('aria-label',title.textContent + ', ' + sub.textContent);
   } else fill(node,item.p,{terms});
+  node.querySelector('.unsave')?.remove();
+  if (view === 'saved' && item.p && !item.open) {
+    const b = button('',null,'unsave','close');
+    b.title = 'Remove from Saved';
+    b.setAttribute('aria-label',b.title + ': ' + item.p.id);
+    b.tabIndex = -1;
+    node.append(b);
+  }
   node.setAttribute('aria-posinset',i + 1);
   node.setAttribute('aria-setsize',items.length);
+}
+// Out of the list without opening the problem first.
+function unsave(p) {
+  const before = collections.saved;
+  const set = list => { collections.saved = list; save('saved',list); bookmarkState(); update({keep:true}); };
+  set(before.filter(item => item.id !== p.id));
+  toast('Removed ' + p.id + ' from Saved.',['Undo',() => set(before)]);
 }
 function render() {
   if (!items.length) return;
@@ -202,7 +217,7 @@ function collect(s) {
   const own = collections[view];
   const mine = new Map(own.map(item => [item.id,item]));
   const q = s.query.trim().toLowerCase();
-  const {hits,corrected} = search(s);
+  const {hits,corrected,level} = search(s);
   let found = hits.filter(p => mine.has(p.id)).map(p => ({...p,at:mine.get(p.id).at}));
   // Problems outside the archive (the offline lesson) still match by text.
   const outside = filtering(s) ? [] : own.filter(p => !lookup(p.id) && (p.id + ' ' + p.name).toLowerCase().includes(q));
@@ -210,7 +225,7 @@ function collect(s) {
     const by = new Map([...found,...outside].map(p => [p.id,p]));
     found = own.map(item => by.get(item.id)).filter(Boolean);
   } else found.push(...outside);
-  return {hits:found,corrected};
+  return {hits:found,corrected,level};
 }
 function layoutItems(hits) {
   const q = state.query.trim();
@@ -228,7 +243,8 @@ function layoutItems(hits) {
     const bare = u => u.replace(/\/$/,'');
     const known = lookup(id) || (link && archive().find(p => bare(p.url) === bare(q))) || undefined;
     items = items.filter(item => !item.p || item.p.id !== (known?.id || id));
-    items.unshift({open:link ? q : id,p:known});
+    // 1800C may exist only as 1800C1 and 1800C2; those are what was meant.
+    if (known || !hits.some(p => p.key.startsWith(id.toLowerCase()))) items.unshift({open:link ? q : id,p:known});
   }
   if (dated) {
     tops = [0];
@@ -288,13 +304,13 @@ function update({keep = false} = {}) {
   stale = false;
   const q = state.query.trim();
   const at = items[state.cursor]?.p?.id;
-  const {hits,corrected} = ready() ? collect(state) : {hits:view === 'library' ? [] : collections[view],corrected:''};
+  const {hits,corrected,level} = ready() ? collect(state) : {hits:view === 'library' ? [] : collections[view],corrected:''};
   terms = (corrected || q).toLowerCase().split(/\s+/).filter(t => t && !/^[<>]?=?\d{3,4}(-\d{3,4})?$/.test(t));
   layoutItems(hits);
   chips();
   const note = $('corrected');
-  note.hidden = !corrected;
-  note.textContent = corrected ? 'Showing results for “' + corrected + '”' : '';
+  note.hidden = !corrected && !level;
+  note.textContent = [corrected && 'Showing results for “' + corrected + '”.',level].filter(Boolean).join(' ');
   if (!syncing) $('count').textContent = archive().length || view !== 'library' ? hits.length.toLocaleString() : '';
   $('count').title = hits.length.toLocaleString() + ' of ' + archive().length.toLocaleString() + ' problems';
   const none = ready() && !archive().length;
@@ -572,6 +588,7 @@ export function catalog(open) {
   list.onclick = e => {
     const node = e.target.closest('.problem');
     if (!node || !items[node.index] || items[node.index].head) return;
+    if (e.target.closest('.unsave')) return unsave(items[node.index].p);
     state.cursor = node.index;
     openItem(items[node.index]);
   };
@@ -598,7 +615,7 @@ export function catalog(open) {
       flush();
       const q = state.query.trim();
       if (items.length) openItem(items[state.cursor]);
-      else if (isReference(q)) openItem({open:idOf(q)});
+      else if (isReference(q)) openItem(items[0]?.p ? items[0] : {open:idOf(q)});
     } else if (e.key === 'Escape') {
       e.preventDefault();
       if ($('search').value) { $('search').value = ''; typed(); }

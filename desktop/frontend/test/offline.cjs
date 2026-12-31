@@ -71,7 +71,7 @@ module.exports = async open => {
     await page.keyboard.insertText('n, k = map(int, input().split())\nprint((n + k - 1) // k)\n');
     // Running saves the edit first.
     await page.click('#run');
-    await page.waitForSelector('#testOutput:has-text("Accepted, 3 of 3")');
+    await page.waitForSelector('#testOutput:has-text("All tests passed, 3 of 3")');
     // Home moves on from a finished lesson, and nothing keeps pointing back to it.
     await page.click('[data-view=home], #homeOpen, nav button:has-text("Home")');
     await page.waitForSelector('#homeLead:has-text("Lesson done")');

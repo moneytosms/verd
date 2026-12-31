@@ -26,6 +26,7 @@ var choices = map[string][]string{
 	"density":       {"regular", "compact"},
 	"after":         {"stay", "open"},
 	"indent":        {"2", "4", "tab"},
+	"starter":       {"auto", "short", "full"},
 	"intelligence":  {"off", "manual", "auto"},
 }
 

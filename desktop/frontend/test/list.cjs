@@ -154,6 +154,13 @@ module.exports = async (open, assert) => {
     await page.click('nav [data-view=library]');
     await page.click('#download');
     await page.waitForFunction(() => window.calls.some(c => c[0] === 'list' && c[1].includes('--refresh')));
+    // "easy" is a rating, whatever the titles say, and the list explains it.
+    const levels = await page.evaluate(async () => {
+      const {search} = await import('./archive.js');
+      return ['easy','medium graphs'].map(q => { const {hits,level} = search({query:q}); return [hits.length,Math.min(...hits.map(p => p.rating)),Math.max(...hits.map(p => p.rating)),level]; });
+    });
+    assert.ok(levels.every(l => l[0] > 0 && l[3]));
+    assert.ok(levels[0][2] <= 1200 && levels[1][1] >= 1300 && levels[1][2] <= 1700);
     assert.deepEqual(errors,[]);
   } finally { await close(); }
 };

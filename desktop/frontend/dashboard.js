@@ -1,6 +1,6 @@
-import {$, el, group, button, root, request, message, prefs, ratingClass} from './ui.js';
+import {$, load, el, group, button, root, request, message, prefs, ratingClass} from './ui.js';
 import {show, page, onPage} from './pages.js';
-import {pick, loadArchive, insights, forgetInsights, onArchive, lookup} from './archive.js';
+import {archive, pick, loadArchive, insights, forgetInsights, onArchive, lookup} from './archive.js';
 import {reference} from './catalog.js';
 import {calendar, ratingChart, ratingBars, verdictBar, rankName} from './charts.js';
 import {row, ago} from './home.js';
@@ -24,6 +24,8 @@ async function sync(handle) {
     const result = await request('syncHistory');
     syncNote = result.submissions ? 'Synced. ' + count(result.submissions) + ' new submissions.' : 'Synced. Nothing new since last time.';
     forgetInsights();
+    // Solved marks mean nothing without the problems they belong to.
+    if (!archive().length) { syncNote = 'Downloading the problem list…'; render(); await request('list',['--limit','1','--refresh']); }
     await loadArchive(true);
     await fetchData(true);
   } catch (err) { syncNote = message(err); }
@@ -50,8 +52,8 @@ function header() {
     form.onsubmit = e => { e.preventDefault(); const value = input.value.trim(); if (value) sync(value); };
     const note = el('p','quiet',syncNote);
     note.setAttribute('role','status');
-    box.append(group('statsIntro',el('h1','','No Codeforces handle yet'),
-      el('p','','Without one there is no rating, history or topic breakdown. Your handle is public and no password is needed.'),form,note));
+    box.append(group('statsIntro',el('h2','','On Codeforces too?'),
+      el('p','','Add your handle to see your rating, everything you have solved there and your weakest topics. Handles are public, so no password is needed.'),form,note));
     return box;
   }
   const rating = group('statsRating',el('b',(data.rating ? ratingClass(data.rating) : 'num') + ' big',data.rating || '–'));
@@ -76,6 +78,52 @@ function totalsLine() {
   add('Current streak',count(data.streak) + ' d');
   add('Best streak',count(data.max_streak) + ' d');
   return list;
+}
+
+// The one thing to take from all the numbers, before the numbers.
+function nextUp() {
+  const rows = group('nextUp');
+  for (const tag of data.weaknesses.slice(0,3)) {
+    const t = data.tags?.find(t => t.tag === tag);
+    const go = button('Practise',() => practise(tag),'secondary');
+    go.setAttribute('aria-label','Practise ' + tag);
+    rows.append(group('',el('b','',tag),el('span','quiet',t ? t.solved_in_band + ' of ' + t.in_band.toLocaleString() + ' problems in your range solved' : 'rarely solved'),go));
+  }
+  return section('Your weakest topics',rows);
+}
+// Work done here counts even without a judge account. It is what your tests
+// say, so it is never called solved or accepted.
+function passedHere(lead) {
+  const list = Object.entries(load('passed',{})).sort((a,b) => b[1] - a[1]).map(([id,at]) => ({p:lookup(id) || {id,name:id,tags:[]},at}));
+  if (!list.length) return null;
+  const node = el('section');
+  node.id = 'passedHere';
+  node.append(group('statsIntro',el(lead ? 'h1' : 'h2','',list.length === 1 ? 'One problem passes your tests' : list.length + ' problems pass your tests'),
+    el('p','quiet','Run on this computer. A judge may use more tests; submit there, or mark a problem as solved yourself.')));
+  if (!prefs.spoilers) {
+    const counts = new Map();
+    for (const {p} of list) for (const t of p.tags || []) counts.set(t,(counts.get(t) || 0) + 1);
+    const rated = list.map(i => i.p.rating).filter(Boolean);
+    const top = rated.length ? Math.max(...rated) : 800;
+    // Common topics at this level that have not come up yet.
+    const common = ['implementation','math','greedy','strings','brute force','sortings','binary search','data structures','two pointers','dp','graphs'];
+    const gaps = common.filter(t => !counts.has(t)).slice(0,3);
+    const chips = group('topicCounts',...[...counts].sort((a,b) => b[1] - a[1]).map(([t,n]) => group('',el('span','',t),el('b','num',n))));
+    node.append(group('head',el('h2','','Topics covered')),chips);
+    if (gaps.length) {
+      const next = group('nextUp');
+      for (const tag of gaps) {
+        const go = button('Practise',() => { const p = pick({min:Math.max(800,top - 200),max:top + 200,tags:[tag]}) || pick({tags:[tag]}); if (p) read(reference(p)); },'secondary');
+        go.setAttribute('aria-label','Practise ' + tag);
+        next.append(group('',el('b','',tag),el('span','quiet','not tried yet, around ' + top),go));
+      }
+      node.append(group('head',el('h2','','Try next')),next);
+    }
+  }
+  const rows = group('rows');
+  for (const {p,at} of list.slice(0,50)) rows.append(row(p,{note:'passed ' + ago(at),open:() => read(reference(p))}));
+  node.append(group('head',el('h2','','Passed here')),rows);
+  return node;
 }
 
 function practise(tag) {
@@ -207,11 +255,14 @@ function render() {
     return;
   }
   wrap.append(header());
-  if (!(totals?.total ?? data.solved) && !data.submissions) {
-    wrap.append(el('p','quiet','No solved problems yet. Sync your Codeforces history above, or run verd sync cses in a terminal.'));
+  const fresh = !(totals?.total ?? data.solved) && !data.submissions;
+  const passes = passedHere(fresh);
+  if (fresh) {
+    wrap.prepend(...(passes ? [passes] : [group('statsIntro',el('h1','','Nothing solved yet'),el('p','','Every problem whose tests you pass in verd is counted here, with the topics you have covered and what to try next. No account needed.'))]));
     return;
   }
   wrap.append(totalsLine());
+  if (!prefs.spoilers && data.weaknesses?.length) wrap.append(nextUp());
   const style = getComputedStyle(wrap);
   const width = wrap.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   if (data.history?.length) wrap.append(section('Rating',ratingChart(data.history,{width,height:Math.round(Math.min(280,Math.max(200,width * .3)))})));

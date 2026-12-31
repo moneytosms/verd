@@ -169,3 +169,10 @@
 
 .prow .mark .warn { fill:currentColor }
 .homeSide[hidden] { display:none }
+
+.nextUp>div { display:flex; align-items:center; gap:16px; min-height:44px; border-bottom:1px solid var(--line) }
+.nextUp b { flex:0 0 11rem; color:var(--ink) }
+.nextUp span { flex:1; min-width:0; font-size:.84rem }
+.topicCounts { display:flex; flex-wrap:wrap; gap:6px 20px; font-size:.86rem }
+.topicCounts>div { display:flex; gap:6px; align-items:baseline }
+#passedHere { display:grid; gap:14px }

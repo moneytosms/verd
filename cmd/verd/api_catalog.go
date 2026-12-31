@@ -144,6 +144,11 @@ func apiTarget(ctx context.Context, cfg config.Config, s *store.Store, action st
 		args = args[:1]
 	}
 	lang := cfg.CLIDefaultLang()
+	load := workspace.LoadTemplate
+	if action == "edit" && len(args) > 1 && args[len(args)-1] == "--short" {
+		load = workspace.LoadShortTemplate
+		args = args[:len(args)-1]
+	}
 	if action == "edit" && len(args) == 3 && args[1] == "--lang" {
 		lang = args[2]
 		args = args[:1]
@@ -185,7 +190,7 @@ func apiTarget(ctx context.Context, cfg config.Config, s *store.Store, action st
 			}
 			solution.Path = lesson.Path
 		} else {
-			solution.Path, solution.Line, err = ensureSolution(cfg, p, lang)
+			solution.Path, solution.Line, err = startSolution(cfg, p, lang, load)
 			if err != nil {
 				return nil, problemError("workspace", err)
 			}

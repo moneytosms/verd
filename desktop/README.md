@@ -64,13 +64,15 @@ The problem list folds away when the built-in editor opens. Choose Problems, Sav
 - With Vim keys on, the status line shows the mode. `:w` saves, `:run` runs your tests and `:submit` opens the submit steps. Click the mode to turn Vim off.
 - Drag a divider or focus it and use arrows, Home or End. Enter collapses that pane. Sizes are remembered.
 
+New files start with a few lines until you add a Codeforces handle, then with verd's full contest template. Choose one for good under **Settings → New files start with**. A template of your own is always used.
+
 ### Tests
 
 Each test is a tab. After a wrong answer, the first differing value is marked in the expected output and in yours. Compile errors appear under the line they are about. **Add a test** keeps your own input and expected output beside the samples, and the CLI and terminal run it too. If you edit the code after a run, the old verdict is dimmed.
 
 ### Finding problems
 
-**Ctrl/Cmd + K** searches problems and commands from any screen. The whole local archive is held in memory, so results appear as you type. Search understands `dp 1200-1500 unsolved`, `easy graphs`, small typos, IDs and pasted links. Home suggests problems near your rating or in topics you rarely solve, and shows what is due for review.
+**Ctrl/Cmd + K** searches problems and commands from any screen. The whole local archive is held in memory, so results appear as you type. Search understands `dp 1200-1500 unsolved`, `easy graphs`, small typos, IDs and pasted links. Easy means rated up to 1200, medium 1300 to 1700 and hard 1800 and up. Home suggests problems near your rating or in topics you rarely solve, and shows what is due for review.
 
 ### Themes
 
@@ -91,6 +93,10 @@ Desktop, TUI and CLI use the same `$XDG_CONFIG_HOME/verd/` directory, defaulting
 For a real online problem, review your saved solution first. The compact judge window uses an isolated WebKit process without the desktop bridge. It opens only supported official judge routes. Temporary sessions are the default. Enable remembered sign-in only on a private computer if supported. Closing Verd closes this helper. This window does not use your regular browser's session. See [sign-in, privacy and fallback](judge/README.md).
 
 If sign-in or navigation is blocked, choose the system browser explicitly. No automatic fallback, credential handoff or submission occurs. Check the contest, problem, language and code on the judge before clicking Submit yourself. The offline lesson has no submission page.
+
+## Progress without an account
+
+**Progress** counts every problem whose tests you pass on this computer, with the topics covered and what to try next. These are your own test results, not judge verdicts. Add a Codeforces handle for rating, history and weakest topics.
 
 ## Export a local stats card
 

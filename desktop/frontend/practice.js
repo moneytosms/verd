@@ -17,7 +17,7 @@ const words = {
   AC:['Accepted','The output matched.'],
   UNK:['Not checked','There is no expected output to compare with.']
 };
-const problem = item => lookup(item.id) || {id:item.id,name:item.id,status:'attempted'};
+const problem = item => lookup(item.id) || (item.id === '0First' && {id:item.id,name:'First lesson',status:''}) || {id:item.id,name:item.id,status:'attempted'};
 const file = path => path.split(/[\\/]/).pop();
 
 async function refresh() {
@@ -107,8 +107,9 @@ function saved(item) {
   },'caseHead');
   head.setAttribute('aria-expanded',String(!!state));
   head.dataset.path = item.path;
-  head.append(el('span','pid cut',item.id),el('span','cut',problem(item).name),el('span','quiet cut',item.name + ' in ' + file(item.path)),
-    el('span',item.verdict === 'AC' ? 'good' : 'bad',name),el('span','quiet when',item.timestamp ? ago(item.timestamp * 1000) : ''));
+  head.append(el('span','pid cut',item.id === '0First' ? 'Lesson' : item.id),el('span','cut',problem(item).name),el('span','quiet cut',item.name + ' in ' + file(item.path)),
+    // Passing every test since then settles it.
+    load('passed',{})[item.id] > item.timestamp * 1000 ? el('span','good','Passes now') : el('span',item.verdict === 'AC' ? 'good' : 'bad',name),el('span','quiet when',item.timestamp ? ago(item.timestamp * 1000) : ''));
   const node = group('case',head);
   if (state) node.append(detail(item,state));
   return node;
@@ -127,7 +128,7 @@ function render() {
   if (!queue) redo.append(el('p','quiet',failure ? '' : 'Loading…'));
   else if (!queue.length) {
     const last = load('recent',[]).find(p => p.id !== '0First');
-    redo.append(el('p','empty','Nothing here yet. When a problem was hard, choose Review later beside its name. It comes back the next day so you can solve it again from memory.'),
+    redo.append(el('p','empty','Nothing here yet. When a problem was hard, open it and choose Review later under its name. It comes back the next day so you can solve it again from memory.'),
       group('actions',last ? button('Open your last problem, ' + (last.name || last.id),() => read(reference(last)),'secondary') : button('Browse problems',() => document.querySelector('nav [data-view=library]').click(),'secondary')));
   }
   else redo.append(el('p','quiet','Solve these again without looking at your old code. Later asks again after 1, 3, 7, then 14 days.'),
