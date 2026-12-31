@@ -227,7 +227,11 @@ export function workbench(state,ctx) {
       if (text !== undefined) change({vimrc:text});
       toast(said);
     },
-    look:prefs,changed(){ if (state.result && state.editedAfter !== state.result) { state.editedAfter = state.result; panel.update(); verdict.classList.add('old'); ctx.edited?.(); } },autosave:prefs.autosave,reviewed:ctx.reviewed,request});
+    look:prefs,front:() => showFile('main'),doubt:() => {
+      const found = state.stress?.result, r = state.result;
+      if (found && !state.stress.edited && !['limit','error'].includes(found.kind)) return 'The stress test found an input that breaks this code.';
+      return r && r.verdict !== 'AC' && state.editedAfter !== r ? 'This code has not passed its tests here.' : '';
+    },changed(){ if (state.stress) state.stress.edited = true; if (state.result && state.editedAfter !== state.result) { state.editedAfter = state.result; panel.update(); verdict.classList.add('old'); ctx.edited?.(); } },autosave:prefs.autosave,reviewed:ctx.reviewed,request});
   const controls = editorControls(node.querySelector('.ve-toolbar'),metadata,state.editor);
   state.editor.onMode(controls.vimMode);
   if (state.result) state.editor.diagnostics(state.result.diagnostics);
@@ -235,6 +239,7 @@ export function workbench(state,ctx) {
   return {
     refresh,updateTests,
     stress() { showTests(true); panel.stress(); },
+    addTest() { showTests(true); panel.add(); },
     updateHelpers() { for (const {editor} of helpers.values()) { editor.updateVim(prefs.vim); editor.updateLook(prefs); } },
     dispose() {
       controls.dispose();

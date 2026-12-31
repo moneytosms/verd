@@ -29,6 +29,7 @@ export function stressView(state, ctx, {column, update, save}) {
     if (!await ctx.saveFiles()) return toast('Save your files first.');
     s.running = true;
     s.result = s.error = undefined;
+    s.edited = false;
     update();
     try { s.result = await request('stress',['run',state.path]); }
     catch (err) { s.error = message(err); }

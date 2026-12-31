@@ -387,7 +387,7 @@ export function testPanel(state, ctx) {
     if (node.offsetParent) for (const pre of node.querySelectorAll('pre')) reveal(pre);
   }
   update();
-  return {node,update,stress,dispose() { dead = true; }};
+  return {node,update,stress,add:() => { if (!state.p.interactive) edit({name:'',input:'',expected:''}); },dispose() { dead = true; }};
 }
 export const summary = state => state.running ? 'Running…' : state.error ? 'Stopped' : state.result ?
   [names[state.result.verdict] || state.result.verdict,state.result.total ? state.result.passed + '/' + state.result.total : ''].filter(Boolean).join(' · ') : '';

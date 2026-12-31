@@ -18,7 +18,7 @@ export const solvedIn = r => r.ids.filter(id => r.passed[id]).length;
 export const penalty = r => r.ids.reduce((sum,id) => sum + (r.passed[id] ? Math.floor(r.passed[id] / 60000) + PENALTY * ((r.runs[id] || 1) - 1) : 0),0);
 export function describe(r) {
   const n = solvedIn(r), tries = Object.values(r.runs).reduce((a,b) => a + b,0);
-  return n + ' of ' + r.ids.length + ' passed, ' + r.minutes + ' minute round' + (n ? ', penalty ' + penalty(r) + ' min' : tries ? ', ' + tries + (tries === 1 ? ' run' : ' runs') : '');
+  return n + ' of ' + r.ids.length + ' passed the tests here, ' + r.minutes + ' minute round' + (n ? ', penalty ' + penalty(r) + ' min' : tries ? ', ' + tries + (tries === 1 ? ' run' : ' runs') : '');
 }
 // One line for each problem, like the table after a contest.
 export function result(r, id) {

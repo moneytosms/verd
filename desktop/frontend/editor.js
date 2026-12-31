@@ -39,12 +39,14 @@ async function copy(source) {
 // Only the URL and an explicit window choice ever reach the judge launcher.
 // verd never presses Submit.
 const languageNames = {cpp:'C++',c:'C',python:'Python',go:'Go',java:'Java',rust:'Rust',kotlin:'Kotlin',javascript:'JavaScript',typescript:'TypeScript'};
-function review(parent,{request,id,url,lang,reviewed},source) {
+function review(parent,{request,id,url,lang,reviewed,doubt},source) {
   if ($('toast')) $('toast').hidden = true; // Its actions would sit unreachable behind this dialog.
   const judge = url.includes('cses.fi') ? 'CSES' : 'Codeforces';
   const language = languageNames[lang] || lang || 'your language';
   const dialog = modal(parent,'Submit to ' + judge);
   element(dialog,'p','ve-id',id+' · '+language);
+  const known = doubt?.();
+  if (known) element(dialog,'p','ve-doubt',known);
   const steps = element(dialog,'ol','ve-steps');
   element(steps,'li','','verd copies your code and opens the '+judge+' submit page.');
   element(steps,'li','','On that page, choose '+language+' and paste into the code box.');
@@ -315,6 +317,7 @@ export function mountEditor(node, options) {
   window.addEventListener('blur',flush);
   async function openReview() {
     if (!url || !await save()) return;
+    options.front?.(); // the dialog lives in this pane, so not behind a helper's
     await task(async()=>{
       const file = valid(await request('read',[path]));
       if (disposed || changed) return;

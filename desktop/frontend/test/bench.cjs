@@ -257,6 +257,15 @@ module.exports = async (open,assert) => {
     await page.waitForSelector('.tp-stress .tp-cols');
     assert.match(await page.textContent('.tp-stress'),/The answers differ on input 14/);
     assert.equal(await page.textContent('.tp-stress .tp-col:nth-child(3) mark.first'),'2');
+    // Submitting code that is known to break says so first.
+    await page.keyboard.press('Control+Shift+Enter');
+    await page.waitForSelector('.ve-doubt:has-text("stress test found an input")');
+    await page.click('.ve-close:visible');
+    // Both ways to test are commands too.
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('add a test');
+    assert.match(await page.textContent('#palette [role=option]'),/^Add a test/);
+    await page.keyboard.press('Escape');
     await click('.tp-stress button:has-text("Save as a test")');
     await page.waitForFunction(() => window.calls.some(c => c[0] === 'cases' && c[1][0] === 'save' && c[1][3] === '2 3\n1 2\n'));
     assert.equal(await page.textContent('.ve-name:visible'),'main.cpp');

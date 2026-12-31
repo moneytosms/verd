@@ -7,7 +7,7 @@ import {outcome} from './drill.js';
 import {hints} from './hints.js';
 import {offer} from './picker.js';
 import {hasNudges} from './nudges.js';
-import {ranRound, slowRound, nextInRound, paintRound, inRound} from './round.js';
+import {ranRound, slowRound, nextInRound, paintRound, inRound, rounds} from './round.js';
 import {archive, insights, lookup, pick, setStatus, forgetInsights} from './archive.js';
 import {crumb, sourceName, reference, mark, backToList, topicShown} from './catalog.js';
 import {show} from './pages.js';
@@ -179,7 +179,7 @@ function actionBar() {
   $('bookmark').hidden = !page;
   // A way back to a run. A pass you have already seen needs none.
   if (lastRun && page === lastRun && !page.running) lastRun.seen = true;
-  $('running').hidden = !lastRun || (!lastRun.running && inRound(lastRun.p.id)) || (!lastRun.running && (page?.p.id === lastRun.p.id || (lastRun.seen && lastRun.result?.verdict === 'AC')));
+  $('running').hidden = !lastRun || (!lastRun.running && rounds()[0]?.ids.includes(lastRun.p.id)) || (!lastRun.running && (page?.p.id === lastRun.p.id || (lastRun.seen && lastRun.result?.verdict === 'AC')));
   if (!page) return;
   const {p,path,pending,running,lang} = page;
   $('language').value = lang;
@@ -397,7 +397,7 @@ const unspoken = () => !load('langs',{})[''] && !Object.keys(load('started',{}))
 function ask() {
   return new Promise(done => {
     const options = [...$('language').options];
-    offer($('prepare'),options.map(o => 'Write it in ' + o.textContent),options.findIndex(o => o.value === $('language').value),i => done(options[i].value));
+    offer($('prepare'),options.map(o => o.textContent),options.findIndex(o => o.value === $('language').value),i => done(options[i].value),{0:'Which language do you write in?'});
   });
 }
 async function prepare() {
@@ -434,6 +434,7 @@ async function prepare() {
     }
   }
 }
+export const addTest = () => page?.bench?.addTest();
 export const stressTest = () => page?.bench?.stress();
 // Timed practice: open, start solving, set the clock.
 export async function solveIn(target, minutes) {

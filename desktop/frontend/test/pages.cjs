@@ -173,7 +173,7 @@ module.exports = async (open, assert) => {
     await click('.pickMenu [role=option]');
     assert.equal(await page.isHidden('#round'),true);
     await click('#stats');
-    assert.match(await page.textContent('.roundRow'),/Round of 3.*0 of 3 passed.*1 run/);
+    assert.match(await page.textContent('.roundRow'),/Round of 3.*0 of 3 passed the tests here.*1 run/);
     // Each problem of the last one has its own line.
     assert.equal(await page.locator('#timedPractice details[open] .prow').count(),3);
     assert.match(await page.textContent('#timedPractice details[open] .prow'),/A\. .*not passed, 1 failed run/);

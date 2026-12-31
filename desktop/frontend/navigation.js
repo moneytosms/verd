@@ -7,7 +7,7 @@ import {limitTimer} from './timer.js';
 import {activeRound, finishRound, openInRound, stepRound} from './round.js';
 import {search, archive, lookup, pick, insights, setStatus, forgetInsights} from './archive.js';
 import {show, page} from './pages.js';
-import {closing, focusEditor, reviewLater, stressTest, next} from './reader.js';
+import {closing, focusEditor, reviewLater, addTest, stressTest, next} from './reader.js';
 
 // Other modules add their own palette entries here: {label, words, run, hint}.
 export const extraCommands = [];
@@ -71,6 +71,7 @@ function commands() {
     tool('Copy problem URL','copyLink','link share',''),
     tool('Focus mode','panel','zen fullscreen hide sidebar distraction','F6'),
     ...(coding ? [15,30,45,60].map(m => ['Time limit: ' + m + ' minutes',() => limitTimer(m),'timer countdown clock interview set minute','',true]) : []),
+    ['Add a test',addTest,'own custom input case new','',coding],
     ['Stress test: find an input that breaks my code',stressTest,'random brute force generator compare counterexample','',coding],
     ['Timed practice',askDrill,'timer interview mock contest round clock countdown random virtual','',true,true],
     ['Next problem',next,'another continue forward skip','',Boolean(p) && coding],
