@@ -17,7 +17,7 @@ cat >> frontend/app.js <<'JS'
   try {
     const health = await request('doctor');
     if (!health.languages.includes('python')) throw Error('doctor failed');
-    const lesson = () => [...document.querySelectorAll('button')].find(b => b.textContent.includes('Start the lesson'));
+    const lesson = () => [...document.querySelectorAll('button')].find(b => b.textContent.includes('Start in C++'));
     for (let i=0; i<50 && !lesson(); i++) await wait();
     lesson().click();
     for (let i=0; i<150 && document.querySelectorAll('#detail .samples .case').length !== 3; i++) await wait();

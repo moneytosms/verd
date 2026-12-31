@@ -68,11 +68,13 @@ New files start with a few lines until you add a Codeforces handle, then with ve
 
 ### Tests
 
+When a sample packs many cases into one input, verd highlights the case that failed and **Make case N its own test** copies it into a new test. `Alt`+`1` to `9` shows a test, `Ctrl/Cmd`+`Shift`+`Enter` opens the submit steps.
+
 Each test is a tab. After a wrong answer, the first differing value is marked in the expected output and in yours. Compile errors appear under the line they are about. **Add a test** keeps your own input and expected output beside the samples, and the CLI and terminal run it too. If you edit the code after a run, the old verdict is dimmed.
 
 ### Finding problems
 
-**Ctrl/Cmd + K** searches problems and commands from any screen. The whole local archive is held in memory, so results appear as you type. Search understands `dp 1200-1500 unsolved`, `easy graphs`, small typos, IDs and pasted links. Easy means rated up to 1200, medium 1300 to 1700 and hard 1800 and up. Home suggests problems near your rating or in topics you rarely solve, and shows what is due for review.
+**Ctrl/Cmd + K** searches problems and commands from any screen. The whole local archive is held in memory, so results appear as you type. Search understands `dp 1200-1500 unsolved`, `easy graphs`, small typos, IDs and pasted links. **Difficulty** and **Topic** narrow the list from two menus above it. Easy means rated up to 1200, medium 1300 to 1700 and hard 1800 and up. Home suggests problems near your rating or in topics you rarely solve, and shows what is due for review.
 
 ### Themes
 

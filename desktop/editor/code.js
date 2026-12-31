@@ -2,7 +2,7 @@ import {Compartment, EditorState} from '@codemirror/state';
 import {
   EditorView, keymap, lineNumbers, drawSelection, highlightActiveLine, highlightActiveLineGutter
 } from '@codemirror/view';
-import {defaultKeymap, undo, history, historyKeymap, indentWithTab} from '@codemirror/commands';
+import {defaultKeymap, undo, history, historyField, historyKeymap, indentWithTab} from '@codemirror/commands';
 import {searchKeymap, highlightSelectionMatches, openSearchPanel, closeSearchPanel, searchPanelOpen} from '@codemirror/search';
 import {closeBrackets, closeBracketsKeymap} from '@codemirror/autocomplete';
 import {
@@ -12,9 +12,11 @@ import {tags as t} from '@lezer/highlight';
 import {c, csharp, kotlin} from '@codemirror/legacy-modes/mode/clike';
 import {typescript} from '@codemirror/legacy-modes/mode/javascript';
 import {entryPoint} from './caret.js';
+import {direct, stepOver, steady, byHand} from './typing.js';
 import {finder, openReplace} from './find.js';
 import {diagnostics, mark} from './diagnostics.js';
 
+const braces = new Set(['c','cpp','cc','cxx','h','hpp','java','cs','js','ts','kt','rs','go']);
 // Real grammars load per language. The rest use the small stream modes.
 const cpp = () => import('./grammars/cpp.js');
 const grammars = {
@@ -48,12 +50,12 @@ function appearance({wrap,relative,brackets=true,indent='4'}) {
       const here=state.doc.lineAt(state.selection.main.head).number;
       return String(n===here ? n : Math.abs(n-here));
     }} : {}),
-    wrap ? EditorView.lineWrapping : [], brackets ? closeBrackets() : [],
+    wrap ? EditorView.lineWrapping : [], brackets ? [closeBrackets(),stepOver] : [],
     indentUnit.of(tab ? '\t' : ' '.repeat(Number(indent))), EditorState.tabSize.of(tab ? 4 : Number(indent))
   ];
 }
 
-export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,onReview,onQuit,onMode,look={},line=1}) {
+export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,onReview,onQuit,onMode,look={},line=1,left}) {
   const looks = new Compartment();
   const mode = new Compartment();
   const intel = new Compartment();
@@ -61,9 +63,11 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
   const extension = path.split('.').pop();
   const legacy = () => modes[extension] ? StreamLanguage.define(modes[extension]) : [];
   const doc = source.replace(/\r\n?/g,'\n');
-  const state = EditorState.create({doc,extensions:[
+  const extensions = [
     mode.of([]), intel.of([]), looks.of(appearance(look)), finder, highlightActiveLineGutter(), highlightActiveLine(),
-    history(), drawSelection(), highlightSelectionMatches(), bracketMatching(), indentOnInput(),
+    direct, byHand, braces.has(extension) ? steady : [],
+    // Room for a long session; Vim counts these steps.
+    history({minDepth:5000}), drawSelection(), highlightSelectionMatches(), bracketMatching(), indentOnInput(),
     syntax.of(grammars[extension] ? [] : legacy()), syntaxHighlighting(colors), diagnostics,
     // Before the defaults, which spend Escape on clearing the selection first.
     keymap.of([{key:'Escape',run:closeSearchPanel},...closeBracketsKeymap,...defaultKeymap,...historyKeymap,...searchKeymap,indentWithTab,{key:'Mod-h',mac:'Mod-Alt-f',run:v=>{openReplace(v);return true;}}]),
@@ -80,7 +84,10 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
         if (box.scrollLeft && (head - u.state.doc.lineAt(head).from + 8) * u.view.defaultCharacterWidth < box.clientWidth - 60) requestAnimationFrame(() => box.scrollLeft = 0);
       }
     })
-  ]});
+  ];
+  // Back on a file left a moment ago: same caret, same undo, unless it changed since.
+  const back = left?.state.doc === doc;
+  const state = back ? EditorState.fromJSON(left.state,{extensions},{history:historyField}) : EditorState.create({doc,extensions});
   function position(state) {
     if (!onPosition) return;
     const at = state.selection.main.head;
@@ -93,14 +100,17 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
     ({grammar}) => { if (!dead) view.dispatch({effects:syntax.reconfigure(grammar())}); },
     () => { if (!dead) view.dispatch({effects:syntax.reconfigure(legacy())}); });
   const anchor = line>1 && line<=state.doc.lines ? state.doc.line(line).to : entryPoint(doc,extension === 'py');
-  if (anchor >= 0) view.dispatch({selection:{anchor},effects:EditorView.scrollIntoView(anchor,{y:'center'})});
+  if (back && !(line>1)) requestAnimationFrame(() => { if (!dead) view.scrollDOM.scrollTop = left.top; });
+  else if (anchor >= 0) view.dispatch({selection:{anchor},effects:EditorView.scrollIntoView(anchor,{y:'center'})});
   position(view.state);
+  const steps = back && left.steps || []; // Vim's own undo steps
   let toggle=0, generation=0, session;
   return {
     doc:()=>view.state.doc,
     focus:()=>view.focus(),
     look(next){view.dispatch({effects:looks.reconfigure(appearance(next))});view.requestMeasure();},
     undo(){undo(view);},
+    leave:()=>({state:view.state.toJSON({history:historyField}),top:view.scrollDOM.scrollTop,steps}),
     type(text){view.dispatch(view.state.replaceSelection(text),{userEvent:'input.type',scrollIntoView:true});},
     find(){
       if (searchPanelOpen(view.state)) { closeSearchPanel(view); view.focus(); }
@@ -122,7 +132,7 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
       const seq=++toggle;
       const keys = enabled && await import('./vim.js');
       if (seq!==toggle) return;
-      view.dispatch({effects:mode.reconfigure(keys ? keys.bindings(view,{save:onSave,run:onRun,submit:onReview,quit:onQuit}) : [])});
+      view.dispatch({effects:mode.reconfigure(keys ? keys.bindings(view,{save:onSave,run:onRun,submit:onReview,quit:onQuit},steps) : [])});
       if (keys) keys.watch(view,onMode || (() => {}));
     },
     async intelligence(options){

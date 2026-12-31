@@ -87,6 +87,13 @@ module.exports = async (open, assert) => {
     assert.match(await text('#results'),/filters hide all of them/);
     await page.click('#results button:text("Clear filters")');
     assert.equal(await page.isVisible('#chips'),false);
+    // Difficulty and topic sit in the open; "Any" takes them off again.
+    await page.selectOption('#level','Easy');
+    await page.selectOption('#topic','dp');
+    assert.ok((await page.locator('#results .prating:visible').allTextContents()).every(r => r <= 1200));
+    assert.equal(await page.isVisible('#chips'),false);
+    await page.selectOption('#level','');
+    await page.selectOption('#topic','');
     await search('qqqqzzzz');
     await page.click('#results button:text("Clear search")');
     assert.equal(await text('#count'),'12,000');

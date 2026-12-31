@@ -2,11 +2,13 @@
 package store
 
 import (
+	"context"
 	"database/sql"
 	"embed"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -66,25 +68,42 @@ func (s *Store) migrate() error {
 	if err := s.db.QueryRow("PRAGMA user_version").Scan(&cur); err != nil {
 		return err
 	}
+	if cur >= len(files) {
+		return nil
+	}
+	// The desktop starts several commands at once, also on a new computer. Take the
+	// write lock before reading the version again, so only one of them migrates.
+	ctx := context.Background()
+	conn, err := s.db.Conn(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	if _, err := conn.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
+		return err
+	}
+	if err := apply(ctx, conn, files); err != nil {
+		conn.ExecContext(ctx, "ROLLBACK")
+		return err
+	}
+	_, err = conn.ExecContext(ctx, "COMMIT")
+	return err
+}
+
+func apply(ctx context.Context, conn *sql.Conn, files []fs.DirEntry) error {
+	var cur int
+	if err := conn.QueryRowContext(ctx, "PRAGMA user_version").Scan(&cur); err != nil {
+		return err
+	}
 	for i, f := range files {
-		v := i + 1
-		if v <= cur {
+		if i < cur {
 			continue
 		}
 		b, _ := migrations.ReadFile("migrations/" + f.Name())
-		tx, err := s.db.Begin()
-		if err != nil {
-			return err
-		}
-		if _, err := tx.Exec(string(b)); err != nil {
-			tx.Rollback()
+		if _, err := conn.ExecContext(ctx, string(b)); err != nil {
 			return fmt.Errorf("migration %s: %w", f.Name(), err)
 		}
-		if _, err := tx.Exec(fmt.Sprintf("PRAGMA user_version = %d", v)); err != nil {
-			tx.Rollback()
-			return err
-		}
-		if err := tx.Commit(); err != nil {
+		if _, err := conn.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", i+1)); err != nil {
 			return err
 		}
 	}

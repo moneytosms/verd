@@ -91,6 +91,7 @@ function review(parent,{request,id,url,lang,reviewed},source) {
   primary.focus();
 }
 
+const left = new Map();
 export function mountEditor(node, options) {
   const {request,path,url,line} = options;
   let vim = Boolean(options.vim), look = options.look || {}, onMode = () => {};
@@ -213,7 +214,7 @@ export function mountEditor(node, options) {
       if (disposed) return;
       valid(file);
       if (before !== editor?.doc()) throw Error('Edited while reloading. Your draft has been kept.');
-      const next = cm.createView(pane,{source:file.source,path,line,look,onRun:options.run,onQuit:options.quit,onReview:() => { if (url) openReview(); },onMode:(...m) => onMode(...m),onPosition,onSave:save,onChange:doc=>{
+      const next = cm.createView(pane,{source:file.source,path,line,look,left:left.get(path),onRun:options.run,onQuit:options.quit,onReview:() => { if (url) openReview(); },onMode:(...m) => onMode(...m),onPosition,onSave:save,onChange:doc=>{
         mark(!doc.eq(clean));
         options.changed?.();
         clearTimeout(later);
@@ -343,6 +344,8 @@ export function mountEditor(node, options) {
       disposed = true;
       clearTimeout(later);
       window.removeEventListener('blur',flush);
+      // In memory only: undo should outlive a look at another problem, not the app.
+      if (editor) left.set(path,editor.leave());
       editor?.destroy();
       submit.remove();
       node.removeEventListener('keydown',shortcut,true);

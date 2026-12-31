@@ -2,7 +2,7 @@
    view exist in the DOM, so 12,000 problems cost the same as 20. */
 import {search, onArchive, archive, lookup, ready, loadArchive} from './archive.js';
 import {show, page, onPage} from './pages.js';
-import {$, all, el, button, group, icon, pressed, load, save, prefs, root, request, message, toast, ratingClass} from './ui.js';
+import {$, all, el, button, group, icon, pressed, load, save, prefs, root, request, message, toast, ratingClass, ratingHelp} from './ui.js';
 import * as reading from './reader.js';
 
 const labels = {library:'Problems', saved:'Saved', recent:'Recent'};
@@ -67,6 +67,7 @@ function fill(node, p, {terms = [], note = ''} = {}) {
   pid.textContent = p.id === '0First' ? 'Lesson' : p.id;
   highlight(title,p.name || p.id,terms);
   title.title = p.name || '';
+  rating.title = rated ? ratingHelp : '';
   rating.className = 'prating ' + (rated ? ratingClass(p.rating) : 'num');
   rating.textContent = rated ? p.rating : '';
   sub.textContent = note || topics || (p.source === 'cses' ? 'CSES' : '');
@@ -285,14 +286,18 @@ function chips() {
     list.push(b);
   };
   if (s.status) off(s.status[0].toUpperCase() + s.status.slice(1),{status:''});
-  if (s.min && s.max) off(s.min + '–' + s.max,{min:0,max:0});
+  // Difficulty and topic already show in their own menus.
+  const shown = Boolean(preset(s)) + Boolean(s.tag);
+  $('level').classList.toggle('on',Boolean(preset(s)));
+  $('topic').classList.toggle('on',Boolean(s.tag));
+  if (preset(s)) ;
+  else if (s.min && s.max) off(s.min + '–' + s.max,{min:0,max:0});
   else if (s.min) off(s.min + ' and up',{min:0});
   else if (s.max) off('Up to ' + s.max,{max:0});
-  if (s.tag) off(s.tag,{tag:''});
   const n = list.length;
   $('chips').replaceChildren(...list);
   $('chips').hidden = !n || !$('filterbar').hidden;
-  $('clear').hidden = !n && !s.source;
+  $('clear').hidden = !n && !shown && !s.source;
   $('filters').classList.toggle('on',n > 0);
   $('filters').dataset.count = n || '';
   $('filters').title = n ? 'Filter problems (' + n + ' active)' : 'Filter problems';
@@ -428,6 +433,7 @@ function controls() {
   $('from').value = s.min || '';
   $('to').value = s.max || '';
   $('topic').value = s.tag;
+  $('level').value = preset(s);
   $('sort').value = s.sort;
   for (const b of all('[data-source]')) pressed(b,b.dataset.source === s.source);
 }
@@ -440,6 +446,12 @@ function clearFilters() {
 function reveal() {
   const i = items.findIndex(item => item.p?.id === active);
   if (i >= 0) moveTo(i);
+}
+// Shows the library narrowed to `filters`, for a problem opened from another page.
+export function browse(filters) {
+  states.library = {...fresh(),...filters};
+  if (view === 'library') state = states.library;
+  setView('library');
 }
 export function setView(name) {
   flush();
@@ -470,6 +482,8 @@ function select(id, label, options) {
   wrap.append(node);
   return wrap;
 }
+const presets = [['Easy',0,1200],['Medium',1300,1700],['Hard',1800,0]];
+const preset = s => presets.find(([,min,max]) => s.min === min && s.max === max)?.[0] || '';
 function filterControls() {
   const ratings = [['','Any']];
   for (let r = 800; r <= 3500; r += 100) ratings.push([r,r]);
@@ -478,8 +492,22 @@ function filterControls() {
   $('filterbar').append(group('controls',
     select('status','Status',[['','Any'],['unsolved','Unsolved'],['attempted','Attempted'],['solved','Solved']]),
     select('sort','Order',[['','Default'],['rating','Easiest first'],['-rating','Hardest first'],['solves','Most solved']]),
-    select('from','Rating from',ratings),select('to','Rating to',ratings),
-    select('topic','Topic',[['','Any topic']])),clear);
+    select('from','Rating from',ratings),select('to','Rating to',ratings)),clear);
+  // The two ways people narrow a list first, so they are never behind a button.
+  const quick = (id, name, options) => {
+    const node = select(id,'',options).firstElementChild;
+    node.setAttribute('aria-label',name);
+    return node;
+  };
+  $('browse').append(
+    quick('level','Difficulty',[['','Any difficulty'],...presets.map(([name,min,max]) => [name,name + (min ? max ? ', ' + min + ' to ' + max : ', ' + min + ' and up' : ', up to ' + max)])]),
+    quick('topic','Topic',[['','Any topic']]));
+  $('level').onchange = () => {
+    const [,min,max] = presets.find(l => l[0] === $('level').value) || ['',0,0];
+    Object.assign(state,{min,max});
+    controls();
+    update();
+  };
   const set = (id, key, number) => $(id).onchange = () => {
     state[key] = number ? Number($(id).value) : $(id).value;
     // A range typed backwards is still a range.
@@ -535,6 +563,7 @@ export function focusSearch() {
 function bookmarkState() {
   const saved = isSaved(current?.id);
   pressed($('bookmark'),saved);
+  $('bookmark').lastChild.textContent = saved ? 'Saved' : 'Save';
   $('bookmark').title = (saved ? 'Remove saved problem' : 'Save problem') + ' (B)';
 }
 export const isSaved = id => collections.saved.some(item => item.id === id);

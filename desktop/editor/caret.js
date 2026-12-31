@@ -1,6 +1,9 @@
 // Where a fresh solution should start: inside solve or main, not on line one.
 const skip = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|\/\/[^\n]*|\/\*[\s\S]*?\*\/|[{}]/g;
 
+// The same, with every bracket.
+export const tokens = new RegExp(skip.source.replace('[{}]','[{}()[\\]]'),'g');
+
 // Returns an offset into the source (LF line endings), or -1.
 export function entryPoint(source, python) {
   return python ? indented(source) : braced(source);

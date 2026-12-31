@@ -139,7 +139,8 @@ export function search({query = '',source = '',status = '',min = 0,max = 0,tag =
   else if (sort === 'solves') hits.sort((a,b) => b.solves - a.solves || a.order - b.order);
   else if (phrase && !corrected) hits = ranked(hits,terms,phrase);
   const level = q.level && hits.length ? q.levelWord[0].toUpperCase() + q.levelWord.slice(1) + ' here means rated ' + (q.level[1] < 4000 ? (q.level[0] > 1 ? q.level.join(' to ') : 'up to ' + q.level[1]) : q.level[0] + ' and up') + '.' : '';
-  return {hits,corrected:hits.length ? corrected : '',level};
+  const wider = hits.length && !corrected && [...new Set(terms.flatMap(t => aka[t] || []))].filter(t => !terms.includes(t));
+  return {hits,corrected:hits.length ? corrected : '',level:[level,wider?.length && 'Also includes ' + wider.join(', ').replace(/, ([^,]*)$/,' and $1') + '.'].filter(Boolean).join(' ')};
 }
 // A random unsolved problem, weighted to ones that many people have solved.
 export function pick({min = 0,max = 0,tags = [],source = '',avoid} = {}) {

@@ -11,7 +11,7 @@ function svg(tag, attrs = {}, text) {
 }
 const bands = [[0,1200],[1200,1400],[1400,1600],[1600,1900],[1900,2100],[2100,2400],[2400,5000]];
 export const bandOf = n => bands.findIndex(([,hi]) => n < hi);
-export const rankName = n => ['Newbie','Pupil','Specialist','Expert','Candidate master','Master','Grandmaster'][bandOf(n)];
+export const rankName = n => n >= 3000 ? 'Legendary grandmaster' : n >= 2600 ? 'International grandmaster' : n >= 2300 && n < 2400 ? 'International master' : ['Newbie','Pupil','Specialist','Expert','Candidate master','Master','Grandmaster'][bandOf(n)];
 const day = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
 export const date = (d, options = {day:'numeric',month:'short',year:'numeric'}) => d.toLocaleDateString('en-GB',options);
 const plural = (n, word) => n.toLocaleString() + ' ' + word + (n === 1 ? '' : 's');

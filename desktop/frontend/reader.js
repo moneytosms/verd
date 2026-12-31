@@ -1,4 +1,4 @@
-import {$, save, load, el, group, button, block, icon, pressed, copy, message, request, prefs, toast, ratingClass} from './ui.js';
+import {$, save, load, el, group, button, block, icon, pressed, copy, message, request, prefs, toast, ratingClass, ratingHelp} from './ui.js';
 import {formatted,clearDiagrams} from './statement.js';
 import {workbench} from './workbench.js';
 import {testPanel} from './cases.js';
@@ -86,7 +86,7 @@ function heading(p) {
   limits.append(el('span','num',p.id),el('span','',sourceName(p)));
   if (!prefs.spoilers && p.rating) {
     const rating = el('b',ratingClass(p.rating),String(p.rating));
-    rating.title = 'Rating';
+    rating.title = ratingHelp;
     limits.append(rating);
   }
   if (p.time_limit_ms) limits.append(group('row',icon('clock'),p.time_limit_ms / 1000 + ' s'));
@@ -99,7 +99,7 @@ function heading(p) {
     b.title = 'Change the status verd keeps on this computer';
     const later = button(queued.has(p.id) ? 'In review' : 'Review later',reviewLater,'link reviewLater');
     pressed(later,queued.has(p.id));
-    later.title = queued.has(p.id) ? 'In your review list. Click to take it out.' : 'Solve this again from memory tomorrow';
+    later.title = queued.has(p.id) ? 'In your review list. Click to take it out.' : 'Too hard today, or worth repeating: it comes back tomorrow';
     limits.append(b,later);
   }
   if (!prefs.spoilers && p.tags?.length) {
@@ -136,7 +136,7 @@ function next() {
   const near = p.rating ? {min:p.rating,max:p.rating + 200} : {};
   const found = (p.tags?.length && pick({...near,tags:p.tags,source,avoid:p.id})) || pick({...near,source,avoid:p.id});
   if (!found) return archive().length ? toast('No unsolved problem near this one. Pick from the list.') :
-    toast('Real problems come from a list you download once.',['Show me',() => show('home')]);
+    toast('Real problems come from a list you download once.',['Download it',() => { show('home'); document.querySelector('.getList')?.click(); }]);
   read(found.url || found.id);
 }
 const context = {heading,story,request,reviewed,next,run:() => run(),submit:() => $('reviewSolution')?.click(),edited:() => actionBar()};
@@ -361,6 +361,7 @@ async function prepare() {
     const args = [reference(state.p)];
     if (state.lang) args.push('--lang',state.lang);
     if (await shortStart()) args.push('--short');
+    if (prefs.indent !== '4') args.push('--indent',prefs.indent);
     const solution = await request('edit',args);
     state.path = solution.path;
     save('started',{...load('started',{}),[state.p.id]:Date.now()});
@@ -418,7 +419,10 @@ async function run() {
     if (state.result?.verdict === 'AC') {
       state.solvedIn = prefs.showTimer ? stopTimer(state.p.id) : '';
       if (state.p.id === '0First') save('lesson',true);
-      else save('passed',{...load('passed',{}),[state.p.id]:Date.now()});
+      else {
+        save('passed',{...load('passed',{}),[state.p.id]:Date.now()});
+        if (state.solvedIn) save('times',{...load('times',{}),[state.p.id]:state.solvedIn});
+      }
       forgetInsights();
     }
     if (page === state) {

@@ -31,6 +31,34 @@ function fault(stderr = '') {
   return {kind:m[1],text:m[1] + (m[2] ? ': ' + m[2] : ''),line,syntax:/^(Syntax|Indentation|Tab)Error$/.test(m[1])};
 }
 // Samples often hold several cases; when line N answers case N, say so.
+// Finds case `n` of `t` in an input that starts with their number. Problems seldom say
+// where a case ends, so try the usual shapes and take one only if it fits every line.
+export function inputOf(input, n) {
+  const lines = input.trimEnd().split('\n'), t = Number(lines[0]);
+  if (!/^\s*\d+\s*$/.test(lines[0]) || !(n >= 1 && n <= t)) return null;
+  const body = lines.slice(1);
+  if (body.some(l => !l.trim())) return null;
+  const shapes = [];
+  // How many lines a case has: fixed, or a fixed part plus a number from its first line.
+  for (let extra = 1; extra <= 4; extra++) for (let column = -1; column < 3; column++) {
+    let at = 0, found, width;
+    for (let c = 1; c <= t; c++) {
+      // Cases start alike: a shape that opens one on a line of another length is wrong.
+      const head = body[at]?.trim().split(/\s+/) || [];
+      if (column >= 0 && head.length !== (width ??= head.length)) { at = -1; break; }
+      const more = column < 0 ? 0 : Number(head[column]);
+      const size = extra + more;
+      if (!Number.isInteger(size) || size < 1 || at + size > body.length) { at = -1; break; }
+      if (c === n) found = [at,at + size];
+      at += size;
+    }
+    if (at === body.length && found) shapes.push(found);
+  }
+  if (!shapes.length || shapes.some(s => s[0] !== shapes[0][0] || s[1] !== shapes[0][1])) return null;
+  const [from,to] = shapes[0], start = [lines[0],...body.slice(0,from)].join('\n').length + 1;
+  const text = body.slice(from,to).join('\n');
+  return {text,mark:[start,text.length]};
+}
 function caseOf(first, result) {
   const t = /^\s*(\d+)\s*\n/.exec(result.input || '')?.[1];
   return first && t > 1 && (result.expected || '').trim().split('\n').length === +t ? ', in case ' + first.line + ' of ' + t : '';
@@ -105,6 +133,7 @@ export function testPanel(state, ctx) {
     bar.setAttribute('role','tablist');
     bar.setAttribute('aria-label','Tests');
     const fresh = state.result && painted !== state.result;
+    const unread = fault(state.result?.tests?.find(t => t.verdict === 'RE')?.stderr)?.syntax;
     list.forEach((row,i) => {
       const v = row.result?.verdict;
       const tab = button('',() => select(row.key),'tp-seg ' + (state.running ? 'busy' : !v || v === '??' ? 'none' : v === 'AC' ? 'ac' : 'no'));
@@ -112,8 +141,8 @@ export function testPanel(state, ctx) {
       tab.setAttribute('aria-selected',String(row.key === state.selected && !state.draft));
       tab.tabIndex = row.key === state.selected ? 0 : -1;
       tab.dataset.key = row.key;
-      if (v) tab.title = names[v] || v;
-      tab.append(el('b','',pretty(row.key)),el('small','num',v ? [v === 'AC' ? '' : v,row.result.time_ms != null ? row.result.time_ms + ' ms' : ''].filter(Boolean).join(' ') : ''));
+      if (v) tab.title = (unread ? 'Not run' : names[v] || v) + (i < 9 ? ' (Alt ' + (i + 1) + ')' : '');
+      tab.append(el('b','',pretty(row.key)),el('small','num',unread ? 'not run' : v ? [v === 'AC' ? '' : v,row.result.time_ms != null ? row.result.time_ms + ' ms' : ''].filter(Boolean).join(' ') : ''));
       // The strip fills test by test, never taking more than a quarter second.
       if (fresh) { tab.classList.add('fill'); tab.style.animationDelay = Math.round(i * Math.min(50,130 / list.length)) + 'ms'; }
       bar.append(tab);
@@ -203,7 +232,7 @@ export function testPanel(state, ctx) {
   function compileError() {
     const {diagnostics} = state.result;
     // The folder says nothing about the mistake and pushes the message off screen.
-    const text = state.result.compile_error.replace(/(^|\s)\/\S*\/(?=[\w.-]+:\d+)/g,'$1');
+    const text = state.result.compile_error.replace(/(^|\s)\/\S*\/(?=[\w.-]+:(?:\d| In ))/g,'$1');
     const box = group('tp-compile');
     const list = diagnostics || [];
     if (!list.length) box.append(el('p','tp-why','Your program did not compile. The compiler says:'));
@@ -223,12 +252,20 @@ export function testPanel(state, ctx) {
     const ran = result && result.verdict !== 'CE';
     const diff = ran && result.verdict === 'WA' ? compare(expected,result.actual || '') : null;
     const text = ran ? why(result,diff,state.p) : '';
+    // Which of the many small cases in this input went wrong.
+    const nth = diff && caseOf(diff.first,result) ? diff.first.line : 0;
+    const part = nth ? inputOf(input,nth) : null;
     const spent = ran ? el('span','quiet num tp-usage',usage(result)) : null;
     if (text) {
       box.append(group('tp-line',el('p','tp-why',text),spent));
       if (result.hint) box.append(el('p','tp-hint',result.hint));
     }
-    const cols = group('tp-cols' + (ran ? '' : ' two'),column('Input',input,pane(input)),
+    if (part && state.path) {
+      const only = button('Make case ' + nth + ' its own test',() => edit({name:'',input:'1\n' + part.text,expected:expected.trim().split('\n')[nth - 1]}),'link','plus');
+      only.title = 'Opens a new test with just that case, ready to run';
+      box.querySelector('.tp-why').after(only);
+    }
+    const cols = group('tp-cols' + (ran ? '' : ' two'),column('Input',input,pane(input,part ? [part.mark] : [],part?.mark[0],false,'part')),
       column('Expected',expected,pane(expected,diff?.want,diff?.first?.wantAt)));
     if (ran) cols.append(column('Yours',result.actual || '',
       pane(result.actual || '',diff?.got,diff?.first?.gotAt,Boolean(diff?.first && !diff.first.got))));
@@ -261,7 +298,7 @@ export function testPanel(state, ctx) {
     if (state.result && state.judged !== state.result) {
       // A finished run lands on the first failure.
       state.judged = state.result;
-      state.selected = (list.find(r => r.result && r.result.verdict !== 'AC') || list.find(r => r.key === state.keep) || list[0])?.key;
+      state.selected = (list.find(r => r.key === state.keep) || list.find(r => r.result && r.result.verdict !== 'AC') || list[0])?.key;
       state.keep = undefined;
     }
     if (!list.some(r => r.key === state.selected)) state.selected = list[0]?.key;
@@ -274,7 +311,10 @@ export function testPanel(state, ctx) {
     else if (row) body.append(detail(row));
     else body.append(el('p','report',state.path ? 'No tests yet. Add one to check your program.' : 'Start solving to run these tests.'));
     if (result?.truncated) body.append(el('p','quiet','Long output was shortened here. Totals include every test.'));
-    if (result) body.append(el('p','quiet tp-note','These are local results. Nothing was sent to the judge.'));
+    if (result) {
+      const judge = p.id === '0First' ? '' : p.id.startsWith('cses:') ? 'CSES' : 'Codeforces';
+      body.append(el('p','quiet tp-note',result.verdict === 'AC' && judge ? 'Run on this computer. To have it judged on more tests, Submit copies your code and opens ' + judge + ', where you need a free account.' : 'Run on this computer. Nothing was sent anywhere.'));
+    }
     node.classList.toggle('won',result?.verdict === 'AC' && !state.running);
     node.replaceChildren(headline(list),...((list.length || state.path) && !(result?.compile_error && !draft) ? [strip(list)] : []),body);
     node.classList.toggle('outdated',outdated());

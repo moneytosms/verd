@@ -1,7 +1,7 @@
 import {$, load, el, group, button, root, request, message, prefs, ratingClass} from './ui.js';
 import {show, page, onPage} from './pages.js';
 import {archive, pick, loadArchive, insights, forgetInsights, onArchive, lookup} from './archive.js';
-import {reference} from './catalog.js';
+import {reference, browse} from './catalog.js';
 import {calendar, ratingChart, ratingBars, verdictBar, rankName} from './charts.js';
 import {row, ago} from './home.js';
 
@@ -113,23 +113,31 @@ function passedHere(lead) {
     if (gaps.length) {
       const next = group('nextUp');
       for (const tag of gaps) {
-        const go = button('Practise',() => { const p = pick({min:Math.max(800,top - 200),max:top + 200,tags:[tag]}) || pick({tags:[tag]}); if (p) read(reference(p)); },'secondary');
+        const go = button('Practise',() => begin(tag,Math.max(800,top - 200),top + 200),'secondary');
         go.setAttribute('aria-label','Practise ' + tag);
         next.append(group('',el('b','',tag),el('span','quiet','not tried yet, around ' + top),go));
       }
       node.append(group('head',el('h2','','Try next')),next);
     }
   }
-  const rows = group('rows');
-  for (const {p,at} of list.slice(0,50)) rows.append(row(p,{note:'passed ' + ago(at),open:() => read(reference(p))}));
+  const rows = group('rows'), times = load('times',{});
+  for (const {p,at} of list.slice(0,50)) rows.append(row(p,{note:'passed ' + ago(at) + (times[p.id] ? ', in ' + times[p.id] : ''),open:() => read(reference(p))}));
   node.append(group('head',el('h2','','Passed here')),rows);
   return node;
 }
 
+// The list beside the problem then holds the rest of that topic, not an old search.
+function begin(tag, min, max) {
+  const p = pick({min,max,tags:[tag]});
+  if (!p) [min,max] = [0,0];
+  const found = p || pick({tags:[tag]});
+  if (!found) return;
+  browse({tag,min,max,status:'unsolved'});
+  read(reference(found));
+}
 function practise(tag) {
   const [min,max] = data.band || [];
-  const p = pick({min,max,tags:[tag]}) || pick({tags:[tag]});
-  if (p) read(reference(p));
+  begin(tag,min,max);
 }
 const columns = [['tag','Topic'],['solved','Solved'],['coverage','Your range'],['first_try','First try']];
 function topics() {

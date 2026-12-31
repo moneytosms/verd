@@ -33,6 +33,7 @@
   <link rel="modulepreload" href="settings.js">
   <link rel="modulepreload" href="themes.js">
   <link rel="modulepreload" href="tour.js">
+  <link rel="modulepreload" href="picker.js">
   <script type="module" src="app.js"></script>
 </head>
 <body data-page="home">
@@ -86,6 +87,7 @@
       <button data-source="cf" aria-pressed="false">Codeforces</button>
       <button data-source="cses" aria-pressed="false">CSES</button>
     </div>
+    <div id="browse"></div>
     <section id="filterbar" hidden></section>
     <div id="chips" class="row" hidden></div>
     <div id="results"></div>
@@ -100,7 +102,7 @@
       <button class="link" id="browserTarget" hidden></button>
       <button class="link" id="running" hidden></button>
       <span id="timer" class="problemOnly" hidden></span>
-      <button data-icon="save" id="bookmark" class="problemOnly" aria-label="Save problem" aria-pressed="false" title="Save problem (B)" hidden></button>
+      <button data-icon="save" id="bookmark" class="problemOnly" aria-pressed="false" title="Save problem (B)" hidden><span>Save</span></button>
       <button data-icon="copy" id="copyLink" class="problemOnly" aria-label="Copy problem URL" title="Copy problem URL" hidden></button>
       <button id="commands" aria-label="Search everything" title="Search problems and commands (Ctrl/Cmd + K)" data-icon="search"><span>Search</span><kbd>⌘K</kbd></button>
       <div id="operations" class="row problemOnly" hidden>

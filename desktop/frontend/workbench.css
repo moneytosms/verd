@@ -206,3 +206,11 @@ body.coding.browsing main::after { content:''; position:absolute; inset:0; z-ind
   .results,.results.failed { height:min(max(var(--share),13rem),44%) }
   .solution:has(.cm-find) .results { height:min(var(--share),30%) }
 }
+.tp-text mark.part { background:color-mix(in srgb,var(--accent) 20%,transparent); color:inherit; box-shadow:-6px 0 0 color-mix(in srgb,var(--accent) 20%,transparent); font-weight:inherit; outline:0; border:0 }
+.tp-line:has(.link) { flex-wrap:wrap }
+.tp-line:has(.link) .tp-why { flex:0 1 auto }
+.tp-line>.link { min-height:0 }
+.tp-line>.tp-usage { margin-left:auto }
+#timer button.late { color:var(--warn); text-decoration:none }
+#bookmark[aria-pressed=true] .icon { fill:currentColor }
+body.coding #bookmark span { display:none }

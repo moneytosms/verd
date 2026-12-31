@@ -1,8 +1,9 @@
-import {$, el, button, load, save, prefs} from './ui.js';
+import {$, el, button, load, save, prefs, toast} from './ui.js';
+import {offer} from './picker.js';
 
 // Time spent solving, per problem. It stops counting when you leave the window.
 const AWAY = 60000;
-let id, base = 0, since = 0, done = false, manual = false, leaves = true, idle, tick, face;
+let id, base = 0, since = 0, done = false, manual = false, leaves = true, idle, tick, face, limit = 0, rung = false;
 const elapsed = () => base + (since ? Date.now() - since : 0);
 export function clock(ms) {
   const s = Math.floor(ms / 1000), two = n => String(n).padStart(2,'0');
@@ -21,16 +22,21 @@ function paint() {
   node.hidden = !id || !prefs.showTimer;
   if (node.hidden) return;
   if (!face) {
-    face = button('',toggle,'num','timer');
+    face = button('',options,'num','timer');
+    face.setAttribute('aria-haspopup','listbox');
     face.append(el('span'));
     node.replaceChildren(face);
   }
-  const text = clock(elapsed());
+  // With a time limit it counts down, then says how far over you are.
+  const left = limit && !done ? limit - elapsed() : 0, late = limit && !done && left <= 0;
+  const text = late ? '+' + clock(-left) : clock(left || elapsed());
   face.lastChild.textContent = text;
+  face.classList.toggle('late',Boolean(late));
+  if (late && !rung) { rung = true; toast('Time is up. Finish the thought, or look at it tomorrow with Review later.'); }
   face.classList.toggle('paused',!since);
   face.classList.toggle('done',done);
-  face.title = done ? 'Solved in ' + text : since ? 'Time on this problem. Click to pause.' : 'Paused. Click to resume.';
-  face.setAttribute('aria-label',(done ? 'Solved in ' : since ? 'Pause timer at ' : 'Resume timer at ') + text);
+  face.title = done ? 'Passed in ' + text : (limit ? late ? 'Over your time limit. ' : 'Time left. ' : since ? 'Time on this problem. ' : 'Paused. ') + 'Click to pause, restart or set a limit.';
+  face.setAttribute('aria-label',(done ? 'Passed in ' : since ? 'Timer at ' : 'Timer paused at ') + text);
 }
 function pause() {
   if (since) { base = elapsed(); since = 0; remember(); }
@@ -49,13 +55,25 @@ function toggle() {
   manual = Boolean(since);
   since ? pause() : resume();
 }
+function options() {
+  const minutes = [15,30,45,60];
+  const list = [since ? 'Pause' : 'Resume','Start again from zero',...minutes.map(m => 'Limit of ' + m + ' minutes'),...(limit ? ['No time limit'] : [])];
+  offer(face,list,limit ? 2 + minutes.indexOf(limit / 60000) : -1,i => {
+    if (!i) return toggle();
+    if (i === 1 || i < 2 + minutes.length) { pause(); base = 0; manual = done = rung = false; }
+    if (i > 1) limit = (minutes[i - 2] || 0) * 60000;
+    resume();
+    paint();
+  });
+}
 export function startTimer(problem, {pauseAway = true} = {}) {
   leaves = pauseAway;
   if (id === problem) return paint();
   parkTimer();
   id = problem;
   base = load('timers',{})[problem] || 0;
-  manual = done = false;
+  manual = done = rung = false;
+  limit = 0;
   resume();
 }
 export function parkTimer() {

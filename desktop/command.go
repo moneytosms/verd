@@ -122,7 +122,18 @@ func command(action string, args []string) ([]string, bool) {
 	case "account":
 		valid = n == 1 && (args[0] == "" || handleName.MatchString(args[0]))
 	case "edit":
-		valid = n > 0 && target(args[0]) && language(slices.DeleteFunc(slices.Clone(args[1:]), func(s string) bool { return s == "--short" }))
+		rest := slices.Clone(args)
+		if n > 2 && args[n-2] == "--indent" {
+			valid = slices.Contains([]string{"2", "4", "tab"}, args[n-1])
+			if !valid {
+				break
+			}
+			rest = rest[:n-2]
+		}
+		if len(rest) > 1 && rest[len(rest)-1] == "--short" {
+			rest = rest[:len(rest)-1]
+		}
+		valid = len(rest) > 0 && target(rest[0]) && language(rest[1:])
 	case "test":
 		valid = n == 1 && filepath.IsAbs(args[0])
 	case "learn":

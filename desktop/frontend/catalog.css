@@ -19,7 +19,9 @@ body[data-page=problem]:not(.coding):not(.focus) { grid-template-columns:var(--r
 #sources { padding:0 4px; flex:none }
 #filterbar { padding:10px 12px 6px; border-bottom:1px solid var(--line); max-height:48vh; overflow:auto }
 #filterbar .controls { gap:8px 10px }
-#filterbar label:last-child { grid-column:1/-1 }
+#browse { display:grid; grid-template-columns:1fr 1fr; gap:8px; padding:8px 12px; border-bottom:1px solid var(--line); flex:none }
+#browse select { min-width:0; width:100%; text-overflow:ellipsis }
+#browse select.on { border-color:var(--accent); color:var(--accent); font-weight:600 }
 #filterbar select { width:100% }
 #filterbar .link { font-size:.8rem; margin-top:4px }
 #chips { flex-wrap:wrap; gap:0 4px; padding:2px 6px; border-bottom:1px solid var(--line) }
@@ -92,8 +94,8 @@ body.coding:not(.focus):is(.browsing,.tourCatalog) aside#catalog { display:flex;
 }
 
 /* Saved: a way out on the row itself, in the space topics give up. */
-.problem .unsave { grid-area:2/3/3/-1; justify-self:end; min-height:26px; min-width:30px; padding:0; justify-content:center; color:var(--quiet) }
+.problem .unsave { grid-area:2/3/3/-1; justify-self:end; min-height:2rem; min-width:2.2rem; padding:0; justify-content:center; color:var(--text) }
 .problem .unsave:hover { color:var(--ink) }
-.problem .unsave .icon { width:14px; height:14px }
+.problem .unsave .icon { width:1.05rem; height:1.05rem }
 .problem:has(.unsave) .psub { grid-column-end:3 }
 :root[data-density=compact] .problem .unsave { grid-area:1/4 }

@@ -1,4 +1,4 @@
-import {$, el, group, button, icon, load, request, message, prefs, pressed, ratingClass, toast} from './ui.js';
+import {$, el, group, button, icon, load, request, message, prefs, pressed, ratingClass, ratingHelp, save, toast} from './ui.js';
 import {show, page, onPage} from './pages.js';
 import {archive, lookup, ready, onArchive, loadArchive, insights} from './archive.js';
 import {reference, prefetch} from './catalog.js';
@@ -17,6 +17,7 @@ export function row(p, {note = '',open} = {}) {
   }
   const rating = !prefs.spoilers && p.rating ? el('span',ratingClass(p.rating),p.rating) : el('span');
   const why = el('span','note cut',note);
+  if (rating.textContent) rating.title = ratingHelp;
   if (note) why.title = note;
   b.append(el('span','pid cut',p.id),el('span','pname cut',p.name || p.id),why,rating,mark);
   b.setAttribute('aria-label',[p.id,p.name,note,rating.textContent && 'rated ' + rating.textContent,p.status !== 'unsolved' && p.status].filter(Boolean).join(', '));
@@ -111,14 +112,6 @@ function renderLead() {
   const last = lastOpen();
   const box = slot('Lead');
   const empty = ready() && !archive().length;
-  box.classList.toggle('alone',empty);
-  const get = button(downloading ? 'Downloading…' : 'Download the problem list',download,last || load('lesson',false) ? 'primary' : 'secondary','refresh');
-  get.disabled = downloading;
-  if (empty && last) {
-    box.replaceChildren(group('leadText',el('h1','','No problems on this computer yet'),
-      el('p',downloadError ? 'bad' : '',downloadError || 'Download the list once while online. Browsing and every problem you open then work offline.')),get);
-    return;
-  }
   if (!last) {
     // Wait for the history before choosing: a lesson is the wrong greeting for a regular.
     if (!stats && !empty) return;
@@ -132,10 +125,12 @@ function renderLead() {
       box.replaceChildren(group('leadText',meta,el('h1','',p.name)),button('Solve this next',() => read(reference(p)),'primary','play'));
       return;
     }
+    // Asks for the language without a question: the lesson, and later problems, start in it.
+    const start = (lang, text, css) => button(text,() => { save('langs',{...load('langs',{}),'0First':lang,'':lang}); read('0First'); },css,'play');
     box.replaceChildren(group('leadText',el('h1','',learnt ? 'Lesson done' : 'Fix your first program'),
-      el('p','',learnt ? 'You found the failing test and fixed it. Next, pick a real problem.' : 'Three small tests, no internet needed. verd runs your code on this computer and shows exactly where the output goes wrong.'),
-      ...(empty ? [el('p',downloadError ? 'bad' : 'quiet',downloadError || 'To browse Codeforces and CSES problems, download the list once while online.')] : [])),
-      group('actions',...(empty ? [get] : []),button(learnt ? 'Do the lesson again' : 'Start the lesson',() => read('0First'),learnt ? 'secondary' : 'primary','play')));
+      el('p','',learnt ? 'You found the failing test and fixed it. Next, pick a real problem.' : 'A two-minute lesson: three small tests, no internet needed. verd runs your code on this computer and shows exactly where the output goes wrong.')),
+      group('actions',...(learnt ? [button('Do the lesson again',() => read('0First'),'secondary','play')] :
+        [start('python','Start in Python','primary'),start('cpp','Start in C++','secondary')])));
     return;
   }
   const p = lookup(last.id) || last;
@@ -151,9 +146,17 @@ function renderLead() {
 function renderNext() {
   const box = slot('Next');
   const list = box.querySelector('.rows');
-  box.querySelector('h2').textContent = history() ? 'Try next' : 'Good first problems';
+  const empty = ready() && !archive().length;
+  box.querySelector('h2').textContent = empty ? 'Problems to practise' : history() ? 'Try next' : 'Good first problems';
+  box.querySelector('.link').hidden = empty;
+  const about = box.querySelector('.about');
+  about.hidden = empty || !ready() || history() || prefs.spoilers;
   box.querySelector('.segments').hidden = !history();
-  box.hidden = ready() && !archive().length;
+  if (empty) {
+    const get = button(downloading ? 'Downloading…' : 'Download the problem list',download,(load('lesson',false) ? 'primary' : 'secondary') + ' getList','refresh');
+    get.disabled = downloading;
+    return list.replaceChildren(group('getProblems',el('p',downloadError ? 'bad' : '',downloadError || 'More than 11,000 problems from Codeforces and CSES, two free practice sites. Download the list once while online; browsing it then works offline.'),get));
+  }
   if (!ready() || !archive().length || !stats) return;
   const key = [mode,!!history(),stats.rating,stats.band,stats.weaknesses,archive().length].join();
   const stale = picks.some(c => { const p = lookup(c.id); return !p || p.status === 'solved'; });
@@ -255,12 +258,16 @@ export function home(open) {
     segments.append(b);
   }
   const next = section('Next','Try next',segments,button('Shuffle',() => { pickKey = ''; renderNext(); renderLead(); },'link'));
+  const about = el('p','quiet about','The number is the difficulty: 800 is the easiest, 3500 the hardest.');
+  next.querySelector('.rows').before(about);
   const due = section('Due','Due for review',button('Review',() => show('practice'),'link'));
   const unfinished = section('Open','Unfinished');
   const activity = section('Activity','Activity',el('span','quiet streak'),button('Progress',() => show('stats'),'link'));
   activity.querySelector('.rows').className = 'calBox';
   $('home').replaceChildren(group('sheetPage homeGrid',lead,next,group('homeSide',due,unfinished),activity));
   onPage('home',() => { render(); refresh(); });
-  onArchive(render);
-  $('prefs').addEventListener('close',render);
+  // A sync changes who you are to this page, so it asks again.
+  const again = () => { render(); if (page() === 'home') refresh(); };
+  onArchive(again);
+  $('prefs').addEventListener('close',again);
 }

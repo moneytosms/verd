@@ -159,3 +159,19 @@ func TestLoadShortTemplate(t *testing.T) {
 		t.Fatal(got, err)
 	}
 }
+
+func TestIndented(t *testing.T) {
+	dir := t.TempDir()
+	l := config.Lang{Ext: "cpp"}
+	text, err := Indented("\t", LoadShortTemplate)(dir, "cpp", l)
+	if err != nil || !strings.Contains(text, "\n\t{{cursor}}") {
+		t.Fatalf("%q %v", text, err)
+	}
+	const own = "    mine"
+	if err := os.WriteFile(filepath.Join(dir, "cpp.cpp"), []byte(own), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if text, err = Indented("\t", LoadTemplate)(dir, "cpp", l); text != own || err != nil {
+		t.Fatalf("%q %v", text, err)
+	}
+}

@@ -145,9 +145,20 @@ func apiTarget(ctx context.Context, cfg config.Config, s *store.Store, action st
 	}
 	lang := cfg.CLIDefaultLang()
 	load := workspace.LoadTemplate
+	indent := ""
+	if n := len(args); action == "edit" && n > 2 && args[n-2] == "--indent" {
+		unit, ok := map[string]string{"2": "  ", "4": "    ", "tab": "\t"}[args[n-1]]
+		if !ok {
+			return nil, usageError("--indent takes 2, 4 or tab")
+		}
+		indent, args = unit, args[:n-2]
+	}
 	if action == "edit" && len(args) > 1 && args[len(args)-1] == "--short" {
 		load = workspace.LoadShortTemplate
 		args = args[:len(args)-1]
+	}
+	if indent != "" {
+		load = workspace.Indented(indent, load)
 	}
 	if action == "edit" && len(args) == 3 && args[1] == "--lang" {
 		lang = args[2]

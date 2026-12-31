@@ -58,7 +58,7 @@ module.exports = async open => {
     });
     await page.addInitScript(() => window.go = {main:{App:{Request:(...args) => window.offlineLesson(...args)}}});
     await page.reload();
-    await page.click('button:has-text("Start the lesson")');
+    await page.click('button:has-text("Start in Python")');
     await page.waitForSelector('#detail .samples .case');
     assert.equal(await page.locator('#detail .samples .case').count(),3);
     await page.selectOption('#language','python');

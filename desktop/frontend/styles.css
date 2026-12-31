@@ -12,6 +12,7 @@
   font:16px/1.5 var(--sans); color:var(--ink); background:var(--bg);
 }
 :root[data-surface="solid"] { --line:var(--outline); --text:var(--ink); --quiet:var(--text) }
+:root:root[data-surface="solid"] { --r0:var(--ink) }
 :root[data-font="mono"] { --reader:var(--mono) }
 :root[data-font="serif"] { --reader:ui-serif,Georgia,"Liberation Serif",serif }
 
@@ -162,7 +163,7 @@ progress::-webkit-progress-value { background:var(--accent) }
 :root[data-surface="glass"] dialog:not(#tour) { background:color-mix(in srgb,var(--surface) 88%,transparent); -webkit-backdrop-filter:blur(24px); backdrop-filter:blur(24px) }
 :root[data-surface="glass"] dialog>header { background:none; position:static }
 
-#reader,.page,.block pre,#workspace,#pairing { --wails-draggable:no-drag; user-select:text; -webkit-user-select:text }
+#reader,.page,.block pre,#workspace,#pairing { --wails-draggable:no-drag }
 @media (max-width:1040px) {
   #commands span,#commands kbd { display:none }
   #detail { padding:24px 24px 48px }
@@ -201,3 +202,13 @@ progress::-webkit-progress-value { background:var(--accent) }
 .syn-num { color:var(--syn-num) } .syn-meta { color:var(--syn-meta) } .syn-com { color:var(--syn-com) } .syn-op { color:var(--syn-op) }
 
 .block button { min-width:32px; min-height:32px; justify-content:center }
+
+/* The list of a select, drawn by picker.js. */
+.pickMenu { position:fixed; inset:auto; z-index:60; margin:0; padding:4px; overflow:auto; max-width:min(26rem,calc(100vw - 16px)); border:1px solid var(--outline); border-radius:6px; background:var(--surface); color:var(--ink); box-shadow:0 10px 30px #0005; font-size:.88rem; outline:none; overscroll-behavior:contain }
+.pickMenu>div { padding:7px 12px 7px 26px; border-radius:4px; cursor:default; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.pickMenu>div[aria-selected=true] { background:var(--lift) }
+.pickMenu>.chosen { font-weight:650; color:var(--accent); position:relative }
+.pickMenu>.chosen::before { content:''; position:absolute; left:10px; top:50%; width:5px; height:10px; border:solid currentColor; border-width:0 2px 2px 0; transform:translateY(-65%) rotate(45deg) }
+/* Select-all picks up reading matter, never the buttons and headings around it. */
+body { -webkit-user-select:none; user-select:none }
+.story,.samples,.caseDetail,#task h2,#detail h2,.tp-text,.tp-why,.tp-hint,.tp-diag,pre,code,output,#workspace,#pairing,#accountStatus,input,textarea,.cm-editor { -webkit-user-select:text; user-select:text }

@@ -65,6 +65,35 @@ module.exports = async (open,assert) => {
     await page.click('#vimMode');
     assert.equal(await text('#vimMode'),'Vim off');
 
+    // Typing right under an error message keeps the line break after it.
+    const lines = () => page.locator('.cm-line').allTextContents();
+    const source = await lines();
+    await page.evaluate(() => document.querySelector('.cm-content').focus());
+    await press('Control+a'); await press('Backspace');
+    // Contest macros keep their indentation, and a closing brace typed by hand is not doubled.
+    await page.keyboard.type('void solve() {\nfors(i, n) s[i] = a[i];\nint k = 0;\n}\n');
+    assert.deepEqual((await lines()).map(l => l.replace(/^\s+/,'>')),['void solve() {','>fors(i, n) s[i] = a[i];','>int k = 0;','}','']);
+    // Indentation typed by habit is not added to the automatic one.
+    await press('Control+a'); await press('Backspace');
+    await page.keyboard.type('int main() {\n    int a;\n    int b;\n');
+    assert.deepEqual((await lines()).slice(0,3),['int main() {','    int a;','    int b;']);
+    await press('Control+a'); await press('Backspace');
+    await page.keyboard.type('void solve() {\nfors(i, n) s[i] = a[i];\nint k = 0;\n}\n');
+    // One Vim command is one undo.
+    await page.evaluate(() => document.querySelector('#vimMode').click());
+    await page.waitForSelector('.cm-fat-cursor');
+    await page.keyboard.type('ggjjwciwfoo');
+    for (const key of ['ArrowLeft','x','Escape']) await press(key);
+    assert.equal((await lines())[2].trim(),'foxo k = 0;');
+    await press('u');
+    assert.equal((await lines())[2].trim(),'int k = 0;');
+    await press('Control+r');
+    assert.equal((await lines())[2].trim(),'foxo k = 0;');
+    await page.evaluate(() => document.querySelector('#vimMode').click());
+    await page.waitForFunction(() => !document.querySelector('.cm-fat-cursor'));
+    await press('Control+a'); await press('Backspace');
+    await page.keyboard.insertText(source.join('\n'));
+
     // Vim: renaming by whole word works, and no key is ever text outside insert mode.
     await page.evaluate(() => document.querySelector('#vimMode').click());
     await page.waitForSelector('.cm-fat-cursor');

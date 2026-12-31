@@ -13,7 +13,7 @@ plugin is needed. Install Python 3 or use a C or C++ compiler.
   Run `./desktop/build.sh` from the repository root after installing the native
   dependencies. Launch `open dist/Verd.app` on macOS or
   `./dist/verd-linux/verd-desktop` on Linux. Keep the bundle intact: each
-  Wails window uses the matching CLI packaged beside it. In **Setup**, check
+  Wails window uses the matching CLI packaged beside it. In **Help**, check
   your tools and workspace. Start the offline lesson, prepare a solution,
   save your changes in **Solution** and run the samples.
 - **Terminal:** [build the CLI](#terminal-or-editor) and run
@@ -35,7 +35,7 @@ problem tabs. [Installation and pairing](../extension/README.md)
   in Verd** and paste the copied command into Neovim. This does not control
   your editor remotely.
 - **Using Desktop or the terminal UI?** Pair each running client separately
-  and enable **Show Solve in Verd**. In Desktop use **Setup**; in the TUI
+  and enable **Show Solve in Verd**. In Desktop use **Help**; in the TUI
   search Settings for **Pair browser** after enabling the listener.
   Enter the same base port for both, but use each client's own key.
 

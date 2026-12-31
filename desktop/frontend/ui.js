@@ -56,6 +56,7 @@ export function toast(text, ...actions) {
   toastTimer = setTimeout(hide,actions.length ? 9000 : 2600);
 }
 // Codeforces colours: newbie, pupil, specialist, expert, master, grandmaster, legend.
+export const ratingHelp = 'Difficulty rating. 800 is the easiest, 3500 the hardest.';
 export const ratingClass = n => 'num r' + (n < 1200 ? 0 : n < 1400 ? 1 : n < 1600 ? 2 : n < 1900 ? 3 : n < 2100 ? 4 : n < 2400 ? 5 : 6);
 export const mac = /Mac/.test(navigator.platform);
 export const mod = mac ? '⌘' : 'Ctrl ';

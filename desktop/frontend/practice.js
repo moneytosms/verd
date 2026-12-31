@@ -55,7 +55,7 @@ function removed(kind, item, text) {
 function review(item) {
   if (removing.has('redo' + item.path)) return removed('redo',item,'removed from the queue.');
   const p = problem(item);
-  const later = button('Later',() => act('redo',['later',item.path]),'link');
+  const later = button('Not today',() => act('redo',['later',item.path]),'link');
   later.title = 'Ask again in 1, 3, 7, then 14 days';
   const done = button('Done',() => remove('redo','done',item),'link');
   done.title = 'Remove from the queue';
@@ -131,7 +131,7 @@ function render() {
     redo.append(el('p','empty','Nothing here yet. When a problem was hard, open it and choose Review later under its name. It comes back the next day so you can solve it again from memory.'),
       group('actions',last ? button('Open your last problem, ' + (last.name || last.id),() => read(reference(last)),'secondary') : button('Browse problems',() => document.querySelector('nav [data-view=library]').click(),'secondary')));
   }
-  else redo.append(el('p','quiet','Solve these again without looking at your old code. Later asks again after 1, 3, 7, then 14 days.'),
+  else redo.append(el('p','quiet','Try these from scratch when they are due. Not today brings one back after 1, 3, 7, then 14 days.'),
     ...[...queue].sort((a,b) => a.due - b.due).map(review));
   const failed = el('section');
   failed.append(group('head',el('h2','','Inputs that broke your code')));

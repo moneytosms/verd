@@ -10,6 +10,7 @@ import {settings, doctor} from './settings.js';
 import {shortcuts} from './navigation.js';
 import {tour} from './tour.js';
 import {themePicker} from './themes.js';
+import {pickers} from './picker.js';
 
 // The host keeps one pending preview. An event wakes us; initial load and
 // refocus cover events that happened before the WebView was listening.
@@ -47,6 +48,7 @@ settings();
 shortcuts(read);
 tour();
 themePicker();
+pickers();
 $('goHome').onclick = $('logo').onclick = e => { e.preventDefault(); show('home'); };
 show(page());
 await first;

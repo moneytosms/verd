@@ -229,6 +229,12 @@ module.exports = async (open,assert) => {
     await click('#toast button:has-text("Discard")');
     await page.waitForSelector('#crumb:has-text("1400A")');
 
+    // Finding the failing case among many: fixed size, sized by its own first line, or not at all.
+    assert.deepEqual(await page.evaluate(async () => {
+      const {inputOf} = await import('./cases.js');
+      return [['3\n1 2\n3 4\n5 6\n',2],['3\n2\n5 5\n1\n4\n3\n1 2 3\n',3],['2\n2 9\n1\n1\n3 9\n1\n1\n1\n',2],['2\n1 2 3\n4\n5\n',1],['4\n',1]].map(a => inputOf(...a)?.text);
+    }),['3 4','3\n1 2 3','3 9\n1\n1\n1',null,null].map(v => v ?? undefined));
+
     // The diff and its pane stay quick on 256 KiB.
     const ms = await page.evaluate(async () => {
       const {compare,pane} = await import('./diff.js');

@@ -61,6 +61,18 @@ module.exports = async (open,assert) => {
     await page.click('[data-view=library]');
     for (const s of ['aside','#results','#reader','#toolbar'])
       assert.ok(await page.locator(s).evaluate(n => n.scrollWidth <= n.clientWidth + 1),s + ' overflows');
+    // A select opens our own list: it follows the theme and text size, and works by key.
+    await page.click('#goHome');
+    await page.click('#settings');
+    await page.click('#starter');
+    assert.equal(await page.locator('.pickMenu [role=option]').count(),3);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    assert.equal(await page.locator('.pickMenu').count(),0);
+    assert.notEqual(await page.inputValue('#starter'),'auto');
+    await page.keyboard.press('Enter');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.isVisible('#prefs'),true,'Escape closes the list, not the dialog');
     assert.deepEqual(errors,[]);
   } finally { await close(); }
 };

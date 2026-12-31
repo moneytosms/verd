@@ -27,7 +27,6 @@
 .homeGrid { display:grid; grid-template-columns:minmax(0,1fr); gap:28px 40px; align-content:start }
 .homeGrid>* { min-width:0 }
 #homeLead { display:flex; align-items:flex-end; flex-wrap:wrap; gap:16px 32px; min-height:96px; padding-bottom:20px; border-bottom:1px solid var(--outline) }
-#homeLead.alone { border:0 }
 #homeLead .leadText { flex:1 1 20rem; min-width:0; display:grid; gap:6px }
 #homeLead h1 { font-size:1.75rem; letter-spacing:-.02em; overflow-wrap:anywhere }
 #homeLead p { max-width:60ch; color:var(--text); font-size:.9rem }
@@ -176,3 +175,6 @@
 .topicCounts { display:flex; flex-wrap:wrap; gap:6px 20px; font-size:.86rem }
 .topicCounts>div { display:flex; gap:6px; align-items:baseline }
 #passedHere { display:grid; gap:14px }
+.about { font-size:.82rem; padding:8px 0 4px }
+.getProblems { display:grid; justify-items:start; gap:12px; max-width:62ch; padding:6px 0 0; font-size:.9rem; color:var(--text) }
+.getProblems .bad { color:var(--bad) }

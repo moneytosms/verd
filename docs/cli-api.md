@@ -13,7 +13,9 @@ verd api test "$HOME/verd/0/First/main.py"  # example with default workspace
 ```
 
 `verd api edit ID --short` starts a new file with a few plain lines instead of
-verd's full template. A template of your own is always used as it is.
+verd's full template. `--indent 2`,
+`4` or `tab`, given last, sets how those templates are indented. A template of
+your own is always used as it is.
 
 The starter deliberately gets 1 of 3 tests right. Correct the division in
 the file, run the last command again, and look for 3 of 3. Editing the same

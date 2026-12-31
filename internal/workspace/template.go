@@ -160,6 +160,27 @@ func LoadShortTemplate(dir, langKey string, l config.Lang) (string, error) {
 	return LoadTemplate(dir, langKey, l)
 }
 
+// Indented makes load's built-in Templates use unit for each level. A Template of the
+// user's own is left as it was written.
+func Indented(unit string, load func(string, string, config.Lang) (string, error)) func(string, string, config.Lang) (string, error) {
+	return func(dir, langKey string, l config.Lang) (string, error) {
+		text, err := load(dir, langKey, l)
+		if err != nil {
+			return "", err
+		}
+		if _, err := os.Stat(filepath.Join(dir, templateFile(langKey, l))); !errors.Is(err, fs.ErrNotExist) {
+			return text, nil
+		}
+		lines := strings.Split(text, "\n")
+		for i, line := range lines {
+			body := strings.TrimLeft(line, " ")
+			deep := len(line) - len(body)
+			lines[i] = strings.Repeat(unit, deep/4) + strings.Repeat(" ", deep%4) + body
+		}
+		return strings.Join(lines, "\n"), nil
+	}
+}
+
 // InitTemplates writes the embedded default Templates into dir, skipping files that exist unless force.
 // It returns the paths written.
 func InitTemplates(dir string, langs map[string]config.Lang, force bool) ([]string, error) {

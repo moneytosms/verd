@@ -49,7 +49,7 @@ export function sentence(first) {
 }
 // A <pre> of `text` with the given [index,length] ranges marked. `missing`
 // shows where output stopped short.
-export function pane(text, marks = [], focus = 0, missing = false) {
+export function pane(text, marks = [], focus = 0, missing = false, kind = '') {
   const pre = el('pre','tp-text');
   pre.tabIndex = 0;
   const end = text.endsWith('\n') ? text.length - 1 : text.length;
@@ -66,7 +66,7 @@ export function pane(text, marks = [], focus = 0, missing = false) {
   for (const [index,length] of marks) {
     if (index < from || index >= to) continue;
     pre.append(text.slice(cursor,index));
-    pre.append(el('mark',first ? 'first' : '',text.slice(index,Math.min(index + length,to))));
+    pre.append(el('mark',[kind,first ? 'first' : ''].filter(Boolean).join(' '),text.slice(index,Math.min(index + length,to))));
     first = false;
     cursor = Math.min(index + length,to);
   }

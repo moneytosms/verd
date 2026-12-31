@@ -143,6 +143,17 @@ async function typeset(math) {
       start = performance.now();
     }
   }
+  const story = math[0]?.span.closest('.story');
+  if (story) fitting.observe(story);
+}
+
+// A formula wider than its column shrinks a little before it has to scroll.
+const fitting = new ResizeObserver(entries => { for (const {target} of entries) fit(target); });
+function fit(story) {
+  const spans = [...story.querySelectorAll('.formula:not(.raw)')];
+  for (const span of spans) span.style.fontSize = '';
+  const wide = spans.map(span => [span,span.clientWidth / span.scrollWidth]).filter(([,share]) => share && share < .995);
+  for (const [span,share] of wide) span.style.fontSize = Math.max(.68,share * .98) + 'em';
 }
 
 export function formatted(nodes,original) {

@@ -79,7 +79,7 @@ module.exports = async (open, assert) => {
     await page.click('[aria-label="Done: 1400A"]');
     await page.clock.fastForward(9000);
     await page.waitForFunction(() => calls.some(c => c[0] === 'redo' && c[1][0] === 'done'));
-    await page.click('[aria-label^="Later:"]');
+    await page.click('[aria-label^="Not today:"]');
     assert.equal((await sent('redo')).at(-1)[0],'later');
 
     // Settings and Help

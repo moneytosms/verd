@@ -53,7 +53,7 @@ function commands() {
     tool('Run tests','run','execute check compile test',mod + 'Enter',true),
     tool('Stop the run','cancel','cancel kill abort','',true),
     tool('Start solving','prepare','code editor solve write run submit','E',true),
-    tool('Submit solution','reviewSolution','review submission send judge copy upload','',true),
+    tool('Submit solution','reviewSolution','review submission send judge copy upload',mod + 'Shift Enter',true),
     tool('Open externally','open','editor app','E',true),
     tool('Save solution','saveSolution','write file',mod + 'S'),
     tool('Reload solution from disk','reloadSolution','revert'),
@@ -77,7 +77,8 @@ function commands() {
     ['Review',() => show('practice'),'practice redo spaced repetition queue due','',here !== 'practice',true],
     ['Saved problems',goto('saved'),'bookmarks','',true],
     ['Recent problems',goto('recent'),'history last opened','',true],
-    ['Settings',click('settings'),'preferences options account handle codeforces username',mod + ',',true,true],
+    ['Settings',click('settings'),'preferences options',mod + ',',true,true],
+    ['Codeforces handle and sync',() => { $('settings').click(); $('handle').scrollIntoView({block:'center'}); $('handle').focus(); },'account username login import history solved submissions settings','',true],
     ['Change theme',() => ($('themes') || $('settings')).click(),'dark light appearance color colour mode dracula nord solarized gruvbox mint ocean dusk','',true,true],
     ['Help and setup',click('setup'),'keyboard shortcuts keys compiler doctor folder workspace extension','?',true],
     ['Take the tour',click('tourStart'),'help introduction walkthrough guide','',true],
@@ -229,6 +230,7 @@ export function shortcuts(open) {
     else if (e.key === 'Tab') e.preventDefault();
   };
   $('palette').onclick = e => { if (e.target === $('palette')) $('palette').close(); };
+  const solving = () => body.classList.contains('coding') && page() === 'problem' && !document.querySelector('dialog[open]');
   // Capture phase: these work from anywhere, the code editor included.
   document.addEventListener('keydown',e => {
     if (e.isComposing) return;
@@ -239,6 +241,11 @@ export function shortcuts(open) {
     else if (command && key === ',') fn = () => { if (!$('prefs').open && !$('tour').open) { $('palette').close(); $('settings').click(); } };
     else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown') &&
       page() === 'problem' && !document.querySelector('dialog[open]')) fn = () => step(e.key === 'ArrowUp' ? -1 : 1);
+    else if (command && e.shiftKey && key === 'enter' && solving()) fn = () => $('reviewSolution')?.click();
+    else if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && /^Digit[1-9]$/.test(e.code) && solving()) fn = () => {
+      if ($('testOutput').hidden) $('tests').click();
+      document.querySelectorAll('.tp-seg')[e.code.at(-1) - 1]?.click();
+    };
     if (!fn) return;
     e.preventDefault();
     e.stopPropagation();
