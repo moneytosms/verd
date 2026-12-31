@@ -17,7 +17,7 @@ const words = {
   AC:['Accepted','The output matched.'],
   UNK:['Not checked','There is no expected output to compare with.']
 };
-const problem = item => lookup(item.id) || (item.id === '0First' && {id:item.id,name:'First lesson',status:''}) || {id:item.id,name:item.id,status:'attempted'};
+const problem = item => lookup(item.id) || (item.id === '0First' && {id:item.id,name:'One more table',status:''}) || {id:item.id,name:item.id,status:'attempted'};
 const file = path => path.split(/[\\/]/).pop();
 
 async function refresh() {

@@ -123,7 +123,7 @@ function passedHere(lead) {
   node.append(facts);
   const rows = group('rows'), times = load('times',{});
   for (const {p,at} of list.slice(0,50)) rows.append(row(p,{note:!at ? 'marked as solved' : (p.status === 'solved' ? 'solved, passed ' : 'passed ') + ago(at) + (times[p.id] ? ', in ' + times[p.id] : ''),open:() => read(reference(p))}));
-  if (lesson) rows.append(row({id:'Lesson',name:'First lesson',tags:[]},{note:'passed ' + ago(lesson),open:() => read('0First')}));
+  if (lesson) rows.append(row({id:'Lesson',name:'One more table',tags:[]},{note:'passed ' + ago(lesson),open:() => read('0First')}));
   node.append(group('head',el('h2','','Passed here')),rows);
   return node;
 }

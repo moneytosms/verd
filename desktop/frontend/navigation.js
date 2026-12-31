@@ -216,7 +216,7 @@ function pane(to) {
   } else editor();
 }
 document.addEventListener('verd:pane',e => pane(e.detail));
-let firstG = 0, windowKey = 0;
+let firstG = 0, windowKey = 0, times = 0;
 function vim(e) {
   if (!prefs.vim || e.metaKey) return false;
   const key = e.key;
@@ -228,13 +228,20 @@ function vim(e) {
   const g = key === 'g' && !e.ctrlKey;
   if (g && Date.now() - firstG < 600) how = 'first';
   firstG = g && !how ? Date.now() : 0;
-  if (!how) return false;
+  if (!how) {
+    const digit = /^\d$/.test(key) && !e.ctrlKey && !e.altKey && (times || key !== '0');
+    times = digit ? times * 10 + Number(key) : 0;
+    return Boolean(digit);
+  }
+  // 5j is five down, and a count waits only for the key after it.
+  const n = Math.min(times || 1,10000);
+  times = 0;
   const rows = /^(down|up)$/.test(how) && page() === 'home' ? all('main .prow').filter(r => r.offsetParent) : [];
-  if (rows.length) rows[Math.min(rows.length - 1,Math.max(0,rows.indexOf(document.activeElement) + (how === 'up' ? -1 : 1)))].focus();
-  else if (e.target.closest('#catalog')) listMove(how);
+  if (rows.length) rows[Math.min(rows.length - 1,Math.max(0,rows.indexOf(document.activeElement) + (how === 'up' ? -n : n)))].focus();
+  else if (e.target.closest('#catalog')) listMove(how,n);
   else {
     const view = page() === 'problem' ? e.target.closest('#testOutput') || $('task') || $('reader') : document.querySelector('.page:not([hidden])');
-    const by = {down:48,up:-48,halfDown:view.clientHeight / 2,halfUp:-view.clientHeight / 2}[how];
+    const by = {down:48 * n,up:-48 * n,halfDown:view.clientHeight / 2,halfUp:-view.clientHeight / 2}[how];
     view.scrollTop = how === 'first' ? 0 : how === 'last' ? view.scrollHeight : view.scrollTop + by;
   }
   return true;

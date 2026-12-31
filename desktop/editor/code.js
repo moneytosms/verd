@@ -70,7 +70,7 @@ export function createView(parent,{source,path,onChange,onSave,onPosition,onRun,
     mode.of([]), intel.of([]), looks.of(appearance(look)), finder, highlightActiveLineGutter(), highlightActiveLine(),
     direct, byHand, braces.has(extension) ? steady : [],
     // Room for a long session; Vim counts these steps.
-    history({minDepth:5000}), drawSelection(), selecting, highlightSelectionMatches(), bracketMatching(), indentOnInput(),
+    history({minDepth:5000}), drawSelection(), selecting, highlightSelectionMatches({minSelectionLength:2}), bracketMatching(), indentOnInput(),
     syntax.of(grammars[extension] ? [] : legacy()), syntaxHighlighting(colors), diagnostics,
     // Before the defaults, which spend Escape on clearing the selection first.
     keymap.of([{key:'Escape',run:closeSearchPanel},...closeBracketsKeymap,...defaultKeymap,...historyKeymap,...searchKeymap,indentWithTab,{key:'Mod-h',mac:'Mod-Alt-f',run:v=>{openReplace(v);return true;}}]),

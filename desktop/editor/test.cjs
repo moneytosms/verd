@@ -211,6 +211,12 @@ async function test() {
     assert.deepEqual(await code(),['aaa','bbb','ccc']);
     await press('Control+r');
     assert.deepEqual(await code(),['//aaa','//bbb','//ccc']);
+    // A word taken back while typing leaves the yank alone.
+    await start('aaa');
+    await keys('y y o');
+    await page.keyboard.type('foo bar');
+    await keys('Control+w Escape p');
+    assert.deepEqual(await code(),['aaa','foo ','aaa']);
     // Typing through beforeinput reaches every cursor, indentation included.
     await start('aaa\nbbb\nccc');
     await keys('Control+v 2 j Shift+I');

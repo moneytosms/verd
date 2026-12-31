@@ -78,3 +78,4 @@
 .ve-pane .cm-vim-panel { padding:6px 12px; font:.86rem var(--mono); background:var(--panel); color:var(--ink) }
 .ve-pane .cm-vim-panel>div,.ve-pane .cm-vim-panel>form { display:flex; align-items:baseline; gap:4px; width:100% }
 .ve-pane .cm-vim-panel input { flex:1; min-height:24px; border:0; padding:0; background:none; color:inherit; font:inherit; outline:none }
+.ve-pane .cm-vim-message { color:var(--ink) !important }

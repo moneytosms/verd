@@ -246,3 +246,4 @@ body.coding #bookmark span { display:none }
 /* A long line elsewhere widens the page, not the message. */
 .workbench .ve-pane { container-type:inline-size }
 .cm-diag { position:sticky; left:var(--gutters,3.5rem); box-sizing:border-box; max-width:calc(100cqi - 4.6rem) }
+#testOutput:has(:focus-visible) { box-shadow:inset 0 2px var(--blue) }

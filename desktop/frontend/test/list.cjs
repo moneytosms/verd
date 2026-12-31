@@ -43,6 +43,16 @@ module.exports = async (open, assert) => {
     await press('Home','j');
     assert.equal(await cursor(),'1400A','Vim keys are off by default');
     await page.click('#settings'); await page.click('#vim'); await press('Escape');
+    // A count before j moves that many, as in Vim.
+    await page.focus('#results');
+    await press('g'); await press('g');
+    const at = () => page.evaluate(() => document.querySelector('#results [aria-selected=true]')?.getAttribute('aria-posinset'));
+    const from = Number(await at());
+    await press('5'); await press('j');
+    assert.equal(Number(await at()),from + 5);
+    await press('j');
+    assert.equal(Number(await at()),from + 6);
+    await press('g'); await press('g');
     await page.focus('#results');
     await press('j');
     assert.equal(await cursor(),'1401A');

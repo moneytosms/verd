@@ -150,14 +150,14 @@ function renderLead() {
     return;
   }
   const p = lookup(last.id) || last;
-  const meta = group('leadMeta',...(p.id === '0First' ? [] : [el('span','num',p.id)]));
+  const meta = group('leadMeta',el('span','num',p.id === '0First' ? 'Lesson' : p.id));
   if (!prefs.spoilers && p.rating) meta.append(el('span',ratingClass(p.rating),p.rating));
   meta.append(el('span','quiet',last.at ? 'opened ' + ago(last.at) : 'opened last'));
   if (p.status === 'solved') meta.append(el('span','good','Solved'));
   else if (p.status === 'attempted') meta.append(el('span','warn','Tried, not solved'));
   // Only looked at, so there is nothing to continue.
   const begun = load('started',{})[last.id];
-  box.replaceChildren(group('leadText',meta,el('h1','',last.id === '0First' ? 'First lesson' : p.name || p.id)),
+  box.replaceChildren(group('leadText',meta,el('h1','',last.id === '0First' ? 'One more table' : p.name || p.id)),
     begun ? button('Continue',() => resume(reference(last)),'primary','play') : button('Open again',() => read(reference(last)),'primary','play'));
 }
 

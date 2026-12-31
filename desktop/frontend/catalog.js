@@ -386,12 +386,12 @@ function moveTo(i, way = 1) {
   else if (bottom > scrolled + viewH) scrollList(bottom - viewH);
   render();
 }
-export function listMove(how) {
+export function listMove(how, times = 1) {
   const per = Math.max(1,Math.floor(viewH / rowH) - 1), half = Math.max(1,per >> 1);
   if (how === 'first') moveTo(0);
   else if (how === 'last') moveTo(items.length - 1,-1);
   else {
-    const by = {down:1,up:-1,pageDown:per,pageUp:-per,halfDown:half,halfUp:-half}[how];
+    const by = {down:times,up:-times,pageDown:per,pageUp:-per,halfDown:half,halfUp:-half}[how];
     moveTo(state.cursor + by,Math.sign(by));
   }
   prefetch(items[state.cursor]?.p);
