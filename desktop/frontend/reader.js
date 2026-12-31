@@ -2,6 +2,7 @@ import {$, el, group, button, block, icon, pressed, copy, message, request, pref
 import {formatted,clearDiagrams} from './statement.js';
 import {workbench} from './workbench.js';
 import {sourceName, reference, mark} from './catalog.js';
+import {show} from './pages.js';
 
 let sequence = 0, page, lastRun;
 const verdict = {
@@ -83,7 +84,7 @@ function renderTab() {
   $('content').replaceChildren(tab === 'statement' ? story(p) : report());
 }
 function actionBar() {
-  $('dock').hidden = !page || Boolean(page.bench);
+  $('operations').hidden = !page;
   $('copyLink').hidden = !page?.p.url;
   $('bookmark').hidden = !page;
   $('running').hidden = !lastRun || (page === lastRun && !page.running);
@@ -98,14 +99,8 @@ function actionBar() {
   $('run').hidden = !path || Boolean(running);
   $('prepare').className = path ? 'secondary' : 'primary';
   $('cancel').hidden = !running;
-  $('notice').replaceChildren();
   if (page.bench) return;
-  if (path) {
-    const file = button(path,() => copy(path),'link');
-    file.title = 'Copy path';
-    $('notice').append(file);
-  } else $('notice').textContent = pending ? 'Preparing your solution…' : 'Run only code you trust.';
-  if (page.problemError) $('notice').append(el('p','bad',page.problemError));
+  if (page.problemError) toast(page.problemError);
 }
 function heading(p) {
   const limits = group('limits');
@@ -191,7 +186,8 @@ export async function read(target) {
   page = undefined;
   mark();
   actionBar();
-  $('welcome').hidden = true;
+  show('problem');
+  $('blank').hidden = true;
   $('detail').hidden = false;
   $('crumb').title = '';
   $('crumb').textContent = 'Opening problem…';
@@ -290,7 +286,6 @@ export function setLanguages(languages, lang) {
 }
 export function reader() {
   $('language').append(new Option('Default',''));
-  $('start').onclick = () => read('0First');
   $('bookmark').onclick = () => mark(page.p,true);
   $('copyLink').onclick = () => copy(page.p.url);
   $('prepare').onclick = prepare;

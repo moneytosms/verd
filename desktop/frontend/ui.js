@@ -40,13 +40,20 @@ export async function request(action, args = []) {
 export const message = err => err?.message || String(err);
 
 let toastTimer;
-export function toast(text) {
+// Pass actions as [label, fn] pairs. A message that needs an answer stays longer.
+export function toast(text, ...actions) {
   const node = $('toast');
+  const hide = () => node.hidden = true;
+  node.hidden = true;
+  node.replaceChildren(el('span','',text),...actions.map(([label,fn]) => button(label,() => { hide(); fn(); },'')));
   node.hidden = false;
-  node.textContent = text;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => node.hidden = true, 3000);
+  toastTimer = setTimeout(hide,actions.length ? 9000 : 2600);
 }
+// Codeforces colours: newbie, pupil, specialist, expert, master, grandmaster, legend.
+export const ratingClass = n => 'num r' + (n < 1200 ? 0 : n < 1400 ? 1 : n < 1600 ? 2 : n < 1900 ? 3 : n < 2100 ? 4 : n < 2400 ? 5 : 6);
+export const mac = /Mac/.test(navigator.platform);
+export const mod = mac ? '⌘' : 'Ctrl ';
 export async function copy(text) {
   try {
     if (window.runtime?.ClipboardSetText) {
@@ -63,6 +70,8 @@ export function block(label, text = '') {
 }
 
 const paths = {
+  home:'M4 11l8-7 8 7v9h-5v-6H9v6H4z',plus:'M12 5v14M5 12h14',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',edit:'M4 20l1-5L16 4l4 4L9 19z',
+  help:'M9 9a3 3 0 1 1 4 3q-1 .5-1 2m0 3v.1M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
   submit:'M3 10L21 3l-7 18-3-8zM11 13L21 3',
   expand:'M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5',
   code:'M7 7l-5 5 5 5m10-10 5 5-5 5m-3-14-4 18',
@@ -107,24 +116,19 @@ export function decorate() {
     node.setAttribute('aria-label',node.textContent);
   }
   for (const node of all('[data-icon]')) node.prepend(icon(node.dataset.icon));
-  for (let y = 2; y < 110; y += 5) {
-    const use = document.createElementNS('http://www.w3.org/2000/svg','use');
-    use.setAttribute('href','#ridge');
-    use.setAttribute('y',y);
-    $('lines').append(use);
-  }
+  $('commands').querySelector('kbd').textContent = mod + 'K';
   for (const close of all('dialog > header button')) close.onclick = () => close.closest('dialog').close();
 }
 
 const defaults = {
   theme:'system', surface:'matte', font:'sans', size:'16', density:'regular',
   spoilers:false, vim:false, reduce:false, after:'stay', intelligence:'off',
-  statementView:'auto', statementWidth:30, testHeight:36
+  statementView:'auto', statementWidth:30, testHeight:40, autosave:true, showTimer:true
 };
 export const prefs = {...defaults};
 const options = {
   statementView:['auto','visible','hidden'],
-  theme:['night','dark','day','dusk','system'], surface:['matte','glass','solid'], font:['sans','serif','mono'],
+  theme:['night','dark','day','ocean','dusk','system'], surface:['matte','glass','solid'], font:['sans','serif','mono'],
   size:['14','16','18','20'], density:['regular','compact'], after:['stay','open'], intelligence:['off','manual','auto']
 };
 function knownSettings(values) {
@@ -179,13 +183,13 @@ function apply() {
   for (const key of ['surface','font','density','reduce']) root.dataset[key] = prefs[key];
   root.style.fontSize = prefs.size + 'px';
   for (const key of ['font','size','density','after','intelligence']) $(key).value = prefs[key];
-  for (const key of ['spoilers','vim','reduce']) $(key).checked = prefs[key];
+  for (const key of ['spoilers','vim','reduce','autosave','showTimer']) $(key).checked = prefs[key];
   for (const key of ['theme','surface']) {
     for (const b of all('button[data-' + key + ']')) pressed(b, b.dataset[key] === prefs[key]);
   }
 }
 export function appearance(onChange) {
-  $('intelligenceNote').closest('.controls').after(languageToolsUI());
+  $('intelligenceNote').after(languageToolsUI());
   apply();
   light.addEventListener('change',apply);
   function change(update) {

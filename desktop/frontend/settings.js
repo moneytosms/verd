@@ -1,0 +1,75 @@
+import {$, all, el, group, request, message, mod, toast} from './ui.js';
+import {setLanguages, dirty, workspaceChanged} from './reader.js';
+import {loadArchive, forgetInsights} from './archive.js';
+
+const names = {config:'Settings file',workspace:'Solutions folder'};
+export async function doctor() {
+  $('check').disabled = true;
+  if (!$('checks').children.length) $('checks').textContent = 'Checking your compilers…';
+  try {
+    const {workspace,handle,checks,languages,lang} = await request('doctor');
+    setLanguages(languages,lang);
+    if (document.activeElement !== $('handle')) $('handle').value = handle || '';
+    $('workspace').textContent = workspace || '';
+    const optional = el('details');
+    optional.append(el('summary','','Terminal checks (optional)'));
+    $('checks').replaceChildren();
+    for (const check of checks || []) {
+      const row = group('check',el('span',{ok:'good',fail:'bad',warn:'warn'}[check.level],{ok:'Ready',fail:'Missing',warn:'Check'}[check.level] || check.level),
+        el('strong','',names[check.name] || check.name),el('span','quiet',check.detail || ''));
+      (['config','workspace',...(languages || [])].includes(check.name) || checks.length < 4 ? $('checks') : optional).append(row);
+    }
+    if (optional.children.length > 1) $('checks').append(optional);
+  } catch (err) { $('checks').textContent = message(err); }
+  finally { $('check').disabled = false; }
+}
+const keys = [
+  [mod + 'K','Search problems and commands, anywhere'],['/','Search the problem list'],['↑ ↓ Enter','Move through a list and open'],
+  ['Alt ↑ ↓','Previous or next problem'],['E','Start solving, or go to the editor'],[mod + 'Enter','Run tests'],[mod + 'S','Save'],
+  ['F4','Show or hide the statement'],['F6','Focus on the code'],['B','Save the problem for later'],[mod + ',','Settings'],['?','This page']
+];
+export function settings() {
+  for (const [key,text] of keys) $('keys').append(el('dt'),el('dd','',text));
+  all('#keys dt').forEach((dt,i) => dt.append(el('kbd','',keys[i][0])));
+  $('setup').onclick = () => $('guide').showModal();
+  $('check').onclick = doctor;
+  $('choose').onclick = async () => {
+    if (dirty()) { $('workspace').textContent = 'Save or reload your solution first.'; return; }
+    try {
+      const {workspace} = await request('workspace');
+      if (workspace) { workspaceChanged(); doctor(); }
+    } catch (err) { $('workspace').textContent = message(err); }
+  };
+  $('accountForm').onsubmit = async e => {
+    e.preventDefault();
+    const status = $('accountStatus');
+    $('saveHandle').disabled = true;
+    try {
+      const {handle} = await request('account',[$('handle').value.trim()]);
+      if (!handle) { status.textContent = 'Handle removed. Your local history is kept.'; return; }
+      status.textContent = 'Reading submissions for ' + handle + '…';
+      const {submissions} = await request('syncHistory');
+      status.textContent = submissions ? 'Synced. ' + submissions.toLocaleString() + ' new submissions.' : 'Synced. Nothing new since last time.';
+      forgetInsights();
+      await loadArchive(true);
+    } catch (err) { status.textContent = message(err); }
+    finally { $('saveHandle').disabled = false; }
+  };
+  // A key never outlives the panel that asked for it.
+  let epoch = 0;
+  function clearKey() { epoch++; $('pairing').textContent = ''; }
+  $('guide').onclose = clearKey;
+  $('extension').ontoggle = e => { if (!e.target.open) clearKey(); };
+  for (const action of ['enableBrowser','pair']) $(action).onclick = async () => {
+    clearKey();
+    const token = epoch;
+    $(action).disabled = true;
+    try {
+      const {base,port,key} = await request(action);
+      if (token !== epoch) return;
+      $('pairing').textContent = 'Extension port: ' + base + '\nDesktop port: ' + port + (key ? '\nKey: ' + key : '\nOn. Show a key to finish.');
+    } catch (err) { if (token === epoch) $('pairing').textContent = message(err); }
+    finally { $(action).disabled = false; }
+  };
+  doctor();
+}

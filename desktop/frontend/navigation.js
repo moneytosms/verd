@@ -55,7 +55,6 @@ function vim(e) {
 }
 export function shortcuts() {
   $('panel').onclick = () => pressed($('panel'),document.body.classList.toggle('focus'));
-  $('logo').onclick = e => { e.preventDefault(); focusSearch(); };
   $('commands').onclick = () => {
     $('action').value = '';
     commands();

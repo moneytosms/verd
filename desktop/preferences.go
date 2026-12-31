@@ -16,7 +16,7 @@ const maxPreferences = 2048
 
 var choices = map[string][]string{
 	"statementView": {"auto", "visible", "hidden"},
-	"theme":         {"night", "dark", "day", "dusk", "system"},
+	"theme":         {"night", "dark", "day", "ocean", "dusk", "system"},
 	"surface":       {"matte", "glass", "solid"},
 	"font":          {"sans", "serif", "mono"},
 	"size":          {"14", "16", "18", "20"},
@@ -44,7 +44,7 @@ func decodePreferences(data []byte) (payload, error) {
 			if !ok || n < lo || n > hi || n != float64(int(n)) {
 				return nil, invalid
 			}
-		case "spoilers", "vim", "reduce":
+		case "spoilers", "vim", "reduce", "autosave", "showTimer":
 			if _, ok := value.(bool); !ok {
 				return nil, invalid
 			}

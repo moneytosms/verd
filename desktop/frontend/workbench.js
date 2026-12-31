@@ -1,5 +1,6 @@
 import {$,button,copy,el,group,icon,persist,prefs,pressed} from './ui.js';
 import {mountEditor} from './editor.js';
+import {setCoding} from './pages.js';
 
 // Save shares, not pixels. The keyboard and pointer have the same bounds.
 function splitter(pane, label, key, min, max, collapse) {
@@ -94,8 +95,7 @@ export function workbench(state,{heading,story,queue,request,report}) {
   const content = group('workbench',task,col.bar,solution,sheet);
   content.id = 'content';
   $('detail').replaceChildren(content);
-  $('toolbar').append($('operations'));
-  body.classList.add('coding');
+  setCoding(true);
   toggle.hidden = false;
   function layout() {
     // A compact viewport presents the same reader in a modal, never a thin
@@ -179,8 +179,7 @@ export function workbench(state,{heading,story,queue,request,report}) {
       sheet.close();
       toggle.hidden = true;
       toggle.onclick = null;
-      $('dock').append($('operations'));
-      body.classList.remove('coding','browsing');
+      setCoding(false);
     }
   };
 }

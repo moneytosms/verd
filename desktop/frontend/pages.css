@@ -1,0 +1,23 @@
+/* Home, Progress, Review, Settings and Help. */
+.sheet { border-top:1px solid var(--line); padding:16px 0 }
+.sheet>h3 { margin-bottom:8px }
+.sheet p { margin:8px 0; max-width:64ch }
+.field { display:grid; grid-template-columns:9.5rem minmax(0,1fr); align-items:center; gap:12px; min-height:40px; font-size:.86rem }
+.swatches { display:flex; flex-wrap:wrap; gap:2px }
+.swatches button { flex-direction:column; min-height:48px; padding:4px 8px; font-size:.76rem; font-weight:450; color:var(--quiet) }
+.swatches button[aria-pressed=true] { background:none; color:var(--ink); box-shadow:inset 0 -2px var(--accent); border-radius:0 }
+/* A strip of the theme itself: page, rule, text and accent. */
+.swatches i { width:44px; height:18px; border:1px solid var(--outline); background:linear-gradient(90deg,#191c1a 58%,#23794c 58%) }
+[data-theme=day]>i { background:linear-gradient(90deg,#fafbfa 58%,#176b40 58%) }
+[data-theme=night]>i { background:linear-gradient(90deg,#13201b 58%,#83e5b9 58%) }
+[data-theme=ocean]>i { background:linear-gradient(90deg,#1a2029 58%,#93bcff 58%) }
+[data-theme=dusk]>i { background:linear-gradient(90deg,#1e1b28 58%,#cba9ff 58%) }
+[data-theme=system]>i { background:linear-gradient(90deg,#191c1a 50%,#fafbfa 50%) }
+.sheetEnd { border-top:1px solid var(--line); padding-top:16px }
+#prefs,#guide { width:min(640px,92vw) }
+#handle { flex:1; max-width:18rem }
+.check { display:grid; grid-template-columns:4.5rem 9rem minmax(0,1fr); gap:12px; align-items:baseline; padding:5px 0; font-size:.84rem }
+#workspace,#pairing { font-family:var(--mono); font-size:.8rem; color:var(--quiet); white-space:pre-wrap }
+#keys { display:grid; grid-template-columns:7rem minmax(0,1fr); gap:6px 12px; margin:0; font-size:.86rem }
+#keys dd { margin:0 }
+#extension p { font-size:.86rem; color:var(--text) }

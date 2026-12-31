@@ -16,7 +16,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-//go:embed frontend/index.html frontend/*.css frontend/*.js
+//go:embed frontend/index.html frontend/*.css frontend/*.js frontend/*.woff2 frontend/fonts-LICENSE.txt
 var assets embed.FS
 
 func main() {

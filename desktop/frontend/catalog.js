@@ -1,3 +1,5 @@
+import {search, onArchive} from './archive.js';
+import {show, page} from './pages.js';
 import {$, all, el, button, group, icon, pressed, load, save, prefs, request, message} from './ui.js';
 
 const pageSize = 50;
@@ -45,71 +47,19 @@ export function renderRows() {
 function empty(text, ...actions) {
   rows = [];
   $('results').replaceChildren(group('empty',el('p','',text),...actions));
-  $('pager').hidden = true;
 }
-async function search(token, refresh) {
-  const query = $('search').value.trim(), status = $('status').value, rating = $('rating').value;
-  const filters = Boolean(query || status || rating || source);
-  $('clear').hidden = !filters;
-  $('filters').classList.toggle('active',Boolean(status || rating));
-  $('count').textContent = refresh ? 'Syncing catalog…' : 'Looking up problems…';
-  $('results').setAttribute('aria-busy','true');
-  if (isReference(query)) {
-    empty('Open this problem directly.',button('Open problem',() => select(query),'primary'));
-    $('count').textContent = 'Press Enter to open';
-    $('results').setAttribute('aria-busy','false');
-    return;
-  }
-  try {
-    const args = ['--limit',String(pageSize),'--offset',String(offset)];
-    if (source) args.push('--source',source);
-    if (status) args.push('--status',status);
-    if (rating) args.push('--max-rating',rating);
-    if (query) args.push('--query',query);
-    if (refresh) args.push('--refresh');
-    const data = view === 'library' ? await request('list',args) : filterLocal(query,status,rating);
-    if (token !== version) return;
-    total = data.total;
-    rows = data.problems || [];
-    if (!rows.length && offset && total) return update();
-    $('count').textContent = total.toLocaleString() + (total === 1 ? ' problem' : ' problems');
-    if (rows.length) {
-      renderRows();
-      $('results').scrollTop = 0;
-      $('pager').hidden = total <= pageSize;
-      $('range').textContent = (offset+1) + '–' + (offset+rows.length) + ' of ' + total.toLocaleString();
-      $('prev').disabled = !offset;
-      $('next').disabled = offset + rows.length >= total;
-    } else if (filters) {
-      empty(source === 'cses' ? 'No matches. Sync the CSES catalog or paste a CSES problem URL.' : 'No matches with these filters.',button('Reset filters',reset));
-    } else if (view === 'library') {
-      empty('Your local catalog is empty.',button('Sync catalog',sync,'secondary'));
-    } else empty(view === 'saved' ? 'Bookmark a problem to keep it here.' : 'Problems you read on this device appear here.');
-  } catch (err) {
-    if (token !== version) return;
-    $('count').textContent = 'Catalog unavailable';
-    empty(message(err),button('Sync catalog',sync),button('Open setup',() => $('setup').click(),'link'));
-  } finally {
-    if (token === version) $('results').setAttribute('aria-busy','false');
-  }
-}
-// Invalidate a pending reply at keystroke time, not after the debounce.
-function update(delay = 0, refresh = false, nextOffset = 0) {
-  clearTimeout(debounce);
-  offset = nextOffset;
-  const token = ++version;
-  $('results').setAttribute('aria-busy','true');
-  if (delay) debounce = setTimeout(() => search(token,false),delay);
-  else return search(token,refresh);
+function update() {
+  const {hits} = search({query:$('search').value,source});
+  rows = view === 'library' ? hits.slice(0,pageSize) : collections[view];
+  $('count').textContent = hits.length.toLocaleString();
+  if (rows.length) renderRows(); else empty('Nothing here.');
 }
 function setSource(value) {
   source = value;
   for (const b of all('[data-source]')) pressed(b, b.dataset.source === source);
-  if (value === 'cses') $('rating').value = '';
-  $('rating').disabled = value === 'cses';
 }
 function reset() {
-  $('search').value = $('status').value = $('rating').value = '';
+  $('search').value = '';
   setSource('');
   update();
 }
@@ -121,6 +71,7 @@ function setView(name) {
   reset();
 }
 async function sync() {
+  return;
   $('refresh').disabled = true;
   $('refresh').classList.add('busy');
   $('search').value = '';
@@ -131,6 +82,7 @@ async function sync() {
   }
 }
 export function focusSearch() {
+  if (page() !== 'problem') show('problem');
   if (document.body.classList.contains('focus')) $('panel').click();
   if (document.body.classList.contains('coding')) document.body.classList.add('browsing');
   pressed($('panel'),false);
@@ -162,6 +114,7 @@ export function catalog(open) {
   }
   $('closeCatalog').onclick = closeCatalog;
   for (const b of all('[data-view]')) b.onclick = () => {
+    show('problem');
     if (document.body.classList.contains('coding')) {
       if (view === b.dataset.view && document.body.classList.contains('browsing')) return closeCatalog();
       focusSearch();
@@ -214,25 +167,11 @@ export function catalog(open) {
     const next = e.key === 'ArrowUp' ? e.target.previousElementSibling || $('search') : e.target.nextElementSibling;
     next?.focus();
   };
-  $('status').onchange = $('rating').onchange = () => update();
-  $('prev').onclick = () => update(0,false,Math.max(0,offset-pageSize));
-  $('next').onclick = () => update(0,false,offset+pageSize);
   $('forget').onclick = () => {
     save('recent', collections.recent = []);
     if (view === 'recent') update();
     $('forget').textContent = 'Recent problems cleared';
   };
-  $('beginner').onclick = () => {
-    setView('library');
-    setSource('cf');
-    $('filters').setAttribute('aria-expanded','true');
-    $('filterbar').hidden = false;
-    $('status').value = 'unsolved';
-    $('rating').value = '1000';
-    update();
-    focusSearch();
-  };
-  $('clear').onclick = reset;
   $('refresh').onclick = sync;
-  update();
+  onArchive(update);
 }
