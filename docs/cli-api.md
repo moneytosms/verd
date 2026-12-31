@@ -110,7 +110,8 @@ not a verdict. Use `verd help api` for human-readable usage.
 - **stress files FILE** creates `brute` and `gen` beside a solution if missing
   and returns `{files: [{kind, path, untouched}]}`. `read` and `save` accept
   `--helper brute|gen` after `--lang NAME` to edit them.
-- **stress run FILE** tries random inputs for up to 20 seconds. Returns `{kind,
+- **stress run FILE [--large]** tries random inputs for up to 20 seconds; `--large`
+  gives the generator a `SIZE` 20 times as big. Returns `{kind,
   iterations, time_ms, seed, input, expected, actual, detail, truncated}`.
   `kind` is `limit` (no difference found), `mismatch`, `solution-re`,
   `solution-tle` or `error` (a helper failed).

@@ -21,6 +21,10 @@ const classes={name:'vim-classes',setup(b){b.onLoad({filter:/codemirror-vim-core
     ["      } else if (escapeNextChar) {\n        // At any point","      } else if (c === '&' && !escapeNextChar) {\n        out.push('$&');\n      } else if (escapeNextChar) {\n        // At any point"],
     ["          } else if (n !== '/' && n !== '\\\\') {\n            out.push('\\\\');","          } else if (n && 'ULEule'.includes(n)) {\n            out.push('\\uE000');\n          } else if (n !== '/' && n !== '\\\\' && n !== '&') {\n            out.push('\\\\');"],
     ["      var unmodifiedLineNumber = searchCursor.to().line;\n      searchCursor.replace(newText);","      var held = '', once = '';\n      newText = newText.replace(/\\uE000([ULEule])|[^\\uE000]/gu, function(t, k) {\n        if (k) { if ('UL'.includes(k)) held = k; else if (k === 'E') held = ''; else once = k; return ''; }\n        var how = (once || held).toUpperCase(); once = '';\n        return how === 'U' ? t.toUpperCase() : how === 'L' ? t.toLowerCase() : t;\n      });\n      var unmodifiedLineNumber = searchCursor.to().line;\n      searchCursor.replace(newText);"],
+    // "." types again only where its command got as far as typing: after cgn with no
+    // match left there is nothing to change.
+    ["        repeatCommand();\n      }\n      repeatInsert(repeat);","        repeatCommand();\n      }\n      if (repeatForInsert || vim.insertMode) repeatInsert(repeat);"],
+    ["      // No matches.\n      if (!next) {\n        return;","      // No matches.\n      if (!next) {\n        showConfirm(cm, 'Pattern not found: ' + query.source);\n        return;"],
     // Ctrl+W starts a move between panes; alone it would end there.
     ["    { keys: '<C-w>', type: 'idle', context: 'normal' },\n",""],
     // Ctrl+W and Ctrl+U while typing correct a slip; what was yanked stays.

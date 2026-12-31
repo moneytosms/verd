@@ -38,10 +38,12 @@ type apiStressResult struct {
 
 const stressTime = 20 * time.Second
 
-// verd api stress files PATH creates the two helpers if missing; run PATH hunts for a failing input.
+// verd api stress files PATH creates the two helpers if missing; run PATH hunts for a failing input,
+// among larger ones with --large.
 func apiStress(ctx context.Context, cfg config.Config, s *store.Store, args []string) (any, error) {
-	if len(args) != 2 || args[0] != "files" && args[0] != "run" {
-		return nil, usageError("expected files PATH or run PATH")
+	large := len(args) == 3 && args[0] == "run" && args[2] == "--large"
+	if len(args) != 2 && !large || args[0] != "files" && args[0] != "run" {
+		return nil, usageError("expected files PATH or run PATH [--large]")
 	}
 	ref, err := workspace.New(cfg.Workspace).Resolve(args[1], cfg.Lang)
 	if err == nil {
@@ -56,6 +58,9 @@ func apiStress(ctx context.Context, cfg config.Config, s *store.Store, args []st
 	_, spec, err := prepareStress(ctx, cfg, config.CacheDir(), detailFor(s, cf.New(cf.BaseURL)), modeFor(s), ref.Path, 0, stressTime, 0, 0, 0)
 	if err != nil {
 		return nil, problemError("stress", err)
+	}
+	if large {
+		spec.Scale = 20
 	}
 	files := apiHelpers{}
 	for _, h := range []struct{ kind, path string }{{"brute", spec.Brute.Path}, {"gen", spec.Gen.Path}} {

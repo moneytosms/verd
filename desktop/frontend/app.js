@@ -47,7 +47,13 @@ home(read);
 dashboard(read);
 practice(read);
 drill(solveIn);
-rounder(id => solveIn(reference(lookup(id) || {id})),() => show('stats'));
+rounder(id => solveIn(reference(lookup(id) || {id})),() => {
+  show('stats');
+  // The page draws itself once its numbers are in.
+  let tries = 40;
+  const find = () => { const at = document.getElementById('timedPractice'); if (at) at.scrollIntoView(); else if (tries--) setTimeout(find,50); };
+  find();
+});
 settings();
 shortcuts(read);
 tour();

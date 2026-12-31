@@ -13,7 +13,7 @@ module.exports = async (open,assert) => {
     // The largest text on a small laptop gets the small window's layout: code across the
     // whole width, and a result whose input and output are in sight.
     await page.setViewportSize({width:1000,height:640});
-    assert.equal(await page.isVisible('#task'),true);
+    await page.waitForFunction(() => document.querySelector('#task').offsetParent);
     await page.evaluate(() => { const s = document.querySelector('#size'); s.value = '20'; s.dispatchEvent(new Event('change')); });
     await page.waitForFunction(() => document.querySelector('#task').offsetParent === null && document.querySelector('#statementToggle span').offsetParent);
     await page.click('#run');

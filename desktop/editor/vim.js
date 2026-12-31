@@ -1,7 +1,7 @@
 import {vim, CodeMirror, Vim, getCM} from '@replit/codemirror-vim';
 import {EditorView} from '@codemirror/view';
 import {EditorState, Prec, Transaction} from '@codemirror/state';
-import {undoDepth} from '@codemirror/commands';
+import {undoDepth,redoDepth} from '@codemirror/commands';
 // Vim's own patterns: \<word\>, \(group\), \+.
 Vim.setOption('pcre',false);
 // Commands are global to the Vim package, so each looks up the view it ran in.
@@ -89,9 +89,16 @@ for (const [name,from,to] of [['undo','top','base'],['redo','base','top']]) {
   CodeMirror.commands[name]=cm=>{
     const view=cm.cm6, own=spans.get(view), at=undoDepth(view.state);
     const step=own?.steps.find(s=>s[from]===at);
+    const more=redoDepth(view.state)>0;
     if (own) own.moving=true;
     once(cm);
     for (let left=5000;step && undoDepth(view.state)!==step[to] && left--;) once(cm);
+    // A change that came to nothing is forgotten by a redo: the steps move down with it.
+    const top=step ? step.top : at+1, short=top-undoDepth(view.state);
+    if (own && name==='redo' && more && short>0) {
+      for (const s of own.steps) if (s!==step && s.base>=top) { s.base-=short; s.top-=short; }
+      if (step) step.top-=short;
+    }
     if (own) { own.moving=false; own.base=undoDepth(view.state); }
   };
 }

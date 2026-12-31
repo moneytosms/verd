@@ -2,7 +2,7 @@ import {$, el, button, load, save, pressed, toast} from './ui.js';
 import {lookup} from './archive.js';
 
 // A contest of your own: a few problems, one clock that never pauses, and the
-// ICPC way of scoring. It is over when the time is, or when everything passes.
+// ICPC way of scoring. It is over when the time is, or when you say so.
 let open = () => {}, ended = () => {}, alarm, second;
 export const PENALTY = 20;
 export const rounds = () => load('rounds',[]);
@@ -56,8 +56,9 @@ export function ranRound(id, passed, checked) {
   if (!checked) r.runs[id] = (r.runs[id] || 0) + 1;
   if (passed) r.passed[id] = Date.now() - r.at;
   put(r);
-  if (solvedIn(r) === r.ids.length) return finishRound();
   paintRound();
+  // Passing the samples is no proof, so what is left of the time is yours.
+  if (solvedIn(r) === r.ids.length) toast('All ' + r.ids.length + ' pass the tests here. The clock runs on, so you can check them further.',{stay:true},['End the round',finishRound]);
 }
 // Too slow for the judge is not a pass.
 export function slowRound(id) {

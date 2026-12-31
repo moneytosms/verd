@@ -143,7 +143,7 @@ export function next() {
   if (!found) { show('home'); toast('Downloading the list of real problems, once…',{stay:true}); return sync(); }
   read(found.url || found.id);
 }
-const context = {heading,story,request,reviewed,next,accept,run:() => run(),submit:() => $('reviewSolution')?.click(),edited:() => actionBar(),quit:() => close()};
+const context = {heading,story,request,reviewed,next,accept,run:() => run(),submit:() => $('reviewSolution')?.click(),edited:() => actionBar(),broken:() => broken(page),touched:() => mend(page),hunted,quit:() => close()};
 
 function renderTab() {
   if (!page) return;
@@ -465,6 +465,7 @@ async function run() {
   state.error = '';
   state.result = state.draft = state.editedAfter = null;
   state.solvedIn = '';
+  if (state.stress) state.stress.shown = false;
   state.big = null;
   state.editor?.diagnostics([]);
   $('cancel').disabled = false;
@@ -483,8 +484,9 @@ async function run() {
     state.running = false;
     $('running').textContent = 'Back to ' + (state.p.name || state.p.id) + (!state.result ? '' : state.result.verdict === 'AC' ? ': passed' : ': not passed yet');
     // An answer only a person can check has neither passed nor failed yet.
-    if (state.result && state.result.verdict !== '??') { ranRound(state.p.id,state.result.verdict === 'AC'); state.timed = outcome(ranTimer(state.p.id,state.result.verdict === 'AC')); }
-    if (state.result?.verdict === 'AC') won(state);
+    const good = state.result?.verdict === 'AC' && !broken(state);
+    if (state.result && state.result.verdict !== '??') { ranRound(state.p.id,good); state.timed = outcome(ranTimer(state.p.id,good)); }
+    if (good) won(state);
     else if (state.result) lost(state);
     if (page === state) {
       // A run may write the samples to disk; list them again next time.
@@ -494,6 +496,26 @@ async function run() {
     }
     actionBar();
   }
+}
+// The stress test broke this very code: no sample can make up for that, until it changes.
+const broken = state => Boolean(state.path && load('broken',{})[state.path]);
+function mend(state) {
+  if (state.mended) return;
+  state.mended = true;
+  const {[state.path]:was,...rest} = load('broken',{});
+  if (was) save('broken',rest);
+}
+function hunted(state, found) {
+  if (found.kind === 'limit') return mend(state);
+  if (found.kind === 'error') return;
+  const {id} = state.p, {[id]:_,...passed} = load('passed',{});
+  state.mended = false;
+  save('broken',{...load('broken',{}),[state.path]:1});
+  save('passed',passed);
+  slowRound(id);
+  reopenTimer(id);
+  forgetInsights();
+  actionBar();
 }
 // A test of your own fails: passing the samples proved nothing yet.
 function lost(state) {

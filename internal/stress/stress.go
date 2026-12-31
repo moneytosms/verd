@@ -36,6 +36,7 @@ type Spec struct {
 	Timeout              time.Duration // default 30 s
 	Jobs                 int           // parallel iterations; 0 = NumCPU (max 16)
 	Batch                int           // >1: gen runs as "gen <first seed> <Batch>" and prints Batch cases split by "---" lines
+	Scale                int           // times SIZE, for numbers and lists larger than the usual 1 to 10
 	Multi                int           // >1: Solution and brute are multi-test programs (read t, loop); gen prints one case without t; Multi cases run per process pair
 }
 
@@ -75,9 +76,9 @@ type Event struct {
 	Result     Result
 }
 
-// sizeFor is the SIZE gen sees for a seed: it grows 1, 2, ... 10 over the first 300 seeds, so the first
+// sizeFor is the SIZE gen sees for a seed: it grows 1, 2, ... 10 (times Scale) over the first 300 seeds, so the first
 // counterexample found is usually a small one.
-func sizeFor(seed int) int { return min(1+(seed-1)/30, 10) }
+func (s Spec) sizeFor(seed int) int { return min(1+(seed-1)/30, 10) * max(s.Scale, 1) }
 
 // Run loops seeds 1, 2, ... and streams events until a stop condition. The channel closes after Done.
 func Run(ctx context.Context, spec Spec) <-chan Event {
@@ -322,7 +323,7 @@ func (h *hunt) genCase(wctx context.Context, i int) (in, errOut string, ok bool)
 // gen returns the Input for seed i. With Batch, one gen run serves a chunk of seeds.
 func (h *hunt) gen(wctx context.Context, i int) (in, errOut string, ok bool) {
 	if h.spec.Batch <= 1 {
-		in, ge, gc, gtle := exec1(wctx, append(append([]string{}, h.argv[0]...), strconv.Itoa(i)), "", h.limit, "SIZE="+strconv.Itoa(sizeFor(i)))
+		in, ge, gc, gtle := exec1(wctx, append(append([]string{}, h.argv[0]...), strconv.Itoa(i)), "", h.limit, "SIZE="+strconv.Itoa(h.spec.sizeFor(i)))
 		return in, ge, gc == 0 && !gtle
 	}
 	n, k := (i-1)/h.spec.Batch, (i-1)%h.spec.Batch
@@ -338,7 +339,7 @@ func (h *hunt) gen(wctx context.Context, i int) (in, errOut string, ok bool) {
 // runChunk makes one batch gen run for chunk n and splits its output into cases.
 func (h *hunt) runChunk(wctx context.Context, ck *batchChunk, n int) {
 	first := n*h.spec.Batch + 1
-	out, ge, gc, gtle := exec1(wctx, append(append([]string{}, h.argv[0]...), strconv.Itoa(first), strconv.Itoa(h.spec.Batch)), "", 10*h.limit, "SIZE="+strconv.Itoa(sizeFor(first)))
+	out, ge, gc, gtle := exec1(wctx, append(append([]string{}, h.argv[0]...), strconv.Itoa(first), strconv.Itoa(h.spec.Batch)), "", 10*h.limit, "SIZE="+strconv.Itoa(h.spec.sizeFor(first)))
 	if wctx.Err() != nil {
 		return
 	}

@@ -137,7 +137,7 @@ func command(action string, args []string) ([]string, bool) {
 	case "test", "big":
 		valid = n == 1 && filepath.IsAbs(args[0])
 	case "stress":
-		valid = n == 2 && (args[0] == "files" || args[0] == "run") && filepath.IsAbs(args[1])
+		valid = (n == 2 && args[0] == "files" || args[0] == "run" && (n == 2 || n == 3 && args[2] == "--large")) && filepath.IsAbs(args[1])
 	case "learn":
 		valid = language(args)
 	case "redo":

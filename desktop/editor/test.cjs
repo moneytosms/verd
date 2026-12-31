@@ -217,6 +217,14 @@ async function test() {
     await page.keyboard.type('foo bar');
     await keys('Control+w Escape p');
     assert.deepEqual(await code(),['aaa','foo ','aaa']);
+    // "." after cgn stops with the matches, and changes nothing more.
+    await start('n = n');
+    await page.keyboard.type('gg*Ncgnnum');
+    await press('Escape');
+    await page.keyboard.type('.');
+    assert.deepEqual(await code(),['num = num']);
+    await page.keyboard.type('.');
+    assert.deepEqual(await code(),['num = num']);
     // An empty line inside the block stays empty.
     await start('aaa\n\nccc');
     await keys('Control+v 2 j Shift+I');

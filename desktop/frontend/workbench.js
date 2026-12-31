@@ -228,9 +228,9 @@ export function workbench(state,ctx) {
     },
     look:prefs,front:() => showFile('main'),doubt:() => {
       const found = state.stress?.result, r = state.result;
-      if (found && !state.stress.edited && !['limit','error'].includes(found.kind)) return 'The stress test found an input that breaks this code.';
+      if (ctx.broken?.() || found && !state.stress.edited && !['limit','error'].includes(found.kind)) return 'The stress test found an input that breaks this code.';
       return r && r.verdict !== 'AC' && state.editedAfter !== r ? 'This code has not passed its tests here.' : '';
-    },changed(){ if (state.stress) state.stress.edited = true; if (state.result && state.editedAfter !== state.result) { state.editedAfter = state.result; panel.update(); verdict.classList.add('old'); ctx.edited?.(); } },autosave:prefs.autosave,reviewed:ctx.reviewed,request});
+    },changed(){ ctx.touched?.(); if (state.stress) state.stress.edited = true; if (state.result && state.editedAfter !== state.result) { state.editedAfter = state.result; panel.update(); verdict.classList.add('old'); ctx.edited?.(); } },autosave:prefs.autosave,reviewed:ctx.reviewed,request});
   const controls = editorControls(node.querySelector('.ve-toolbar'),metadata,state.editor);
   state.editor.onMode(controls.vimMode);
   if (state.result) state.editor.diagnostics(state.result.diagnostics);
