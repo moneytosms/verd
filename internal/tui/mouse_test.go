@@ -147,6 +147,10 @@ func TestSettingsDirectAsksForSession(t *testing.T) {
 	m, _ = send(nm.(Model), "5")
 	m, _ = send(m, "G") // submit mode is the last row
 	m, _ = send(m, "right")
+	if m.setEdit != nil || !strings.Contains(m.setNote, "pair your browser") {
+		t.Fatalf("auto needs a browser, not a session: %q", m.setNote)
+	}
+	m, _ = send(m, "right")
 	if m.setEdit == nil || m.setEdit.cred != 1 {
 		t.Fatalf("choosing direct opens the paste prompt: %+v", m.setEdit)
 	}

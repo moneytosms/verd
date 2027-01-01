@@ -21,6 +21,7 @@
           <option value="desktop">Desktop</option>
           <option value="terminal">Terminal</option>
           <option value="nvim">Neovim · copy :VerdOpen</option>
+          <option value="vscode">VS Code</option>
         </select></label
       >
       <small>Auto prefers your last client if both are open.</small>
@@ -29,8 +30,11 @@
         <kbd>Alt+V</kbd></label
       >
       <label
-        ><input type="checkbox" id="fill" /> Manual Codeforces fill · terminal
-        only</label
+        ><input type="checkbox" id="auto" /> Auto-submit: press Submit when I
+        submit from Verd</label
+      >
+      <label
+        ><input type="checkbox" id="fill" /> Offer manual Codeforces fill</label
       >
       <details id="connection">
         <summary>Manage pairing</summary>
@@ -59,8 +63,8 @@
           <button id="check" type="button">Check</button>
         </div>
         <small
-          >First run <code>verd config set extension_port 27184</code>, restart
-          the client, then choose Pair browser in its settings.</small
+          >Terminal, VS Code and Neovim: run <code>verd pair</code> and enter
+          what it shows. Desktop: Help, Connect the browser extension.</small
         >
       </details>
     </fieldset>
@@ -85,7 +89,8 @@
         <input type="number" min="1" max="1440" value="15" id="minutes" />
       </label>
     </fieldset>
-    <small>Practice tools work unpaired. You always submit.</small>
+    <small>Practice tools work unpaired. Nothing is submitted unless you submit it from
+      Verd.</small>
     <script src="shared.js"></script>
     <script src="popup.js"></script>
   </body>

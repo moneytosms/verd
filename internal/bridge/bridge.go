@@ -1,5 +1,7 @@
-// Package bridge is Verd's opt-in, in-process browser companion. It never starts
-// from a headless command. Its only operations are ping, open and one-shot fill.
+// Package bridge is Verd's opt-in, in-process browser companion. It runs inside the
+// TUI or Desktop, and for the length of one `verd submit` or `verd pair` when neither
+// is open. Its only operations are ping, open, a one-shot handoff of a Solution and, for a
+// judge without a feed, one verdict for it.
 package bridge
 
 import (
@@ -34,8 +36,12 @@ type pending struct {
 	Contest  int    `json:"contest"`
 	Index    string `json:"index"`
 	Compiler int    `json:"compiler"`
+	Ext      string `json:"ext,omitempty"` // CSES has no compiler IDs
 	Source   string `json:"source"`
+	Auto     bool   `json:"auto"` // the user asked Verd to press Submit as well
 	expires  time.Time
+	taken    chan struct{}
+	verdict  func(string)
 }
 
 // Server is shared with the TUI's submitter; no request handles credentials.
@@ -50,11 +56,13 @@ type Server struct {
 	pair                        pairing
 	seen                        map[string]int64
 	next                        *pending
+	judging                     *pending // taken, and its judge has no feed: the browser may report once
 	timer                       *time.Timer
 }
 
 var originPattern = regexp.MustCompile(`^(chrome-extension://[a-p]{32}|moz-extension://[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$`)
 var indexPattern = regexp.MustCompile(`^[A-Z][A-Z0-9]{0,7}$`)
+var verdictPattern = regexp.MustCompile(`^[A-Z][A-Z ]{0,39}$`)
 var noncePattern = regexp.MustCompile(`^[a-f0-9]{32}$`)
 
 func newServer(port int, dir, version, handle string, open func(cf.Problem) error) (*Server, error) {
@@ -173,19 +181,45 @@ func (s *Server) clearLocked() {
 		s.timer.Stop()
 		s.timer = nil
 	}
-	s.next = nil
+	s.next, s.judging = nil, nil
 }
 
-// Offer only runs on an explicit Codeforces browser handoff. A later handoff
-// replaces the earlier one; a disabled or unpaired bridge retains nothing.
-func (s *Server) Offer(p cf.Problem, compiler int, src []byte) {
+// Paired reports whether a browser has completed pairing.
+func (s *Server) Paired() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.pair.Origin != ""
+}
+
+// Handoff is one Solution the user has asked to submit.
+type Handoff struct {
+	Problem  cf.Problem
+	Compiler int    // Codeforces programTypeId
+	Ext      string // file extension, which is how a CSES language is chosen
+	Source   []byte
+	Auto     bool // the companion may press Submit, not only fill the form
+	// Verdict is told once what the judge's result page says, such as "ACCEPTED". Only the
+	// browser can read CSES's; Codeforces has a public feed, so it is never asked.
+	Verdict func(string)
+}
+
+// Offer only runs on an explicit submit. A later handoff replaces the earlier
+// one; an unpaired bridge retains nothing. The channel closes when the browser
+// takes the Solution; nil means nothing was offered.
+func (s *Server) Offer(h Handoff) <-chan struct{} {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.clearLocked()
-	if s.desktop || s.pair.Origin == "" || compiler < 1 || len(src) == 0 || len(src) > 1<<20 || !indexPattern.MatchString(p.Index) {
-		return
+	p := h.Problem
+	known := h.Compiler > 0 && indexPattern.MatchString(p.Index)
+	if p.Source() == cf.SourceCSES {
+		known = h.Auto && h.Ext != "" // no manual fill there
 	}
-	n := &pending{p.ContestID, p.Index, compiler, string(src), s.now().Add(2 * time.Minute)}
+	if s.pair.Origin == "" || !known || len(h.Source) == 0 || len(h.Source) > 1<<20 {
+		return nil
+	}
+	n := &pending{Contest: p.ContestID, Index: p.Index, Compiler: h.Compiler, Ext: h.Ext, Source: string(h.Source), Auto: h.Auto,
+		expires: s.now().Add(2 * time.Minute), taken: make(chan struct{}), verdict: h.Verdict}
 	s.next = n
 	s.timer = time.AfterFunc(2*time.Minute, func() {
 		s.mu.Lock()
@@ -194,6 +228,7 @@ func (s *Server) Offer(p cf.Problem, compiler int, src []byte) {
 			s.clearLocked()
 		}
 	})
+	return n.taken
 }
 
 // sign over the raw body and exact destination; the pairing key is never sent
@@ -246,6 +281,8 @@ type request struct {
 	Route   string `json:"route,omitempty"`
 	Contest int    `json:"contest"`
 	Index   string `json:"index"`
+	Verdict string `json:"verdict,omitempty"` // on /verdict only
+	Auto    bool   `json:"auto,omitempty"`    // a page load asking, not a click: only an automatic handoff answers
 }
 
 func (q request) problem() (cf.Problem, bool) {
@@ -303,11 +340,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reply(200, map[string]string{"version": s.version, "handle": s.handle, "client": client})
 		return
 	case "/pending-submit":
-		if s.desktop {
-			w.WriteHeader(http.StatusNotFound)
-			return
-		}
 	case "/open":
+	case "/verdict":
 	default:
 		w.WriteHeader(404)
 		return
@@ -332,7 +366,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p, ok := q.problem()
-	if !ok {
+	if told := r.URL.Path == "/verdict"; !ok || told != (q.Verdict != "") || told && !verdictPattern.MatchString(q.Verdict) {
 		w.WriteHeader(400)
 		return
 	}
@@ -345,13 +379,31 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.mu.Lock()
+	if r.URL.Path == "/verdict" {
+		j := s.judging
+		if j == nil || j.Contest != p.ContestID || j.Index != p.Index || s.now().After(j.expires) || s.pair.Key != key {
+			s.mu.Unlock()
+			w.WriteHeader(204)
+			return
+		}
+		s.judging = nil
+		s.mu.Unlock()
+		j.verdict(q.Verdict)
+		reply(200, map[string]bool{"ok": true})
+		return
+	}
 	next := s.next
-	if next == nil || !s.now().Before(next.expires) || next.Contest != p.ContestID || next.Index != p.Index || s.pair.Key != key || s.pair.Origin != r.Header.Get("Origin") {
+	if next == nil || !s.now().Before(next.expires) || next.Contest != p.ContestID || next.Index != p.Index || q.Auto && !next.Auto || s.pair.Key != key || s.pair.Origin != r.Header.Get("Origin") {
 		s.mu.Unlock()
 		w.WriteHeader(204)
 		return
 	}
 	s.clearLocked()
+	if next.Auto && next.verdict != nil {
+		next.expires = s.now().Add(10 * time.Minute)
+		s.judging = next
+	}
+	close(next.taken)
 	s.mu.Unlock()
 	reply(200, next)
 }

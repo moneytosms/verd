@@ -93,6 +93,7 @@ function fixture() {
           }
           return ok({name:saved,tests:structuredClone(cases)});
         }
+        case 'snippets':return ok({lang:args[0],snippets:[{name:'bfs',description:'shortest path',code:'void bfs() {\n}\n'},{name:'dsu',description:'',code:'struct DSU {};\n'}]});
         case 'template':return ok({lang:'cpp',changed:true});
         case 'big':return ok(window.toggles?.big || {status:'unclear',name:'',n:0,time_ms:0,limit_ms:0});
         case 'editorial':
@@ -159,6 +160,12 @@ function fixture() {
           if (args[1] !== revision) return fail('File changed.');
           source = args[2]; revision = '2'.repeat(64);
           return ok({path:args[0],revision,source});
+        case 'autoMode':
+          if (args[0]) window.auto = args[0] === 'on';
+          window.posts = args[0] ? args[0] === 'direct' : window.posts;
+          return ok({auto:!!window.auto,paired:!window.unpaired,direct:!!window.posts});
+        case 'autoSubmit':window.judging = ['Your browser has the Solution and is submitting it.','Testing on test 3']; return ok({url:args[1]});
+        case 'submitStatus': { const text = window.judging.shift(); return ok(text ? {text,done:false,verdict:''} : {text:'Accepted',done:true,verdict:'OK'}); }
         case 'submitPage':return ok({url:args[0]});
         case 'open':return ok({path:args[0]});
         case 'test': {
@@ -172,6 +179,34 @@ function fixture() {
         case 'handoff': { const p = pending; pending = null; return ok(p || {id:''}); }
         case 'pair':return ok({key:'fixture-secret',base:27184,port:27185});
         case 'enableBrowser':return ok({base:27184,port:27185});
+        case 'login':return ok({saved:'the keyring'});
+        case 'contests': {
+          const start = Date.now() / 1000;
+          const all = [{id:2101,name:'Round Ahead (Div. 2)',phase:'upcoming',start:start + 7200,duration:7200,solved:0,problems:0},
+            {id:1905,name:'Pinely <b>Round</b> 3',phase:'past',start:start - 9e6,duration:10800,solved:2,problems:6},
+            {id:1900,name:'Codeforces Round 911',phase:'past',start:start - 2e7,duration:7200,solved:0,problems:5}];
+          const q = get('--query').toLowerCase(), list = all.filter(c => c.phase === get('--when') && c.name.toLowerCase().includes(q));
+          return ok({total:list.length,contests:list});
+        }
+        case 'contest': case 'round': {
+          const t = Math.floor(Date.now() / 1000);
+          const made = (id,i,round) => ({...problems.find(p => p.id === id),label:String.fromCharCode(65 + i),status:'unsolved',result:'',wrong:0,runs:0,passed:0,...(!round && {tags:[],rating:0})});
+          if (args[0] === 'start' && action === 'contest') {
+            if (window.session) return fail('End it first.');
+            window.session = {active:true,mode:args[2] ? 'practice' : 'virtual',contest:+args[1],name:'Codeforces Round 911',start:t,end:args[2] ? 0 : t + 7200,score:'solved 0/3  penalty 0',problems:['1400A','1401A','1403A'].map((id,i) => made(id,i))};
+          } else if (args[0] === 'start') {
+            const ids = args.slice(1,args.indexOf('--minutes'));
+            window.session = {active:true,mode:'round',name:get('--name'),start:+get('--start'),end:+get('--start') + 60 * get('--minutes'),problems:ids.map((id,i) => made(id,i,true))};
+          } else if (args[0] === 'pass') {
+            const p = window.session?.problems.find(p => p.id === args[1]);
+            if (p) p.passed = args[2] ? 0 : t;
+          } else if (args[0] === 'end') {
+            if (!window.session) return fail('No contest or round is running.');
+            window.session = undefined;
+            return ok({active:false,report:'/tmp/verd/1900/report.md'});
+          }
+          return ok(window.session ? {...window.session,now:t} : {active:false});
+        }
         case 'redo':
           if (args[0] === 'add') redo = [{id:'1400A',path:args[1],due:2000000000}];
           if (args[0] === 'done') redo = [];

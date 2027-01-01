@@ -278,8 +278,8 @@ func (c *Config) checkEmbed() error {
 	if c.EmbedSide != "left" && c.EmbedSide != "right" {
 		return fmt.Errorf("embed_side %q: want left or right", c.EmbedSide)
 	}
-	if c.SubmitMode != "browser" && c.SubmitMode != "direct" {
-		return fmt.Errorf("submit_mode %q: want browser or direct", c.SubmitMode)
+	if c.SubmitMode != "browser" && c.SubmitMode != "auto" && c.SubmitMode != "direct" {
+		return fmt.Errorf("submit_mode %q: want browser, auto or direct", c.SubmitMode)
 	}
 	if c.SubmitWindow != "browser" && c.SubmitWindow != "compact" {
 		return fmt.Errorf("submit_window %q: want browser or compact", c.SubmitWindow)

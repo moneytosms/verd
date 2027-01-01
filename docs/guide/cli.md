@@ -39,6 +39,9 @@ Replace `FILE` with the solution path. [Practice exports](../practice.md) may co
 | `verd test <file> [-v] [-t NAME]` | run Sample and Custom Tests; `-v` full detail, `-t` one test | `verd test ~/verd/1900/A/main.cpp` |
 | `verd stress [--iter N] [--time S] [--jobs N] [--batch N] [--multi N] <file>` | search for a counterexample | `verd stress --iter 5000 main.cpp` |
 | `verd submit <file>` | submit and track the verdict | `verd submit main.cpp` |
+| `verd contest [list WORDS \| start ID [--practice] \| end]` | take a contest; alone it shows the clock and score | `verd contest start 1900` |
+| `verd round [start ... \| pass ID \| end]` | a timed round of unsolved problems | `verd round start --count 3 --minutes 60` |
+| `verd stats` | your rating, topics and results | `verd stats` |
 | `verd editorial [--reveal N \| --all] <file\|contest/index>` | read the editorial, hints withheld | `verd editorial --reveal 1 1900/A` |
 | `verd snippet ...` | print, copy, add, edit, remove, export snippets (`add`, `edit`, `rm`, `open`, `path`; the TUI adds and edits from Settings) | `verd snippet --copy dijkstra` |
 | `verd daily` | today's unsolved pick | |
@@ -75,6 +78,7 @@ Replace `FILE` with the solution path. [Practice exports](../practice.md) may co
 
 | Command | Does |
 | --- | --- |
+| `verd pair [--auto\|--manual]` | connect the browser extension, and choose whether it may press Submit for you |
 | `verd login` / `verd logout` | save or delete the browser session used by direct submit |
 | `verd sync [cses]` | pull solved CSES tasks into verd as marks |
 | `verd logout cses` | forget the CSES session |

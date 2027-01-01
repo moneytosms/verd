@@ -313,3 +313,41 @@ test("reminders survive offline startup, notify once, and stay off when disabled
   assert.equal(alarms.size, 0);
   assert.equal(prefs.rounds, undefined);
 });
+
+test("a CSES result is read once it is final", () => {
+  const read = Verd.csesVerdict;
+  assert.equal(read([["Status:", "READY"], ["Result:", " ACCEPTED "]]), "ACCEPTED");
+  assert.equal(read([["Status:", "READY"], ["Result:", "WRONG  ANSWER"]]), "WRONG ANSWER");
+  assert.equal(read([["Status:", "COMPILE ERROR"]]), "COMPILE ERROR");
+  assert.equal(read([["Status:", "TESTING 3/14"]]), undefined);
+  assert.equal(read([["Result:", "<b>1"]]), undefined);
+  assert(Verd.isCsesResult("https://cses.fi/problemset/result/123/"));
+  for (const no of ["https://cses.fi/problemset/task/1", "https://cses.fi.evil/problemset/result/1/", "http://cses.fi/problemset/result/1/"])
+    assert(!Verd.isCsesResult(no));
+});
+
+test("CSES submit pages and the VS Code link carry only the problem", () => {
+  const cses = "https://cses.fi/problemset/submit/1068/";
+  assert.deepEqual(Verd.csesTarget(cses), {
+    source: "cses",
+    contest: 1068,
+    index: "cses",
+  });
+  for (const u of [
+    "https://cses.fi/problemset/task/1068/",
+    "https://cses.fi.example.com/problemset/submit/1068/",
+    "http://cses.fi/problemset/submit/1068/",
+    "https://user@cses.fi/problemset/submit/1068/",
+  ])
+    assert.equal(Verd.csesTarget(u), undefined);
+  assert.deepEqual(Verd.submitTarget(cf + "/gym/100100/submit/E"), {
+    source: "cf",
+    contest: 100100,
+    index: "E",
+  });
+  assert.equal(
+    Verd.vscodeURL(Verd.locate(cf + "/contest/1900/problem/A?x=$y#z")),
+    "vscode://moneytosms.verd/open?url=" +
+      encodeURIComponent(cf + "/contest/1900/problem/A"),
+  );
+});

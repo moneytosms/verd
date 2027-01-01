@@ -30,7 +30,7 @@ verd reads `~/.config/verd/config.toml` (`$XDG_CONFIG_HOME/verd/config.toml` if 
 | `mouse_select` | `true` | Enable drag-to-select-lines and copy in the Problem view. |
 | `submit_window` | `"browser"` | `browser` uses your Submission mode below. `compact` always uses a manual handoff, preferably in the pinned desktop helper. |
 | `remember_submit_login` | `false` | Allow the compact window to reuse its separate WebKit login with Verd Desktop. Turning this off does not erase the stored profile. |
-| `submit_mode` | `"browser"` | `browser` or `direct`. See [Submitting](./submit.md). |
+| `submit_mode` | `"browser"` | `browser`, `auto` (the paired browser companion fills the form and presses Submit) or `direct`. See [Submitting](./submit.md). |
 | `extension_port` | `0` | Optional [browser companion](../extension/README.md). Set a port from 1024 to 65535 and restart Verd. Zero disables the bridge. |
 | `browser` | `"default"` | Browser for submit pages and Problem links: `default` (the system opener: xdg-open, open, wslview) or a command with optional arguments (`"firefox"`, `"chromium --new-window"`). |
 | `border` | `"rounded"` | Box border glyphs: `rounded`, `square`, `heavy`, `double`, `ascii`, or `none` (no frame, title line only). |

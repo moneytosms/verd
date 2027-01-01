@@ -50,6 +50,38 @@ func check(t *testing.T, s *Server, r *http.Request, want int) string {
 	}
 	return w.Body.String()
 }
+func TestVerdictOnlyForATakenAutoHandoff(t *testing.T) {
+	s, err := newServer(27184, t.TempDir(), "", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, _ := s.Pair()
+	const ask = `{"source":"cses","contest":1068,"index":"cses","auto":true}`
+	const told = `{"source":"cses","contest":1068,"index":"cses","verdict":"WRONG ANSWER"}`
+	var got []string
+	offer := func() {
+		s.Offer(Handoff{Problem: cf.Problem{ContestID: 1068, Index: "cses"}, Ext: "cpp", Source: []byte("x"), Auto: true, Verdict: func(v string) { got = append(got, v) }})
+	}
+	check(t, s, signed(s, chrome, key, "/ping", "{}", 1), 200)
+	check(t, s, signed(s, chrome, key, "/verdict", told, 2), 204)
+	offer()
+	check(t, s, signed(s, chrome, key, "/verdict", told, 3), 204) // not taken yet
+	check(t, s, signed(s, chrome, key, "/pending-submit", ask, 4), 200)
+	check(t, s, signed(s, chrome, key, "/verdict", strings.Replace(told, "1068", "1069", 1), 5), 204)
+	check(t, s, signed(s, chrome, key, "/verdict", strings.Replace(told, "WRONG ANSWER", "<b>", 1), 6), 400)
+	check(t, s, signed(s, chrome, key, "/verdict", ask, 7), 400)
+	check(t, s, signed(s, chrome, key, "/open", told, 8), 400)
+	check(t, s, signed(s, chrome, key, "/verdict", told, 9), 200)
+	check(t, s, signed(s, chrome, key, "/verdict", told, 10), 204) // once
+	if len(got) != 1 || got[0] != "WRONG ANSWER" {
+		t.Fatal(got)
+	}
+	offer()
+	check(t, s, signed(s, chrome, key, "/pending-submit", ask, 11), 200)
+	now := s.now()
+	s.now = func() time.Time { return now.Add(11 * time.Minute) }
+	check(t, s, signed(s, chrome, key, "/verdict", told, 12), 204)
+}
 func TestBridgeAccessAndLifetime(t *testing.T) {
 	dir := t.TempDir()
 	var opened cf.Problem
@@ -115,19 +147,46 @@ func TestBridgePendingMatchesOnce(t *testing.T) {
 	s.now = func() time.Time { return now }
 	check(t, s, signed(s, chrome, key, "/ping", "{}", 1), 200)
 	p := cf.Problem{ContestID: 1900, Index: "A"}
-	s.Offer(p, 89, []byte("example"))
+	offer := func(src string, auto bool) <-chan struct{} {
+		return s.Offer(Handoff{Problem: p, Compiler: 89, Source: []byte(src), Auto: auto})
+	}
+	taken := offer("example", false)
+	// A page that merely loaded gets nothing unless the user chose auto submit.
+	byPage := strings.Replace(prob, "}", `,"auto":true}`, 1)
+	check(t, s, signed(s, chrome, key, "/pending-submit", byPage, 20), 204)
 	check(t, s, signed(s, chrome, key, "/pending-submit", strings.Replace(prob, "1900", "1901", 1), 2), 204)
 	got := check(t, s, signed(s, chrome, key, "/pending-submit", prob, 3), 200)
 	if !strings.Contains(got, `"source":"example"`) {
 		t.Fatal("missing offer")
 	}
+	select {
+	case <-taken:
+	default:
+		t.Fatal("nobody was told the Solution was taken")
+	}
 	check(t, s, signed(s, chrome, key, "/pending-submit", prob, 4), 204)
-	s.Offer(p, 89, []byte("newer"))
+	offer("auto", true)
+	if got := check(t, s, signed(s, chrome, key, "/pending-submit", byPage, 21), 200); !strings.Contains(got, `"auto":true`) {
+		t.Fatal(got)
+	}
+	check(t, s, signed(s, chrome, key, "/pending-submit", byPage, 22), 204)
+	task := Handoff{Problem: cf.Problem{ContestID: 1068, Index: "cses"}, Ext: "cpp", Source: []byte("x")}
+	if s.Offer(task) != nil {
+		t.Fatal("CSES has no manual fill")
+	}
+	task.Auto = true
+	s.Offer(task)
+	if got := check(t, s, signed(s, chrome, key, "/pending-submit", `{"source":"cses","contest":1068,"index":"cses","auto":true}`, 23), 200); !strings.Contains(got, `"ext":"cpp"`) {
+		t.Fatal(got)
+	}
+	offer("newer", false)
 	stale := signed(s, chrome, key, "/pending-submit", prob, 5)
 	now = now.Add(3 * time.Minute)
 	check(t, s, stale, 403)
 	check(t, s, signed(s, chrome, key, "/pending-submit", prob, 6), 204)
-	s.Offer(p, 89, nil)
+	if offer("", false) != nil {
+		t.Fatal("empty Solution offered")
+	}
 }
 
 func TestNativeOpenURL(t *testing.T) {
@@ -187,11 +246,12 @@ func TestIndependentDesktopEndpoint(t *testing.T) {
 		}
 	}
 	check(t, desktop, signed(desktop, chrome, keyD, "/open", prob, 4), 200)
-	check(t, desktop, signed(desktop, chrome, keyD, "/pending-submit", prob, 5), 404)
-	desktop.Offer(cf.Problem{ContestID: 1900, Index: "A"}, 1, []byte("example"))
-	if desktop.next != nil {
-		t.Fatal("desktop must not retain source")
-	}
+	check(t, desktop, signed(desktop, chrome, keyD, "/pending-submit", prob, 5), 204)
+	// Each app's Solution is only readable with that app's key.
+	desktop.Offer(Handoff{Problem: cf.Problem{ContestID: 1900, Index: "A"}, Compiler: 1, Source: []byte("example")})
+	check(t, desktop, signed(desktop, chrome, key, "/pending-submit", prob, 6), 403)
+	check(t, terminal, signed(terminal, chrome, key, "/pending-submit", prob, 7), 204)
+	check(t, desktop, signed(desktop, chrome, keyD, "/pending-submit", prob, 8), 200)
 }
 
 func BenchmarkSignedBridgeOpen(b *testing.B) {

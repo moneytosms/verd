@@ -106,6 +106,8 @@ type Deps struct {
 	// StartSession begins a contest session (virtual or practice) and stores it; EndSession forgets it.
 	StartSession func(c cf.Contest, mode string) (session.Session, error)
 	EndSession   func() error
+	// StartRound stores a round: a session over Problems of the user's own choosing.
+	StartRound func(session.Session) error
 	// SaveSessionStats records the running session's stats; SaveReport writes the ended session's
 	// Markdown report and says where.
 	SaveSessionStats func(session.Stats) error
@@ -289,6 +291,7 @@ type Model struct {
 	edv         *editorialView
 	raw         Data // last loaded data, before the session hides anything
 	sess        *session.Session
+	printed     bool // drawn once for `verd stats`, with no keys to offer
 	sessResult  session.Result
 	sessSum     bool         // the session summary modal is open
 	sessConfirm string       // mode awaiting a second keypress
@@ -553,7 +556,7 @@ func (m Model) sortByRating() {
 
 // input is a one-line prompt for the filter (`f`) or search (`/`).
 type input struct {
-	kind byte // 'f', '/' or 'p'
+	kind byte // 'f', '/', 'p' or 'r'
 	text string
 	prev string // '/' only: the search to restore on esc
 }
@@ -581,6 +584,9 @@ func (m Model) updateInput(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			return m.liveSearch(), nil
 		}
 	case "enter":
+		if m.input.kind == 'r' {
+			return m.startRound(m.input.text)
+		}
 		if m.input.kind == 'p' {
 			f, err := ParseFilter(m.input.text)
 			if err != nil {

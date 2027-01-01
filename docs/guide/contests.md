@@ -52,6 +52,21 @@ Session summary
   upsolve: C
 ```
 
+## Rounds of your own
+
+A round is a few unsolved problems with one clock. In the Picker (`4`), set the filters and press `t`, then type the number of problems and minutes, such as `3 60`. A problem counts when your solution passes all its local tests, so a round works offline and with CSES. If a problem accepts many answers and your right one fails locally, mark it passed (`verd round pass 1900A`).
+
+## Anywhere else
+
+Contests and rounds work the same in every verd program, and they share one clock.
+
+| | Contest | Round |
+| --- | --- | --- |
+| Shell | `verd contest list div 2`, `verd contest start 1900`, `verd contest`, `verd contest end` | `verd round start --count 3 --minutes 60`, `verd round`, `verd round end` |
+| Desktop | **Contests** | **Timed practice** on **Home** |
+| VS Code | **Verd: Take a Contest** | **Verd: Start a Timed Round** |
+| Neovim | `:VerdContest`, `:VerdContest next`, `:VerdContest end` | `:VerdRound 3 60 1200-1600 dp`, `:VerdRound end` |
+
 Details and limits: [Contest sessions](../contests.md).
 
 Next: [Editorials](./editorials.md).

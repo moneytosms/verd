@@ -119,7 +119,11 @@ Desktop, TUI and CLI use the same `$XDG_CONFIG_HOME/verd/` directory, defaulting
 
 For a real online problem, review your saved solution first. The compact judge window uses an isolated WebKit process without the desktop bridge. It opens only supported official judge routes. Temporary sessions are the default. Enable remembered sign-in only on a private computer if supported. Closing Verd closes this helper. This window does not use your regular browser's session. See [sign-in, privacy and fallback](judge/README.md).
 
-If sign-in or navigation is blocked, choose the system browser explicitly. No automatic fallback, credential handoff or submission occurs. Check the contest, problem, language and code on the judge before clicking Submit yourself. The offline lesson has no submission page.
+If sign-in or navigation is blocked, choose the system browser explicitly. The compact window never falls back, hands over credentials or submits by itself. Check the contest, problem, language and code on the judge before clicking Submit yourself. The offline lesson has no submission page.
+
+### Auto submit
+
+With **Press Submit for me** on (Help, **Connect the browser extension**) and **Auto-submit** on in the extension, **Submit** opens your regular browser, which fills in the page and presses Submit. Desktop shows the Codeforces verdict if your handle is set. This is the shared `submit_mode = "auto"` setting, so it applies in the terminal too. [How it works](../docs/submit.md#auto-submit)
 
 ## Progress without an account
 
@@ -133,7 +137,7 @@ Open **Progress** on the rail and choose the export options. The page uses local
 
 See [the companion](../extension/README.md). In Desktop's **Help** panel enable integration, then explicitly generate a key. If previously disabled this saves `extension_port = 27184` in the shared config. Enter the **base port** (normally 27184) and **desktop key** in the extension. Desktop binds loopback on the adjacent port (27185 normally, 65534 for base 65535). Its key is independent of the terminal's. Generating a new key revokes the old pairing. Keep keys private.
 
-A signed request queues one preview for a running desktop, not a test, editor launch or submission. Close dialogs to view the incoming problem. If the listener is busy or unavailable, use the normal URL flow instead. Set `extension_port` to 0 in Verd's config and restart both clients to disable the listeners. No listener starts for an unconfigured installation.
+A signed open request queues one preview for a running desktop, not a test, editor launch or submission. Your saved solution leaves Desktop only after you choose Submit with auto submit on. Close dialogs to view the incoming problem. If the listener is busy or unavailable, use the normal URL flow instead. Set `extension_port` to 0 in Verd's config and restart both clients to disable the listeners. No listener starts for an unconfigured installation.
 
 ## Verify and profile
 

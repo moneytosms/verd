@@ -18,6 +18,16 @@ echo $?                              # 0 only if the submission was Accepted
 
 Tracking stops at a final verdict or after five minutes. Submitting needs a connection; offline verd says so instead of guessing.
 
+## Auto submit
+
+Press `s` and your own browser does the rest: it opens the submit page, fills in the code and language, and presses Submit with the login you already have.
+
+```sh
+verd pair          # shows a port and key for the browser extension
+```
+
+Load the [browser extension](./companion.md), enter the port and key in its popup and turn on **Auto-submit**. It works the same from the terminal, `verd submit`, [VS Code and Neovim](./editors.md). Desktop pairs under **Help**. If the site asks for a check, the extension waits for it. [How it works and when it stops](../submit.md#auto-submit)
+
 ## Compact judge window
 
 Desktop’s **Review submission** can open the judge in a dedicated window. To use it from the terminal, run the CLI bundled with Desktop and choose **Settings → Judge window → compact**. The standalone CLI falls back to your regular browser. Sign in, check the form and submit yourself. Remembering the judge login is optional and separate from direct mode. [Window requirements and privacy](../submit.md#compact-window-in-the-cli-and-tui)
@@ -35,6 +45,6 @@ Any failure falls back to browser mode for that submission and says why. `verd l
 
 ## CSES
 
-CSES has no API, so submitting always opens the CSES page and you mark the task solved yourself with `m`, or pull your solved tasks in with `verd sync cses`. See [Finding problems](./problems.md#other-sources).
+CSES has no API, so submitting opens the CSES page (auto submit fills and sends it there too) and you mark the task solved yourself with `m`, or pull your solved tasks in with `verd sync cses`. See [Finding problems](./problems.md#other-sources).
 
 Next: [Contests and sessions](./contests.md).

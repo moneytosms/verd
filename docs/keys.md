@@ -115,6 +115,7 @@ Contexts: `common`, `tabs`, `app`, `problems`, `contests`, `contest`, `contest_m
 | `enter` | `open` | open the Problem |
 | `f` | `filters` | filters: 800-1200 +dp -graphs |
 | `w` | `weak_topics` | weak-topics preset |
+| `t` | `round` | timed round from these filters |
 
 ## Settings
 

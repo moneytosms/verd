@@ -83,6 +83,7 @@ var keyActions = []keyAction{
 	{"picker", "open", "open the Problem", ks("enter")},
 	{"picker", "filters", "filters: 800-1200 +dp -graphs", ks("f")},
 	{"picker", "weak_topics", "weak-topics preset", ks("w")},
+	{"picker", "round", "timed round from these filters", ks("t")},
 
 	{"settings", "quit", "quit", ks("q")},
 	{"settings", "search", "fuzzy-find a setting", ks("/")},

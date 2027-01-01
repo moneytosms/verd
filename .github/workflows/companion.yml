@@ -1,9 +1,13 @@
 name: Companion preview
 on:
+  push:
+    branches: [main]
   pull_request:
     paths:
       - "extension/**"
       - "internal/bridge/**"
+      - "internal/submit/**"
+      - "cmd/verd/**"
       - ".github/workflows/companion.yml"
   workflow_dispatch:
 
@@ -11,6 +15,24 @@ permissions:
   contents: read
 
 jobs:
+  firefox:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Auto-submit in the runner's own Firefox
+        run: |
+          driver="${GECKOWEBDRIVER:+$GECKOWEBDRIVER/geckodriver}"
+          [ -x "$driver" ] || driver="$(command -v geckodriver)"
+          firefox="$(command -v firefox || echo /Applications/Firefox.app/Contents/MacOS/firefox)"
+          FIREFOX="$firefox" GECKODRIVER="$driver" node extension/firefox.cjs
   browser:
     name: Verify unpacked Chromium extension
     runs-on: ubuntu-24.04
@@ -22,6 +44,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod}
       - name: Offline protocol and routing tests
         run: node --test extension/test.cjs
       - name: Install a matching Chromium build outside the repository
@@ -39,6 +63,10 @@ jobs:
           node node_modules/playwright-core/cli.js install chromium
       - name: Check popup and statement on a local fixture
         run: NODE_PATH="$RUNNER_TEMP/verd-pw/node_modules" node extension/smoke.cjs
+      - name: Auto-submit to local copies of the judge forms
+        run: |
+          go build -o "$RUNNER_TEMP/verd" ./cmd/verd
+          VERD_BIN="$RUNNER_TEMP/verd" NODE_PATH="$RUNNER_TEMP/verd-pw/node_modules" node extension/autosubmit.cjs
       - name: Package unsigned developer previews
         run: python3 extension/pack.py
       - uses: actions/upload-artifact@v4

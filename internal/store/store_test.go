@@ -158,10 +158,15 @@ func TestSessionRoundTrip(t *testing.T) {
 	if err := s.SaveSession(want); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := s.Session(); err != nil || got == nil || *got != want {
+	if got, err := s.Session(); err != nil || got == nil || !reflect.DeepEqual(*got, want) {
 		t.Fatalf("%+v %v", got, err)
 	}
-	want.Mode = session.Practice
+	want.Mode, want.Problems = session.Round, []string{"1900A", "cses:1068"}
+	s.SaveSession(want)
+	if got, err := s.Session(); err != nil || !reflect.DeepEqual(*got, want) {
+		t.Fatalf("a round keeps its problems: %+v %v", got, err)
+	}
+	want.Mode, want.Problems = session.Practice, nil
 	s.SaveSession(want) // replaces: there is only one
 	if got, _ := s.Session(); got.Mode != session.Practice {
 		t.Fatalf("%+v", got)

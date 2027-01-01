@@ -46,6 +46,7 @@ type App struct {
 	judgeMu    sync.Mutex
 	cancelRun  context.CancelFunc
 	cancelBig  context.CancelFunc
+	sub        *submission
 	warmed     map[string]chan payload
 	warmedAt   time.Time
 }
@@ -84,8 +85,9 @@ func (a *App) takeWarm(action string) chan payload {
 
 func configPath() string { return filepath.Join(config.Dir(), "config.toml") }
 
-// A browser request may only queue a preview. It cannot invoke any other
-// desktop action, execute a solution, launch an editor or submit code.
+// A browser request may only queue a preview, or collect a solution the user has
+// just submitted. It cannot invoke any other desktop action, execute a solution
+// or launch an editor.
 func (a *App) enqueue(p cf.Problem) error {
 	select {
 	case a.inbox <- p:
@@ -311,8 +313,16 @@ func (a *App) Request(action string, args []string) payload {
 	if action == "preferences" || action == "savePreferences" {
 		return a.preferences(action, args)
 	}
+	if action == "login" {
+		return a.login(args)
+	}
+	if action == "autoMode" {
+		return a.autoMode(args)
+	}
 	if len(args) == 0 {
 		switch action {
+		case "submitStatus":
+			return a.submitStatus()
 		case "handoff":
 			select {
 			case p := <-a.inbox:
@@ -363,6 +373,9 @@ func (a *App) Request(action string, args []string) payload {
 	}
 	if action == "export" {
 		return a.exportStats(args)
+	}
+	if action == "autoSubmit" {
+		return a.autoSubmit(args)
 	}
 	if action == "submitPage" {
 		return a.submitPage(args)

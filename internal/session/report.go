@@ -12,6 +12,8 @@ type ProblemStats struct {
 	Seconds   int64 `json:"seconds,omitempty"`    // time it was the open problem
 	Runs      int   `json:"runs,omitempty"`       // local Test Runs
 	Green     int   `json:"green,omitempty"`      // Test Runs where every test passed
+	Failed    int   `json:"failed,omitempty"`     // Test Runs that failed before the first passing one
+	Passed    int64 `json:"passed,omitempty"`     // unix seconds of the first passing Test Run; 0 = none
 }
 
 // Stats are a session's ProblemStats by problem index.
@@ -25,8 +27,8 @@ func (s Stats) Of(idx string) *ProblemStats {
 	return s[idx]
 }
 
-// Problem names one problem of the session's contest for a Report.
-type Problem struct{ Index, Name, URL string }
+// Problem names one problem of the session for a Report. Key is what its results are kept under.
+type Problem struct{ Key, Index, Name, URL string }
 
 // Report is the session as a Markdown page: when, the score line, a row per problem (result, time
 // spent, Test Runs) and what is left to upsolve.
@@ -40,7 +42,11 @@ func Report(s Session, problems []Problem, res Result, st Stats, score string, n
 	fmt.Fprintf(&b, "# %s (%s)\n\n", s.Name, s.Mode)
 	fmt.Fprintf(&b, "- Date: %s to %s (%s)\n", start.Format("2006-01-02 15:04"), end.Format("15:04"), dur(end.Sub(start)))
 	fmt.Fprintf(&b, "- Result: %s\n", score)
-	fmt.Fprintf(&b, "- Contest: https://codeforces.com/contest/%d\n\n", s.ContestID)
+	if s.IsRound() {
+		b.WriteString("- Scored on the tests here, not by a judge\n\n")
+	} else {
+		fmt.Fprintf(&b, "- Contest: https://codeforces.com/contest/%d\n\n", s.ContestID)
+	}
 
 	rows := map[string]Row{}
 	for _, r := range res.Rows {
@@ -50,13 +56,16 @@ func Report(s Session, problems []Problem, res Result, st Stats, score string, n
 	var upsolve []Problem
 	b.WriteString("| Problem | Result | Wrong | Time spent | First opened | Test runs |\n|---|---|---|---|---|---|\n")
 	for _, p := range problems {
-		r, ps := rows[p.Index], st[p.Index]
+		r, ps := rows[p.Key], st[p.Key]
 		if ps == nil {
 			ps = &ProblemStats{}
 		}
 		result := "-"
 		if r.Solved {
 			result = fmt.Sprintf("solved at %dm", r.Minute)
+			if s.IsRound() {
+				result = fmt.Sprintf("passed at %dm", r.Minute)
+			}
 		} else {
 			upsolve = append(upsolve, p)
 		}

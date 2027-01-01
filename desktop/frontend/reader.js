@@ -127,7 +127,17 @@ async function toggleSolved(p) {
     toast(status === 'solved' ? 'Marked as solved.' : 'Marked as ' + status + '.');
   } catch (err) { toast(message(err)); }
 }
-// After the judge page, the one thing verd cannot know is the verdict.
+// Auto submit follows the verdict, so there is nothing to mark by hand.
+window.addEventListener('verd:judged',({detail:{id,verdict,text,tell}}) => {
+  if (tell) toast(id + ': ' + text);
+  if (!verdict) return;
+  const status = verdict === 'OK' || lookup(id)?.status === 'solved' ? 'solved' : 'attempted';
+  setStatus(id,status);
+  forgetInsights();
+  if (page?.p.id === id) { page.p.status = status; mark(page.p); refreshHeading(); }
+  request('syncHistory').catch(() => {}); // The same submission, for Progress and the terminal.
+});
+// After the judge page opens by hand, the one thing verd cannot know is the verdict.
 function reviewed() {
   const p = page?.p;
   if (p && p.status !== 'solved') toast('When the judge accepts it, mark it here.',['Mark as solved',() => toggleSolved(p)]);
@@ -461,6 +471,17 @@ export async function useAsStart(op = 'save') {
     toast({save:'New ' + name + ' files now start with this code.',reset:'New ' + name + ' files start the way verd made them again.',undo:'Undone.'}[op],...(op === 'undo' ? [] : [['Undo',() => useAsStart('undo')]]));
   } catch (err) { toast(message(err)); }
 }
+// Code kept in the library: verd's own and the user's.
+export async function insertSnippet() {
+  const state = page;
+  if (!state?.path) return;
+  try {
+    const {snippets} = await request('snippets',[state.lang]);
+    if (page !== state) return;
+    if (!snippets.length) return toast('No snippets for this language yet. Add one with: verd snippet add');
+    offer($('editor'),snippets.map(s => s.description ? s.name + ' · ' + s.description : s.name),-1,i => state.editor.insert(snippets[i].code));
+  } catch (err) { toast(message(err)); }
+}
 export const stressTest = () => page?.bench?.stress();
 // Timed practice: open, start solving, set the clock.
 export async function solveIn(target, minutes) {
@@ -524,6 +545,7 @@ async function run() {
       state.editor?.diagnostics(state.result?.diagnostics);
     }
     actionBar();
+    window.dispatchEvent(new Event('verd:ran'));
   }
 }
 // The stress test broke this very code: no sample can make up for that, until it changes.

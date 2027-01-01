@@ -49,7 +49,10 @@ func (m Model) cmProblems() []cf.Problem {
 	if m.sess == nil {
 		return nil
 	}
-	return m.contestProblems(cf.Contest{ID: m.sess.ContestID})
+	if !m.sess.IsRound() {
+		return m.contestProblems(cf.Contest{ID: m.sess.ContestID})
+	}
+	return m.roundProblems()
 }
 
 // cmCurrent is the position of the open Problem in cmProblems, -1 if it is not one of them.
@@ -114,12 +117,12 @@ func (m Model) cmSwitch(p cf.Problem) (Model, tea.Cmd) {
 		if m.run != nil && !m.run.running {
 			mem.run = m.run
 		}
-		m.cm.mem[m.open.Index] = mem
+		m.cm.mem[m.sess.Key(*m.open)] = mem
 	}
 	m.tab, m.openTab = 0, 0
 	nm, cmd := m.openProblem(p)
 	m = nm.(Model)
-	mem := m.cm.mem[p.Index]
+	mem := m.cm.mem[m.sess.Key(p)]
 	m.run, m.tsel, m.pane = mem.run, mem.tsel, mem.pane
 	m = m.cmSave()
 	if m.editorOpen && m.deps.Edit != nil { // the open editor pane follows
@@ -133,7 +136,7 @@ func (m Model) cmSwitch(p cf.Problem) (Model, tea.Cmd) {
 // cmRestoreScroll puts back the scroll of a Problem switched back to, once its statement is laid out.
 func (m Model) cmRestoreScroll() Model {
 	if m.cmOn() && m.open != nil {
-		if mem, ok := m.cm.mem[m.open.Index]; ok {
+		if mem, ok := m.cm.mem[m.sess.Key(*m.open)]; ok {
 			m.scroll = mem.scroll
 		}
 	}
@@ -147,7 +150,7 @@ func (m Model) cmTick() Model {
 		if m.cm.stats == nil {
 			m.cm.stats = session.Stats{}
 		}
-		ps := m.cm.stats.Of(m.open.Index)
+		ps := m.cm.stats.Of(m.sess.Key(*m.open))
 		if ps.FirstOpen == 0 {
 			ps.FirstOpen = m.clock().Unix()
 		}
@@ -167,10 +170,14 @@ func (m Model) cmCountRun(verdict string) Model {
 	if m.cm.stats == nil {
 		m.cm.stats = session.Stats{}
 	}
-	ps := m.cm.stats.Of(m.open.Index)
-	ps.Runs++
-	if verdict == "AC" {
-		ps.Green++
+	key := m.sess.Key(*m.open)
+	if verdict == "partial" { // some of the tests: neither a pass nor a failed run
+		m.cm.stats.Of(key).Runs++
+	} else {
+		m.cm.stats.Ran(key, verdict == "AC", m.clock())
+	}
+	if m.sess.IsRound() {
+		m.sessResult = session.ScoreRound(*m.sess, m.cm.stats)
 	}
 	return m.cmSave()
 }
@@ -335,6 +342,9 @@ func (m Model) railProblems(w int, compact bool) []string {
 			mark = st.Accent.Render("▸")
 		}
 		idx := p.Index
+		if m.sess.IsRound() {
+			idx = session.Letter(i)
+		}
 		if i == cur {
 			idx = st.Accent.Bold(true).Render(idx)
 		}
@@ -407,7 +417,7 @@ func (m Model) railGlyph(p cf.Problem) string {
 	}
 	for _, r := range m.sessResult.Rows {
 		switch {
-		case r.Index != p.Index:
+		case r.Index != m.sess.Key(p):
 		case r.Solved:
 			return st.Good.Render("✓")
 		case r.Wrong > 0:
@@ -467,7 +477,11 @@ func (m Model) railMouse(msg tea.Msg) (Model, tea.Msg, tea.Cmd, bool) {
 // cmHeader replaces the tab bar in contest mode: the contest and its clock.
 func (m Model) cmHeader(w int) string {
 	st := m.styles()
-	left := st.PillOn.Render(logo) + " " + st.PillOn.Render(" contest ") + " " + st.Accent.Render(clean(m.sess.Name))
+	kind := "contest"
+	if m.sess.IsRound() {
+		kind = "round"
+	}
+	left := st.PillOn.Render(logo) + " " + st.PillOn.Render(" "+kind+" ") + " " + st.Accent.Render(clean(m.sess.Name))
 	right := st.Warn.Render(m.sessLine())
 	gap := w - xansi.StringWidth(left) - xansi.StringWidth(right) - 1
 	if gap < 1 {
@@ -479,8 +493,12 @@ func (m Model) cmHeader(w int) string {
 // cmProblemsForReport lists the session's Problems for session.Report.
 func (m Model) cmProblemsForReport() []session.Problem {
 	var out []session.Problem
-	for _, p := range m.cmProblems() {
-		out = append(out, session.Problem{Index: p.Index, Name: p.Name, URL: p.URL()})
+	for i, p := range m.cmProblems() {
+		name := p.Index
+		if m.sess.IsRound() {
+			name = session.Letter(i)
+		}
+		out = append(out, session.Problem{Key: m.sess.Key(p), Index: name, Name: p.Name, URL: p.URL()})
 	}
 	return out
 }

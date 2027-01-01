@@ -65,11 +65,13 @@ _verd_complete() {
     cword=$COMP_CWORD
 
     case "${words[1]}" in
-        api|redo|replay|stats)
+        api|contest|redo|replay|round|stats)
             if [[ "$cword" -eq 2 ]]; then
                 case "${words[1]}" in
+                    contest) COMPREPLY=($(compgen -W "status list start end" -- "$cur")) ;;
+                    round) COMPREPLY=($(compgen -W "status start pass end" -- "$cur")) ;;
                     stats) COMPREPLY=($(compgen -W "export" -- "$cur")) ;;
-                    api) COMPREPLY=($(compgen -W "list problem edit read save test doctor stats" -- "$cur")) ;;
+                    api) COMPREPLY=($(compgen -W "list problem edit read save test doctor stats contests contest round" -- "$cur")) ;;
                     redo) COMPREPLY=($(compgen -W "list add later done export" -- "$cur")) ;;
                     replay) COMPREPLY=($(compgen -W "list show run forget" -- "$cur")) ;;
                 esac
@@ -105,7 +107,7 @@ _verd_complete() {
             ;;
         *)
             if [[ "$cword" -eq 1 ]]; then
-                COMPREPLY=($(compgen -W "init setup learn redo replay api stats lang open config test stress snippet editorial help submit update uninstall daily sync login logout keys themes doctor completions schema version" -- "$cur"))
+                COMPREPLY=($(compgen -W "init setup learn redo replay contest round api stats lang open pair config test stress snippet editorial help submit update uninstall daily sync login logout keys themes doctor completions schema version" -- "$cur"))
             fi
             ;;
     esac
@@ -129,7 +131,9 @@ _verd() {
             local commands=(
                 "init:write config and Templates"
                 "setup:guided setup"
-                "stats:export a local progress card"
+                "stats:show progress or export a card"
+                "contest:take a contest, virtual or live"
+                "round:timed round of problems"
                 "api:query from an editor"
                 "replay:rerun a saved failure"
                 "redo:schedule another attempt"
@@ -146,6 +150,7 @@ _verd() {
                 "uninstall:remove verd"
                 "schema:config schema"
                 "open:open a problem URL"
+                "pair:connect the browser companion"
                 "daily:daily pick"
                 "sync:sync solved marks"
                 "login:save browser session"
@@ -168,12 +173,20 @@ _verd() {
                     local subcmds=(list show run forget)
                     _describe "operation" subcmds
                     ;;
+                contest)
+                    local subcmds=(status list start end)
+                    _describe "operation" subcmds
+                    ;;
+                round)
+                    local subcmds=(status start pass end)
+                    _describe "operation" subcmds
+                    ;;
                 stats)
                     local subcmds=(export)
                     _describe "operation" subcmds
                     ;;
                 api)
-                    local subcmds=(list problem edit read save test doctor stats)
+                    local subcmds=(list problem edit read save test doctor stats contests contest round)
                     _describe "operation" subcmds
                     ;;
                 lang)
@@ -249,9 +262,13 @@ complete -c verd -n "__fish_seen_subcommand_from" -f
 complete -c verd -n "__fish_use_subcommand_only" -f
 
 # Main commands
-complete -c verd -n "__fish_use_subcommand_only" -a "stats" -d "export a local progress card"
+complete -c verd -n "__fish_use_subcommand_only" -a "stats" -d "show progress or export a card"
 complete -c verd -n "__fish_seen_subcommand_from stats" -a "export"
-complete -c verd -n "__fish_seen_subcommand_from api" -a "list problem edit read save test doctor stats"
+complete -c verd -n "__fish_seen_subcommand_from api" -a "list problem edit read save test doctor stats contests contest round"
+complete -c verd -n "__fish_use_subcommand_only" -a "contest" -d "take a contest, virtual or live"
+complete -c verd -n "__fish_seen_subcommand_from contest" -a "status list start end"
+complete -c verd -n "__fish_use_subcommand_only" -a "round" -d "timed round of problems"
+complete -c verd -n "__fish_seen_subcommand_from round" -a "status start pass end"
 complete -c verd -n "__fish_use_subcommand_only" -a "api" -d "query from an editor"
 complete -c verd -n "__fish_seen_subcommand_from replay" -a "list show run forget"
 complete -c verd -n "__fish_use_subcommand_only" -a "replay" -d "rerun a saved failure"
@@ -270,6 +287,7 @@ complete -c verd -n "__fish_use_subcommand_only" -a "submit" -d "submit solution
 complete -c verd -n "__fish_use_subcommand_only" -a "update" -d "update verd"
 complete -c verd -n "__fish_use_subcommand_only" -a "uninstall" -d "remove verd"
 complete -c verd -n "__fish_use_subcommand_only" -a "open" -d "open a problem URL"
+complete -c verd -n "__fish_use_subcommand_only" -a "pair" -d "connect the browser companion"
 complete -c verd -n "__fish_use_subcommand_only" -a "daily" -d "daily pick"
 complete -c verd -n "__fish_use_subcommand_only" -a "sync" -d "sync solved marks"
 complete -c verd -n "__fish_use_subcommand_only" -a "login" -d "save browser session"

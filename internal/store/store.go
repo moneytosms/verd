@@ -578,20 +578,32 @@ func (s *Store) AllSubmissions() ([]cf.Submission, error) {
 // Session returns the running contest session, nil if none.
 func (s *Store) Session() (*session.Session, error) {
 	var x session.Session
-	err := s.db.QueryRow("SELECT contest_id, name, mode, start_at, end_at FROM session WHERE id = 1").Scan(&x.ContestID, &x.Name, &x.Mode, &x.Start, &x.End)
+	var problems string
+	err := s.db.QueryRow("SELECT contest_id, name, mode, start_at, end_at, problems FROM session WHERE id = 1").Scan(&x.ContestID, &x.Name, &x.Mode, &x.Start, &x.End, &problems)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	return &x, nil
+	if problems != "" {
+		err = json.Unmarshal([]byte(problems), &x.Problems)
+	}
+	return &x, err
 }
 
 // SaveSession starts (or replaces) the contest session.
 func (s *Store) SaveSession(x session.Session) error {
-	_, err := s.db.Exec(`INSERT OR REPLACE INTO session(id, contest_id, name, mode, start_at, end_at) VALUES(1,?,?,?,?,?)`,
-		x.ContestID, x.Name, x.Mode, x.Start, x.End)
+	problems := ""
+	if len(x.Problems) > 0 {
+		b, err := json.Marshal(x.Problems)
+		if err != nil {
+			return err
+		}
+		problems = string(b)
+	}
+	_, err := s.db.Exec(`INSERT OR REPLACE INTO session(id, contest_id, name, mode, start_at, end_at, problems) VALUES(1,?,?,?,?,?,?)`,
+		x.ContestID, x.Name, x.Mode, x.Start, x.End, problems)
 	return err
 }
 
@@ -609,13 +621,57 @@ func (s *Store) SessionStats() (session.Stats, error) {
 	return st, json.Unmarshal([]byte(raw), &st)
 }
 
-// SaveSessionStats records the running session's stats; without a session it does nothing.
+// SaveSessionStats adds st to the running session's stats; without a session it does nothing.
+// An editor can record runs while the TUI counts seconds, so it merges rather than replaces.
 func (s *Store) SaveSessionStats(st session.Stats) error {
-	b, err := json.Marshal(st)
+	return s.UpdateSessionStats(func(saved session.Stats) { saved.Merge(st) })
+}
+
+// UpdateSessionStats changes the running session's stats under the write lock.
+func (s *Store) UpdateSessionStats(change func(session.Stats)) error {
+	ctx := context.Background()
+	conn, err := s.db.Conn(ctx)
 	if err != nil {
 		return err
 	}
-	_, err = s.db.Exec("UPDATE session SET stats = ? WHERE id = 1", string(b))
+	defer conn.Close()
+	if _, err := conn.ExecContext(ctx, "BEGIN IMMEDIATE"); err != nil {
+		return err
+	}
+	err = func() error {
+		var raw string
+		err := conn.QueryRowContext(ctx, "SELECT stats FROM session WHERE id = 1").Scan(&raw)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		st := session.Stats{}
+		if raw != "" {
+			if err := json.Unmarshal([]byte(raw), &st); err != nil {
+				return err
+			}
+		}
+		change(st)
+		b, err := json.Marshal(st)
+		if err != nil {
+			return err
+		}
+		_, err = conn.ExecContext(ctx, "UPDATE session SET stats = ? WHERE id = 1", string(b))
+		return err
+	}()
+	if err != nil {
+		conn.ExecContext(ctx, "ROLLBACK")
+		return err
+	}
+	_, err = conn.ExecContext(ctx, "COMMIT")
+	return err
+}
+
+// SaveMeta stores value under key.
+func (s *Store) SaveMeta(key, value string) error {
+	_, err := s.db.Exec("INSERT OR REPLACE INTO meta(key, value) VALUES(?,?)", key, value)
 	return err
 }
 

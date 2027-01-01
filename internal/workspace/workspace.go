@@ -62,6 +62,14 @@ func (w Workspace) Resolve(path string, langs map[string]config.Lang) (Ref, erro
 		return Ref{}, err
 	}
 	rel, err := filepath.Rel(root, abs)
+	if err == nil && strings.HasPrefix(rel, "..") {
+		// Neovim names files by their real path, so a workspace behind a symlink looks like another place.
+		if real, e := filepath.EvalSymlinks(root); e == nil {
+			if r, e := filepath.Rel(real, abs); e == nil && !strings.HasPrefix(r, "..") {
+				rel, abs = r, filepath.Join(root, r)
+			}
+		}
+	}
 	if err != nil || strings.HasPrefix(rel, "..") {
 		return Ref{}, fmt.Errorf("%s is not inside the workspace %s", path, root)
 	}

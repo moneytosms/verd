@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/moneytosms/verd/internal/cf"
 	"github.com/moneytosms/verd/internal/config"
@@ -138,5 +139,6 @@ func apiTest(ctx context.Context, cfg config.Config, s *store.Store, path string
 	if r.Verdict == "" || (r.Verdict == runner.AC && r.Total != len(prep.spec.Tests)) {
 		return r, problemError("runner", errors.New("incomplete test run"))
 	}
+	recordRun(s, ref, r.Verdict == runner.AC, time.Now())
 	return r, nil
 }

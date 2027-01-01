@@ -61,6 +61,7 @@
     <button data-icon="library" data-view="library" aria-pressed="false">Problems</button>
     <button data-icon="save" data-view="saved" aria-pressed="false">Saved</button>
     <button data-icon="clock" data-view="recent" aria-pressed="false">Recent</button>
+    <button data-icon="contest" data-page="contests" id="goContests" aria-pressed="false">Contests</button>
     <button data-icon="redo" data-page="practice" id="practice" aria-pressed="false">Review</button>
     <button data-icon="chart" data-page="stats" id="stats" aria-pressed="false">Progress</button>
     <div class="spacer"></div>
@@ -124,6 +125,7 @@
       </div>
       <div id="detail" hidden></div>
     </article>
+    <section id="contests" class="page" tabindex="-1" aria-label="Contests" hidden></section>
     <section id="dashboard" class="page" tabindex="-1" aria-label="Progress" hidden></section>
     <section id="review" class="page" tabindex="-1" aria-label="Review" hidden></section>
   </main>
@@ -191,6 +193,20 @@
         <p>The extension opens the problem you are reading in verd. Turn on the connection, then type the port and key into the extension. A new key replaces the old one. Keep it private.</p>
         <div class="actions"><button id="enableBrowser" class="secondary">Turn on</button><button id="pair" class="secondary">Show a new key</button></div>
         <pre id="pairing" role="status"></pre>
+        <label class="toggle"><input type="checkbox" id="autoSubmit"> Press Submit for me</label>
+        <p id="autoStatus" class="quiet" role="status">When you submit from verd, the extension fills in the judge's page in your browser and presses Submit. Turn on Auto-submit in the extension too. The terminal uses the same setting.</p>
+      </details>
+      <details id="directSubmit">
+        <summary>Submit without a browser (experimental)</summary>
+        <p>verd can post to Codeforces itself, with the session of a browser where you are signed in. Codeforces can treat that as automation, and restrict or ban an account for it. It can also stop working at any time. Use it on your own account at your own risk. Connecting the extension is the safer way.</p>
+        <p class="quiet">In that browser, open codeforces.com/problemset/submit, then the developer tools, Network. Reload, choose the first request and copy these two request headers.</p>
+        <form id="loginForm">
+          <label class="field">Cookie<input type="password" id="loginCookie" autocomplete="off" spellcheck="false"></label>
+          <label class="field">User-Agent<input type="text" id="loginAgent" autocomplete="off" spellcheck="false"></label>
+          <div class="actions"><button id="saveLogin" class="secondary">Save the session</button></div>
+        </form>
+        <label class="toggle"><input type="checkbox" id="directMode"> Submit directly</label>
+        <p id="directStatus" class="quiet" role="status">The session is a password: it is kept in your system keyring, or in a private file without one. The terminal uses the same setting.</p>
       </details>
     </section>
   </dialog>

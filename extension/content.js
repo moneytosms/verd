@@ -3,10 +3,12 @@
   const p = Verd.locate(location.href);
   const submit =
     location.origin === "https://codeforces.com" &&
-    /^\/(?:contest\/\d+|problemset)\/submit(?:\/[A-Z0-9]+)?\/?$/.test(
+    /^\/(?:(?:contest|gym)\/\d+|problemset)\/submit(?:\/[A-Z0-9]+)?\/?$/.test(
       location.pathname,
     );
-  if (!p && !submit) return;
+  const task = Verd.csesTarget(location.href);
+  const result = Verd.isCsesResult(location.href);
+  if (!p && !submit && !task && !result) return;
   const send = (type, props = {}) =>
     api.runtime.sendMessage({ type, ...props });
   const root = document.documentElement;
@@ -81,6 +83,11 @@
   async function launch(b) {
     // A page cannot trigger a copy by rewriting a select in the shared DOM.
     if (selectedClient === "nvim") return copyCommand(true);
+    if (selectedClient === "vscode") {
+      message.textContent = "Opening VS Code…";
+      location.assign(Verd.vscodeURL(p));
+      return;
+    }
     b.disabled = true;
     message.textContent = "Connecting…";
     fallback.hidden = true;
@@ -126,76 +133,184 @@
       launch(openButton).catch(() => {});
     }
   });
-  function offerFill() {
+  function submitForm() {
     const area = document.querySelector('textarea[name="source"]');
     const form = area?.form;
     const lang = form?.querySelector('select[name="programTypeId"]');
     const q = form?.querySelector(
       '[name="submittedProblemCode"],[name="submittedProblemIndex"]',
     );
-    if (!area || !lang || !q) return;
-    const tools = container(lang);
-    button(tools, "Fill from Verd", async (b) => {
-      const selected = q.value.trim();
-      const target = Verd.submitTarget(location.href, selected);
-      if (!target) {
-        b.textContent = "Choose the problem first";
-        return;
-      }
-      const code =
-        q.name === "submittedProblemCode"
-          ? target.contest + target.index
-          : target.index;
-      const ace = form.querySelector("#editor");
-      if (
-        (selected && selected !== code) ||
-        area.value.trim() ||
-        area.disabled ||
-        area.readOnly ||
-        (!area.getClientRects().length && !ace?.getClientRects().length)
-      ) {
-        b.textContent = "Use an empty, visible source box and matching problem";
-        return;
-      }
-      const r = await send("fill", { selected });
-      if (r.error) {
-        b.textContent = r.error;
-        return;
-      }
-      if (
-        r.contest !== target.contest ||
-        r.index !== target.index ||
-        q.value.trim() !== selected ||
-        ![...lang.options].some((o) => o.value === String(r.compiler)) ||
-        area.value.trim() ||
-        !area.isConnected
-      ) {
-        b.textContent = "Check problem and language. Paste manually.";
-        return;
-      }
-      q.value = code;
-      if (q.value !== code) {
-        b.textContent = "Select the matching problem";
-        return;
-      }
-      q.dispatchEvent(new Event("change", { bubbles: true }));
-      lang.value = String(r.compiler);
-      lang.dispatchEvent(new Event("change", { bubbles: true }));
-      if (
-        !area.isConnected ||
-        area.value.trim() ||
-        q.value !== code ||
-        lang.value !== String(r.compiler)
-      ) {
-        b.textContent = "Form changed. Paste manually.";
-        return;
-      }
-      area.value = r.source;
-      area.dispatchEvent(new Event("input", { bubbles: true }));
-      area.dispatchEvent(new Event("change", { bubbles: true }));
-      b.textContent = "Filled by Verd · review before submitting";
+    if (area && lang && q) return { area, form, lang, q };
+  }
+  // Put the Solution in the form, or say why not. Nothing is submitted here.
+  async function fillForm({ area, form, lang, q }, type) {
+    const selected = q.value.trim();
+    const target = Verd.submitTarget(location.href, selected);
+    if (!target) return { error: "Choose the problem first" };
+    const code =
+      q.name === "submittedProblemCode"
+        ? target.contest + target.index
+        : target.index;
+    const ace = form.querySelector("#editor");
+    if (
+      (selected && selected !== code) ||
+      area.value.trim() ||
+      area.disabled ||
+      area.readOnly ||
+      (!area.getClientRects().length && !ace?.getClientRects().length)
+    )
+      return {
+        error: "Use an empty, visible source box and matching problem",
+      };
+    const r = await send(type, { selected });
+    if (r.error) return { error: r.error, unclaimed: true };
+    if (
+      r.contest !== target.contest ||
+      r.index !== target.index ||
+      q.value.trim() !== selected ||
+      ![...lang.options].some((o) => o.value === String(r.compiler)) ||
+      area.value.trim() ||
+      !area.isConnected
+    )
+      return { error: "Check problem and language. Paste manually." };
+    q.value = code;
+    if (q.value !== code) return { error: "Select the matching problem" };
+    q.dispatchEvent(new Event("change", { bubbles: true }));
+    lang.value = String(r.compiler);
+    lang.dispatchEvent(new Event("change", { bubbles: true }));
+    if (
+      !area.isConnected ||
+      area.value.trim() ||
+      q.value !== code ||
+      lang.value !== String(r.compiler)
+    )
+      return { error: "Form changed. Paste manually." };
+    area.value = r.source;
+    area.dispatchEvent(new Event("input", { bubbles: true }));
+    area.dispatchEvent(new Event("change", { bubbles: true }));
+    const text = (s) => s.replace(/\r\n?/g, "\n");
+    return {
+      intact: () =>
+        area.isConnected &&
+        q.value === code &&
+        lang.value === String(r.compiler) &&
+        text(area.value) === text(r.source),
+    };
+  }
+  function offerFill() {
+    const parts = submitForm();
+    if (!parts) return;
+    button(container(parts.lang), "Fill from Verd", async (b) => {
+      const { error } = await fillForm(parts, "fill");
+      b.textContent = error || "Filled by Verd · review before submitting";
     });
   }
+  function fillTask(form, r) {
+    const file = form.querySelector('input[type="file"]');
+    const lang = form.querySelector('select[name="lang"]');
+    const name = Verd.csesLanguages[r.ext];
+    const option =
+      lang && [...lang.options].find((o) => o.value === name || o.text === name);
+    if (!file || !option)
+      return { error: "Choose the language and paste manually." };
+    const files = new DataTransfer();
+    files.items.add(new File([r.source], "main." + r.ext));
+    file.files = files.files;
+    file.dispatchEvent(new Event("change", { bubbles: true }));
+    lang.value = option.value;
+    lang.dispatchEvent(new Event("change", { bubbles: true }));
+    return {
+      intact: () =>
+        file.isConnected &&
+        file.files.length === 1 &&
+        lang.value === option.value,
+    };
+  }
+  // The judge may run its own check before it enables Submit. Wait for it, and
+  // never enable the button or answer the check ourselves.
+  function cleared(form) {
+    const answers = form.querySelectorAll('[name="cf-turnstile-response"]');
+    const boxes = form.querySelectorAll(".turnstile-container, .cf-turnstile");
+    if (answers.length) return [...answers].every((a) => a.value);
+    return ![...boxes].some((box) => box.childElementCount);
+  }
+  let autoStarted = false;
+  async function autoSubmit() {
+    if (autoStarted) return;
+    const parts = submitForm();
+    const form =
+      parts?.form ||
+      (task && document.querySelector('input[type="file"]')?.form);
+    const press = form?.querySelector(
+      'input[type="submit"], button[type="submit"]',
+    );
+    if (!press) return; // Not signed in, or a browser check is in the way.
+    autoStarted = true;
+    let filled;
+    if (task) {
+      const r = await send("auto");
+      filled = r.error ? { error: r.error, unclaimed: true } : fillTask(form, r);
+    } else filled = await fillForm(parts, "auto");
+    if (filled.unclaimed) {
+      // You opened this page yourself. Leave it alone.
+      autoStarted = false;
+      return;
+    }
+    const note = document.createElement("span");
+    note.dataset.verdUi = "";
+    note.setAttribute("role", "status");
+    press.after(note);
+    if (filled.error) {
+      note.textContent = "Verd did not submit: " + filled.error;
+      return;
+    }
+    const until = Date.now() + 90000;
+    while (press.disabled || !cleared(form)) {
+      note.textContent = "Verd is waiting for the site's check…";
+      if (Date.now() > until) {
+        note.textContent = "Filled by Verd. Press Submit to finish.";
+        return;
+      }
+      await new Promise((done) => setTimeout(done, 250));
+    }
+    if (!filled.intact()) {
+      note.textContent = "The form changed, so Verd did not submit it.";
+      return;
+    }
+    note.textContent = "Submitted by Verd";
+    // Only the result of a submit that Verd made is read, and only in this tab.
+    if (task)
+      sessionStorage.setItem(
+        "verd-submitted",
+        JSON.stringify({ contest: task.contest, at: Date.now() }),
+      );
+    press.click();
+  }
+  // CSES has no public feed of results, so its own page has to say.
+  function readResult() {
+    let sent;
+    try {
+      sent = JSON.parse(sessionStorage.getItem("verd-submitted"));
+    } catch {}
+    if (!sent || !(Date.now() - sent.at < 300000)) return;
+    const since = Date.now();
+    const look = setInterval(() => {
+      const verdict = Verd.csesVerdict(
+        [...document.querySelectorAll("tr")]
+          .filter((row) => row.cells.length === 2)
+          .map((row) => [...row.cells].map((c) => c.textContent)),
+      );
+      if (verdict) {
+        clearInterval(look);
+        sessionStorage.removeItem("verd-submitted");
+        send("verdict", { contest: sent.contest, verdict }).catch(() => {});
+      } else if (Date.now() - since > 20000) {
+        clearInterval(look);
+        location.reload();
+      }
+    }, 500);
+  }
+  if (result) return readResult();
   async function refresh() {
     const id = ++epoch;
     const prefs = await send("prefs");
@@ -213,6 +328,7 @@
     const hideTags = p?.source === "cf" && prefs.blind;
     root.classList.toggle("verd-blind", !!hideTags && !show);
     if (submit && prefs.fill) offerFill();
+    if ((submit || task) && prefs.auto) autoSubmit().catch(() => {});
     if (!p) return;
     const title = document.querySelector(
       p.source === "cf"
@@ -237,6 +353,7 @@
           auto: "Auto",
           ...Verd.clients,
           nvim: "Neovim · copy",
+          vscode: "VS Code",
         })) {
           destination.add(new Option(label, key));
         }

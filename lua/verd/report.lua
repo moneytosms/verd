@@ -52,6 +52,37 @@ function M.test(result, quickfix)
   return lines
 end
 
+function M.stress(result)
+  local lines = { ({
+    limit = "No difference found",
+    mismatch = "Counterexample: the answers differ",
+    ["solution-re"] = "Counterexample: the Solution crashed",
+    ["solution-tle"] = "Counterexample: the Solution ran out of time",
+    error = "A helper failed",
+  })[result.kind] or result.kind }
+  table.insert(lines, ("%d inputs in %.1f s"):format(result.iterations or 0, (result.time_ms or 0) / 1000))
+  if (result.detail or "") ~= "" then block(lines, "Detail", result.detail) end
+  if result.kind ~= "limit" and result.kind ~= "error" then
+    block(lines, "Input", result.input)
+    if result.kind == "mismatch" then
+      block(lines, "Expected", result.expected)
+      block(lines, "Actual", result.actual)
+    end
+    table.insert(lines, "Use :VerdAddTest in the Solution to keep this as a Custom Test.")
+  end
+  return lines
+end
+
+function M.big(result)
+  if result.status == "unclear" then
+    return { "Verd could not work out a large input for this Problem.", "Check the limits by hand." }
+  end
+  return {
+    (result.status == "slow" and "Too slow" or "Fast enough") .. " on the largest input Verd could make",
+    ("%d ms of %d ms  (%s = %d). The answer was not checked."):format(result.time_ms, result.limit_ms, result.name, result.n),
+  }
+end
+
 function M.problem(result)
   local lines = { result.id .. "  " .. result.name, result.url or "", "" }
   vim.list_extend(lines, vim.split(result.statement or "", "\n", { plain = true }))
@@ -78,6 +109,43 @@ function M.doctor(result)
   for _, check in ipairs(result.checks or {}) do
     table.insert(lines, ("[%s] %s: %s"):format(check.level, check.name, check.detail))
   end
+  return lines
+end
+
+-- A duration in seconds as h:mm:ss.
+function M.clock(s)
+  s = math.max(0, math.floor(s + 0.5))
+  return ("%d:%02d:%02d"):format(math.floor(s / 3600), math.floor(s / 60) % 60, s % 60)
+end
+
+-- skew is verd's clock less ours, in seconds.
+function M.left(session, skew)
+  local now = os.time() + (skew or 0)
+  if now < session.start then return "starts in " .. M.clock(session.start - now) end
+  local stop = session["end"] or 0
+  if stop == 0 then return M.clock(now - session.start) .. " so far" end
+  if now >= stop then return "time is up" end
+  return M.clock(stop - now) .. " left"
+end
+
+function M.contest(s, skew)
+  if not s.active and not s.mode then
+    return { "No contest or round is running.", "Use :VerdContest or :VerdRound to start one." }
+  end
+  local lines = { s.name, ("%s  %s  %s"):format(s.mode, s.active and M.left(s, skew) or "ended", s.score or ""), "" }
+  for _, p in ipairs(s.problems or {}) do
+    local mark = ({ solved = "✓", attempted = "✗" })[p.status] or "·"
+    table.insert(lines, ("%s %-3s %-10s %-10s %s"):format(mark, p.label, p.id, p.result, p.name))
+  end
+  local standing = s.standing
+  if standing and standing.found then
+    vim.list_extend(lines, { "", ("Rank %d of %d"):format(standing.rank, standing.total) })
+    for _, r in ipairs(standing.rows or {}) do
+      table.insert(lines, ("%s%6d  %-24s %g"):format(r.rank == standing.rank and ">" or " ", r.rank, r.handle, r.points))
+    end
+  end
+  if (s.note or "") ~= "" then vim.list_extend(lines, { "", "Not refreshed: " .. s.note }) end
+  if (s.report or "") ~= "" then vim.list_extend(lines, { "", "Report: " .. s.report }) end
   return lines
 end
 

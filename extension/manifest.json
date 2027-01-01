@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Verd companion",
-  "description": "Open problems in your local Verd session and choose optional practice tools.",
-  "version": "0.2.0",
+  "description": "Open problems in Verd, submit from your editor, and choose optional practice tools.",
+  "version": "0.3.0",
   "permissions": ["storage"],
   "optional_permissions": ["alarms", "notifications"],
   "host_permissions": ["https://codeforces.com/*", "https://cses.fi/*"],

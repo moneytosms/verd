@@ -42,6 +42,8 @@ It prints `ok`, `warn` or `fail` for your config, handle, workspace, the compile
 ## Submitting
 
 - **Nothing is copied**: install `wl-copy`, `xclip`, `xsel` (Linux) or use a terminal with OSC 52; verd prints the URL when no tool is found.
+- **Auto submit opens the page but nothing happens**: turn on **Auto-submit** in the extension's popup, reload the extension after updating it, and use its **Check** button. Run `verd pair` again if the key was replaced. Your code is on the clipboard, so you can paste it meanwhile.
+- **Auto submit says the port is in use**: another verd is open. Submit from that one, or close it.
 - **Direct mode falls back to the browser**: the status notes say why (an expired session, a Cloudflare check). `verd login` again, or use the default browser mode.
 
 ## Contests

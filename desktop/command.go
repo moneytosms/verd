@@ -99,9 +99,58 @@ func listFlags(args []string) bool {
 	return true
 }
 
+var (
+	contestID   = regexp.MustCompile(`^[1-9][0-9]{0,8}$`)
+	contestWhen = []string{"upcoming", "running", "past"}
+)
+
+func contestFlags(args []string) bool {
+	for len(args) > 0 {
+		if args[0] == "--refresh" {
+			args = args[1:]
+			continue
+		}
+		if len(args) < 2 {
+			return false
+		}
+		v := args[1]
+		switch args[0] {
+		case "--query":
+			if len(v) > 256 || strings.HasPrefix(v, "-") {
+				return false
+			}
+		case "--when":
+			if !slices.Contains(contestWhen, v) {
+				return false
+			}
+		case "--limit":
+			if !contestID.MatchString(v) {
+				return false
+			}
+		default:
+			return false
+		}
+		args = args[2:]
+	}
+	return true
+}
+
+// roundStart is the IDs and then --minutes, --name and --start with a value each.
+func roundStart(args []string) bool {
+	n := 0
+	for n < len(args) && problemID.MatchString(args[n]) {
+		n++
+	}
+	rest := args[n:]
+	return n > 0 && len(rest) == 6 && rest[0] == "--minutes" && lineNumber.MatchString(rest[1]) &&
+		rest[2] == "--name" && !strings.HasPrefix(rest[3], "-") && rest[4] == "--start" && unixTime.MatchString(rest[5])
+}
+
+var unixTime = regexp.MustCompile(`^[1-9][0-9]{0,10}$`)
+
 // Only fixed command families, never shell text, executables or env from WebKit.
 func command(action string, args []string) ([]string, bool) {
-	if len(args) > 13 {
+	if len(args) > 17 {
 		return nil, false
 	}
 	for _, s := range args {
@@ -118,6 +167,14 @@ func command(action string, args []string) ([]string, bool) {
 		valid = n == 1 && target(args[0])
 	case "doctor", "stats", "catalog", "insights", "syncHistory":
 		valid = n == 0
+	case "contests":
+		valid = contestFlags(args)
+	case "contest":
+		valid = n == 1 && (args[0] == "status" || args[0] == "end") || n == 2 && args[0] == "status" && args[1] == "--refresh" ||
+			(n == 2 || n == 3 && args[2] == "--practice") && args[0] == "start" && contestID.MatchString(args[1])
+	case "round":
+		valid = n == 1 && args[0] == "end" || n > 1 && args[0] == "start" && roundStart(args[1:]) ||
+			(n == 2 || n == 3 && args[2] == "--undo") && args[0] == "pass" && problemID.MatchString(args[1])
 	case "mark":
 		valid = n == 2 && target(args[0]) && (args[1] == "solved" || args[1] == "clear")
 	case "account":
@@ -141,6 +198,8 @@ func command(action string, args []string) ([]string, bool) {
 		valid = (n == 2 && args[0] == "files" || args[0] == "run" && (n == 2 || n == 3 && args[2] == "--large")) && filepath.IsAbs(args[1])
 	case "template":
 		valid = n >= 2 && filepath.IsAbs(args[1]) && (n == 2 && (args[0] == "undo" || args[0] == "reset") || n == 3 && args[0] == "save" && lineNumber.MatchString(args[2]))
+	case "snippets":
+		valid = n == 1 && langName.MatchString(args[0])
 	case "learn":
 		valid = language(args)
 	case "redo":

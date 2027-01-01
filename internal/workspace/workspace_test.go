@@ -172,3 +172,26 @@ func TestNote(t *testing.T) {
 		t.Fatalf("EnsureNote must keep the existing note, got %q (%v)", w.Note(1900, "A"), err)
 	}
 }
+
+func TestResolveBehindASymlink(t *testing.T) {
+	dir := t.TempDir()
+	real, link := filepath.Join(dir, "real"), filepath.Join(dir, "link")
+	if err := os.Mkdir(real, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(real, link); err != nil {
+		t.Skip(err)
+	}
+	real, err := filepath.EvalSymlinks(real)
+	if err != nil {
+		t.Fatal(err)
+	}
+	langs := map[string]config.Lang{"cpp": {Ext: "cpp"}}
+	ref, err := New(link).Resolve(filepath.Join(real, "1900", "A", "main.cpp"), langs)
+	if err != nil || ref.Path != filepath.Join(link, "1900", "A", "main.cpp") {
+		t.Fatalf("%+v %v", ref, err)
+	}
+	if _, err := New(link).Resolve(filepath.Join(dir, "1900", "A", "main.cpp"), langs); err == nil {
+		t.Fatal("a file outside the workspace resolved")
+	}
+}

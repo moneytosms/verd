@@ -36,10 +36,11 @@ export function passedLevel() {
   const list = Object.entries(load('passed',{})).sort((a,b) => b[1] - a[1]).map(([id]) => lookup(id)?.rating).filter(Boolean).slice(0,7).sort((a,b) => a - b);
   return list[Math.floor(list.length / 2)] || 0;
 }
-export async function askDrill() {
+// count is how many problems to offer first; otherwise as many as last time.
+export async function askDrill(count) {
   const mine = ownLevel(await insights().catch(() => undefined));
   const choices = [...(mine ? [mine] : []),...levels];
-  const dialog = $('drill'), last = {level:mine ? 'My level' : 'Medium',topic:'',minutes:30,count:1,...load('drill',{})};
+  const dialog = $('drill'), last = {level:mine ? 'My level' : 'Medium',topic:'',minutes:30,count:1,...load('drill',{}),...(count && {count})};
   // Any other range, starting from the one that was chosen.
   const own = ['Other',...(last.range || (mine || levels[1]).slice(1))];
   choices.push(own);
