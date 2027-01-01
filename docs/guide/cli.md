@@ -75,6 +75,7 @@ Replace `FILE` with the solution path. [Practice exports](../practice.md) may co
 
 | Command | Does |
 | --- | --- |
+| `verd pair [--auto\|--manual]` | connect the browser extension, and choose whether it may press Submit for you |
 | `verd login` / `verd logout` | save or delete the browser session used by direct submit |
 | `verd sync [cses]` | pull solved CSES tasks into verd as marks |
 | `verd logout cses` | forget the CSES session |

@@ -19,6 +19,7 @@ import (
 	"github.com/moneytosms/verd/internal/creds"
 	"github.com/moneytosms/verd/internal/store"
 	"github.com/moneytosms/verd/internal/submit"
+	"github.com/moneytosms/verd/internal/submit/chrome"
 	"github.com/moneytosms/verd/internal/workspace"
 )
 
@@ -34,6 +35,7 @@ type submitter struct {
 	run          func(argv []string, stdin []byte) error // copy tool / opener
 	interval     time.Duration
 	timeout      time.Duration
+	patience     time.Duration // how long the companion gets before its absence is mentioned
 	// direct posts the Solution with the saved session; any error means "use the browser instead".
 	direct func(ctx context.Context, contest int, index string, compilerID int, src []byte) error
 }
@@ -48,7 +50,7 @@ func directSubmit(ctx context.Context, contest int, index string, compilerID int
 	if err != nil {
 		return err
 	}
-	doer, err := submit.NewChromeDoer()
+	doer, err := chrome.NewDoer()
 	if err != nil {
 		return err
 	}
@@ -58,8 +60,8 @@ func directSubmit(ctx context.Context, contest int, index string, compilerID int
 func newSubmitter(cfg config.Config, client *cf.Client, s *store.Store) *submitter {
 	return &submitter{
 		cfg: cfg, client: client, store: s, direct: directSubmit,
-		judge: startJudge,
-		env:   submit.Env{GOOS: runtime.GOOS, Getenv: os.Getenv, LookPath: exec.LookPath, Browser: cfg.Browser},
+		judge: startJudge, patience: 20 * time.Second,
+		env: submit.Env{GOOS: runtime.GOOS, Getenv: os.Getenv, LookPath: exec.LookPath, Browser: cfg.Browser},
 		run: func(argv []string, stdin []byte) error {
 			cmd := exec.Command(argv[0], argv[1:]...)
 			if stdin != nil {
@@ -107,9 +109,14 @@ func (s *submitter) begin(ctx context.Context, p cf.Problem, lang string) (*Star
 	if p.Source() != cf.SourceCF {
 		// No Verdict feed without a login: hand the Solution over, and the user marks it solved (m).
 		st := &Started{Problem: p, Text: string(src)}
+		taken := s.offer(st, lang, src, prefs)
 		exit := s.manualHandoff(ctx, st, src, prefs)
 		st.Status = "copied: submit it on " + cf.SourceName(p.Source()) + ", then press m on the Problem to mark it solved"
 		st.Notes = append(st.Notes, "verd cannot see the verdict here")
+		if taken != nil {
+			st.Status = "waiting for your browser to submit it..."
+			return s.companionUpdates(ctx, st, nil, taken), nil
+		}
 		if exit != nil {
 			return s.judgeUpdates(ctx, st, nil, exit), nil
 		}
@@ -150,11 +157,41 @@ func (s *submitter) begin(ctx context.Context, p cf.Problem, lang string) (*Star
 	if sent {
 		return s.track(ctx, st, tr, base), nil
 	}
-	if s.companion != nil {
-		s.companion.Offer(p, s.cfg.Lang[lang].CFCompilerID, src)
-	}
+	taken := s.offer(st, lang, src, prefs)
 	s.manualHandoff(ctx, st, src, prefs)
-	return s.track(ctx, st, tr, base), nil
+	s.track(ctx, st, tr, base)
+	return s.companionUpdates(ctx, st, st.Updates, taken), nil
+}
+
+// offer hands the Solution to the browser companion. It returns nil unless the
+// companion was asked to press Submit. Both the startup setting and the saved one
+// must say so, so switching it off applies at once.
+func (s *submitter) offer(st *Started, lang string, src []byte, prefs judgePreferences) <-chan struct{} {
+	auto := s.cfg.SubmitMode == "auto" && prefs.Mode == "auto" && !prefs.compact()
+	l := s.cfg.Lang[lang]
+	var taken <-chan struct{}
+	if s.companion != nil && !prefs.compact() {
+		taken = s.companion.Offer(bridge.Handoff{Problem: st.Problem, Compiler: l.CFCompilerID, Ext: l.Ext, Source: src, Auto: auto})
+	}
+	switch {
+	case !auto:
+		return nil
+	case taken != nil:
+		st.Notes = append(st.Notes, "your browser submits this one")
+	case s.companion == nil || !s.companion.Paired():
+		st.Notes = append(st.Notes, "auto submit is not connected: pair your browser (verd pair, or Settings > Pair browser)")
+	case st.Problem.Source() == cf.SourceCF && l.CFCompilerID <= 0:
+		st.Notes = append(st.Notes, "auto submit needs a Codeforces compiler ID: verd lang edit "+lang+" --cf-compiler-id ID")
+	default:
+		st.Notes = append(st.Notes, "auto submit could not use this file")
+	}
+	return taken
+}
+
+// companionUpdates adds what the companion did to the Verdict stream.
+func (s *submitter) companionUpdates(ctx context.Context, st *Started, raw <-chan submit.Update, taken <-chan struct{}) *Started {
+	st.Updates = submit.WithCompanion(ctx, raw, taken, s.patience)
+	return st
 }
 
 // track follows the new Submission, upserting each update into the store.

@@ -137,7 +137,7 @@ var helpDocs = []cmdDoc{
 	{
 		Name: "submit", Group: "The contest loop", Summary: "submit the Solution and track the Verdict",
 		Usage:    []string{"verd submit <file>"},
-		About:    "With submit_window=compact, uses a manual handoff to the bundled judge window or the regular browser, never direct submission. Otherwise in browser mode (default) copies the Solution to the clipboard, opens the Problem's submit page and tracks the new Submission. In direct mode (submit_mode = \"direct\", after verd login) it posts the Solution itself. Either way it follows the Submission until a final Verdict arrives and prints each status.",
+		About:    "With submit_window=compact, uses a manual handoff to the bundled judge window or the regular browser, never direct submission. Otherwise in browser mode (default) copies the Solution to the clipboard, opens the Problem's submit page and tracks the new Submission. In auto mode (submit_mode = \"auto\", after verd pair) the browser companion also fills the form and presses Submit in your own browser, whether or not the TUI is open. In direct mode (submit_mode = \"direct\", after verd login) it posts the Solution itself. Either way it follows the Submission until a final Verdict arrives and prints each status.",
 		Exit:     "0 only if the Submission was Accepted.",
 		Examples: []opt{{"verd submit ~/verd/1900/A/main.cpp", ""}},
 		See:      []string{"login", "config"},
@@ -232,6 +232,14 @@ var helpDocs = []cmdDoc{
 		Usage:    []string{"verd open <url>"},
 		About:    "Pass a Codeforces or CSES problem URL to an existing Verd session. No browser extension or HTTP listener is needed.",
 		Examples: []opt{{"verd open https://codeforces.com/contest/1900/problem/A", ""}},
+	},
+	{
+		Name: "pair", Group: "Accounts", Summary: "connect the browser companion",
+		Usage: []string{"verd pair [--auto|--manual]"},
+		About: "Shows a new private key, waits for the Verd browser extension to use it, then asks whether the browser may press Submit for you (submit_mode = \"auto\"). Sets extension_port when it is off. Your judge login stays in the browser. If verd is open, pair in Settings > Pair browser instead.",
+		Flags: []opt{{"--auto", "turn auto submit on without asking"}, {"--manual", "pair only, and turn auto submit off"}},
+		Exit:  "0 once paired, 1 if no browser connected within five minutes, 2 if the port is in use.",
+		See:   []string{"submit", "config"},
 	},
 	{
 		Name: "daily", Group: "The contest loop", Summary: "today's unsolved pick",

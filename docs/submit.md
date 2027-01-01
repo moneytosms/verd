@@ -1,17 +1,34 @@
 # Submitting
 
-`s` in the Problem view (or `verd submit <file>`) sends the Solution to Codeforces and tracks the result. There are two modes, set by `submit_mode`.
+`s` in the Problem view (or `verd submit <file>`) sends the Solution to Codeforces and tracks the result. There are three modes, set by `submit_mode`. The same setting applies in the TUI, the CLI, Desktop, VS Code and Neovim, except that Desktop treats `direct` as `browser`.
 
-| | `browser` (default) | `direct` (experimental) |
-| --- | --- | --- |
-| How | Copies the Solution, opens the submit page, you paste and press Submit. | verd posts the form itself. |
-| Credentials | None. | A saved browser session (`verd login`). |
-| Risk | None. | Account risk, see below. |
-| Verdict tracking | Yes | Yes |
+| | `browser` (default) | `auto` | `direct` (experimental) |
+| --- | --- | --- | --- |
+| How | Copies the Solution, opens the submit page, you paste and press Submit. | Opens the submit page; the [browser companion](../extension/README.md) fills it in and presses Submit. | verd posts the form itself. |
+| Credentials | None. | None. Uses the login already in your browser. | A saved browser session (`verd login`). |
+| Risk | None. | Low: one real page, in your browser, each time you submit. Codeforces does not endorse it. | Account risk, see below. |
+| Verdict tracking | Yes | Yes | Yes |
 
-With the optional [Verd companion](../extension/README.md), pair the running TUI and enable **Offer manual Codeforces fill**. Choose the matching problem and click **Fill from Verd** within two minutes of the handoff to set the source and language. Check both before pressing Submit yourself. If the page does not expose a compatible editor, use the normal clipboard workflow.
+To stay in `browser` mode but skip the paste, pair the [companion](../extension/README.md) and enable **Offer manual Codeforces fill**. Choose the matching problem and click **Fill from Verd** within two minutes of the handoff to set the source and language. Check both before pressing Submit yourself. If the page does not expose a compatible editor, use the normal clipboard workflow.
 
-Verdicts are tracked the same way in both modes: verd polls your public `user.status` for a Submission newer than the one it saw before you submitted, and shows `Testing on test 7`, `Accepted`, `Wrong answer on test 2`, and so on. Each update is saved, so the Problem is marked solved without a refresh. In the TUI the status opens in a Submission modal (`q` closes it, tracking continues) and ends with a green `✓ Accepted` or a red `✗ Wrong answer on test N`, plus time and memory. Tracking stops at a final Verdict or after 5 minutes.
+Verdicts are tracked the same way in every mode: verd polls your public `user.status` for a Submission newer than the one it saw before you submitted, and shows `Testing on test 7`, `Accepted`, `Wrong answer on test 2`, and so on. Each update is saved, so the Problem is marked solved without a refresh. In the TUI the status opens in a Submission modal (`q` closes it, tracking continues) and ends with a green `✓ Accepted` or a red `✗ Wrong answer on test N`, plus time and memory. Tracking stops at a final Verdict or after 5 minutes.
+
+## Auto submit
+
+1. Load the [companion](../extension/README.md#install-locally) in the browser where you are signed in to Codeforces or CSES.
+2. Close the TUI and run `verd pair`. It shows a port and a private key, waits for the browser, then asks whether the browser may press Submit for you. In the TUI, use **Settings > Pair browser** and set **Submit mode** to `auto`. Desktop has its own key: **Help > Connect the browser extension**.
+3. Enter the port and key in the companion's popup and turn on **Auto-submit**.
+
+From then on `s`, `verd submit FILE`, `:VerdSubmit`, **Verd: Submit** in VS Code and **Submit** in Desktop all do the same thing. Your browser opens the submit page, the companion fills the source and language, waits for the site's own check, and presses Submit. Your Solution is copied as well, so you can always finish by hand.
+
+- It submits only what you just submitted from verd, once, within two minutes. Opening a submit page yourself does nothing.
+- It never skips or answers a check. If one needs you, complete it in the tab. If it does not pass, the filled form is left for you.
+- It stops and says so if you are signed out, the form already has code in it, or the language is not offered.
+- On Codeforces the language comes from `cf_compiler_id` (see [Configuration](./config.md#languages)); on CSES, from the file extension.
+- CSES publishes no verdicts. Check the result there, then mark the Problem solved.
+- `submit_window = "compact"` is always manual and wins over `auto`.
+
+Turn it off in the popup, or with `verd config set submit_mode browser`. Why it works this way: [ADR 0004](./adr/0004-companion-auto-submit.md).
 
 ## Compact window in the CLI and TUI
 
@@ -33,7 +50,7 @@ A standalone CLI has no helper pin. If the bundled window is unavailable or cann
 2. The submit page opens with `open`, `wslview` / `explorer.exe`, or `xdg-open`.
 3. Paste, choose the language, submit.
 
-Browser mode cannot preselect the language: the Codeforces submit page takes no language in its URL, so you pick it yourself (Codeforces remembers your last choice). To have verd choose the compiler for you, use direct mode, which sends the language's `cf_compiler_id` (see [Configuration](./config.md#languages)).
+Browser mode cannot preselect the language: the Codeforces submit page takes no language in its URL, so you pick it yourself (Codeforces remembers your last choice). To have verd choose the compiler for you, use auto mode, or direct mode, which send the language's `cf_compiler_id` (see [Configuration](./config.md#languages)).
 
 If no clipboard or opener is found, verd says so and prints the URL.
 

@@ -46,7 +46,8 @@ local function test()
   notified("Cannot find")
   vim.cmd("VerdTest")
   notified("Save a Solution")
-  fn.writefile({ "#!/bin/sh", 'printf "%s\\n" "$@" > "$VERD_LOG"', 'if [ -n "$VERD_DELAY" ]; then sleep 0.2; fi',
+  fn.writefile({ "#!/bin/sh", 'printf "%s\\n" "$@" > "$VERD_LOG"', 'if [ -n "$VERD_FIRST" ]; then echo "$VERD_FIRST"; sleep 0.3; fi',
+    'if [ -n "$VERD_STDIN" ]; then cat > "$VERD_STDIN"; fi', 'if [ -n "$VERD_DELAY" ]; then sleep 0.2; fi',
     'printf "%s\\n" "$VERD_REPLY"', 'exit "$VERD_CODE"' }, fake)
   fn.setfperm(fake, "rwx------")
   vim.env.VERD_LOG = log
@@ -103,19 +104,89 @@ local function test()
   vim.cmd("VerdSubmit")
   expect("submission confirmed")
   args("submit", file)
+  local function settle() vim.wait(150, function() return false end) end
+  settle() -- output arrives before the process exits
+  -- Each status shows up while the Submission is still being judged.
+  fn.confirm = function() error("confirm is off") end
+  verd.setup({ bin = fake, save = true, confirm = false })
+  vim.env.VERD_FIRST = "Testing on test 3"
+  vim.env.VERD_REPLY = "Accepted"
+  vim.cmd("VerdSubmit")
+  expect("Testing on test 3")
+  assert(not contains(output(), "Accepted"), "Status should stream, not wait for the end")
+  expect("Accepted")
+  settle()
+  vim.env.VERD_FIRST = nil
+  verd.setup({ bin = fake, save = true })
   fn.confirm = confirm
   reply(result)
   vim.cmd("VerdRerun")
   expect("AC  1/1 passed")
   args("api", "test", file)
-  vim.env.VERD_REPLY = "mismatch at seed 2"
+  -- An unwritten brute is opened, not run.
+  local helper = dir .. "/brute.cpp"
+  fn.writefile({ "" }, helper)
+  reply({ files = { { kind = "brute", path = helper, untouched = true } } })
   vim.cmd("VerdStress")
-  expect("mismatch at seed")
-  args("stress", file)
-  vim.env.VERD_REPLY = "stress complete"
+  wait(function() return api.nvim_buf_get_name(0) == helper end)
+  args("api", "stress", "files", file)
+  vim.cmd("tabclose")
+  reply({ files = {}, kind = "mismatch", iterations = 14, time_ms = 900, input = "2 3\n1 2\n", expected = "9\n", actual = "8\n" })
   vim.cmd("VerdRerun")
-  expect("stress complete")
-  args("stress", file)
+  expect("Counterexample: the answers differ")
+  args("api", "stress", "run", file)
+  -- Keep it as a Custom Test.
+  fn.mkdir(dir .. "/1900/A", "p")
+  local placed = dir .. "/1900/A/main.cpp"
+  fn.writefile({ "int main() {}" }, placed)
+  vim.cmd.edit(fn.fnameescape(placed))
+  vim.cmd("VerdStress")
+  wait(function() return fn.readfile(log)[3] == "run" end)
+  vim.wait(200, function() return false end)
+  vim.env.VERD_STDIN = dir .. "/stdin"
+  vim.cmd("VerdAddTest")
+  assert(vim.deep_equal(api.nvim_buf_get_lines(0, 0, -1, false),
+    { "2 3", "1 2", "--- expected output below this line ---", "9" }))
+  reply({ name = "custom-1", tests = {} })
+  vim.cmd("write")
+  notified("Saved custom-1")
+  args("api", "cases", "save", placed)
+  assert(vim.deep_equal(vim.json.decode(table.concat(fn.readfile(dir .. "/stdin"), "\n")), { input = "2 3\n1 2\n", expected = "9\n" }))
+  vim.env.VERD_STDIN = nil
+  assert(api.nvim_buf_get_name(0) == placed)
+  vim.ui.select = function(items, _, cb) assert(#items == 1 and items[1].name == "custom-1"); cb(items[1]) end
+  reply({ tests = { { name = "sample-1", input = "1" }, { name = "custom-1", custom = true, input = "2" } } })
+  vim.cmd("VerdDeleteTest")
+  notified("Deleted custom-1")
+  args("api", "cases", "delete", placed, "--name", "custom-1")
+
+  reply({ status = "slow", name = "n", n = 200000, time_ms = 3000, limit_ms = 1000 })
+  vim.cmd("VerdBig")
+  expect("Too slow")
+  reply({ id = "1900A", status = "solved" })
+  vim.cmd("VerdMark")
+  notified("1900A is solved")
+  args("api", "mark", "1900A", "solved")
+  vim.env.VERD_REPLY = "> Hint 1"
+  vim.cmd("VerdEditorial")
+  expect("Hint 1")
+  args("editorial", "--reveal", "0", placed)
+  vim.env.VERD_REPLY = "> Hint 2"
+  vim.cmd("VerdEditorial")
+  expect("Hint 2")
+  args("editorial", "--reveal", "1", placed)
+  vim.env.VERD_REPLY = "> Everything"
+  vim.cmd("VerdEditorial!")
+  expect("Everything")
+  args("editorial", "--all", placed)
+  reply({ handle = "me", submissions = 3 })
+  vim.cmd("VerdSync")
+  notified("3 new Submissions")
+  reply({ lang = "cpp", changed = true })
+  vim.cmd("VerdTemplate")
+  notified("New cpp files")
+  args("api", "template", "save", placed, "1")
+  api.nvim_set_current_buf(buf)
 
   vim.env.VERD_REPLY = "not json"
   vim.cmd("VerdTest")
@@ -174,7 +245,8 @@ local function test()
 
   vim.env.VERD_DELAY = "yes"
   vim.env.VERD_REPLY = "old output"
-  vim.cmd("VerdStress")
+  verd.setup({ bin = fake, save = true, confirm = false })
+  vim.cmd("VerdSubmit")
   vim.cmd("VerdTest")
   notified("busy")
   vim.cmd("VerdStop")

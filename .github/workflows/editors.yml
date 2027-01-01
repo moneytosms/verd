@@ -1,0 +1,54 @@
+name: Editor plugins
+on:
+  pull_request:
+    paths:
+      - "vscode/**"
+      - "lua/**"
+      - "plugin/**"
+      - "nvim/**"
+      - "cmd/verd/**"
+      - ".github/workflows/editors.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  neovim:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod}
+      - name: Install Neovim (Ubuntu's own is older than the plugin supports)
+        run: |
+          curl -fsSL --retry 3 https://github.com/neovim/neovim/releases/download/v0.11.5/nvim-linux-x86_64.tar.gz | tar -xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+      - run: nvim -u NONE -i NONE --headless -l nvim/tests/smoke.lua
+      - run: |
+          go build -o "$RUNNER_TEMP/verd" ./cmd/verd
+          VERD_BIN="$RUNNER_TEMP/verd" nvim -u NONE -i NONE --headless -l nvim/tests/offline.lua
+  vscode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - name: Drive a real VS Code with the real CLI
+        run: |
+          go build -o "$RUNNER_TEMP/verd" ./cmd/verd
+          curl -fsSL --retry 3 https://update.code.visualstudio.com/latest/linux-x64/stable | tar -xz -C "$RUNNER_TEMP"
+          VERD_BIN="$RUNNER_TEMP/verd" VSCODE_BIN="$RUNNER_TEMP/VSCode-linux-x64/code" xvfb-run -a node vscode/test/run.cjs
+      - run: mkdir -p dist && cd vscode && npm run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verd-vscode
+          path: dist/verd-vscode.vsix
+          if-no-files-found: error
+          retention-days: 7

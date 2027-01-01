@@ -141,6 +141,8 @@ func command(action string, args []string) ([]string, bool) {
 		valid = (n == 2 && args[0] == "files" || args[0] == "run" && (n == 2 || n == 3 && args[2] == "--large")) && filepath.IsAbs(args[1])
 	case "template":
 		valid = n >= 2 && filepath.IsAbs(args[1]) && (n == 2 && (args[0] == "undo" || args[0] == "reset") || n == 3 && args[0] == "save" && lineNumber.MatchString(args[2]))
+	case "snippets":
+		valid = n == 1 && langName.MatchString(args[0])
 	case "learn":
 		valid = language(args)
 	case "redo":

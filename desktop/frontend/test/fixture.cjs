@@ -93,6 +93,7 @@ function fixture() {
           }
           return ok({name:saved,tests:structuredClone(cases)});
         }
+        case 'snippets':return ok({lang:args[0],snippets:[{name:'bfs',description:'shortest path',code:'void bfs() {\n}\n'},{name:'dsu',description:'',code:'struct DSU {};\n'}]});
         case 'template':return ok({lang:'cpp',changed:true});
         case 'big':return ok(window.toggles?.big || {status:'unclear',name:'',n:0,time_ms:0,limit_ms:0});
         case 'editorial':
@@ -159,6 +160,11 @@ function fixture() {
           if (args[1] !== revision) return fail('File changed.');
           source = args[2]; revision = '2'.repeat(64);
           return ok({path:args[0],revision,source});
+        case 'autoMode':
+          if (args[0]) window.auto = args[0] === 'on';
+          return ok({auto:!!window.auto,paired:!window.unpaired});
+        case 'autoSubmit':window.judging = ['Your browser has the Solution and is submitting it.','Testing on test 3']; return ok({url:args[1]});
+        case 'submitStatus': { const text = window.judging.shift(); return ok(text ? {text,done:false,verdict:''} : {text:'Accepted',done:true,verdict:'OK'}); }
         case 'submitPage':return ok({url:args[0]});
         case 'open':return ok({path:args[0]});
         case 'test': {

@@ -10,7 +10,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -225,14 +224,8 @@ func (a *App) submitPage(args []string) payload {
 			return failure("window", "The judge window could not complete this page. Choose the system browser to continue manually.")
 		}
 	}
-	opener := "xdg-open"
-	if runtime.GOOS == "darwin" {
-		opener = "/usr/bin/open"
-	}
-	cmd := exec.Command(opener, url)
-	if err := cmd.Start(); err != nil {
+	if err := openPage(url); err != nil {
 		return failure("browser", err.Error())
 	}
-	go cmd.Wait()
 	return success(payload{"url": url})
 }

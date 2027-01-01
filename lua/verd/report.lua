@@ -52,6 +52,37 @@ function M.test(result, quickfix)
   return lines
 end
 
+function M.stress(result)
+  local lines = { ({
+    limit = "No difference found",
+    mismatch = "Counterexample: the answers differ",
+    ["solution-re"] = "Counterexample: the Solution crashed",
+    ["solution-tle"] = "Counterexample: the Solution ran out of time",
+    error = "A helper failed",
+  })[result.kind] or result.kind }
+  table.insert(lines, ("%d inputs in %.1f s"):format(result.iterations or 0, (result.time_ms or 0) / 1000))
+  if (result.detail or "") ~= "" then block(lines, "Detail", result.detail) end
+  if result.kind ~= "limit" and result.kind ~= "error" then
+    block(lines, "Input", result.input)
+    if result.kind == "mismatch" then
+      block(lines, "Expected", result.expected)
+      block(lines, "Actual", result.actual)
+    end
+    table.insert(lines, "Use :VerdAddTest in the Solution to keep this as a Custom Test.")
+  end
+  return lines
+end
+
+function M.big(result)
+  if result.status == "unclear" then
+    return { "Verd could not work out a large input for this Problem.", "Check the limits by hand." }
+  end
+  return {
+    (result.status == "slow" and "Too slow" or "Fast enough") .. " on the largest input Verd could make",
+    ("%d ms of %d ms  (%s = %d). The answer was not checked."):format(result.time_ms, result.limit_ms, result.name, result.n),
+  }
+end
+
 function M.problem(result)
   local lines = { result.id .. "  " .. result.name, result.url or "", "" }
   vim.list_extend(lines, vim.split(result.statement or "", "\n", { plain = true }))

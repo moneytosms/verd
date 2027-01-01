@@ -126,7 +126,15 @@ export function settings() {
   let epoch = 0;
   function clearKey() { epoch++; $('pairing').textContent = ''; }
   $('guide').onclose = clearKey;
-  $('extension').ontoggle = e => { if (!e.target.open) clearKey(); };
+  const auto = $('autoSubmit');
+  const showAuto = async args => {
+    auto.disabled = true;
+    try { auto.checked = (await request('autoMode',args)).auto; }
+    catch (err) { auto.checked = args?.[0] !== 'on'; $('autoStatus').textContent = message(err); }
+    finally { auto.disabled = false; }
+  };
+  auto.onchange = () => showAuto([auto.checked ? 'on' : 'off']);
+  $('extension').ontoggle = e => { if (!e.target.open) clearKey(); else showAuto(); };
   for (const action of ['enableBrowser','pair']) $(action).onclick = async () => {
     clearKey();
     const token = epoch;

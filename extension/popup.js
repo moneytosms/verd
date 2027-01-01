@@ -8,6 +8,10 @@ async function ping(client, candidate) {
     return statusText(
       "Paste the copied :VerdOpen command in Neovim. No pairing needed.",
     );
+  if (client === "vscode")
+    return statusText(
+      "Opens through the Verd extension for VS Code. No pairing needed.",
+    );
   try {
     const r = await api.runtime.sendMessage({
       type: "ping",
@@ -85,14 +89,14 @@ async function init() {
         if (flag === "reminders") el("lead").hidden = !box.checked;
         if (
           box.checked &&
-          ((flag === "fill" && !prefs.key) ||
+          !prefs.key &&
+          !prefs.desktopKey &&
+          (flag === "fill" ||
+            flag === "auto" ||
             (flag === "open" &&
-              el("destination").value !== "nvim" &&
-              !prefs.desktopKey &&
-              !prefs.key))
+              !Verd.unpaired.includes(el("destination").value)))
         ) {
           el("connection").open = true;
-          if (flag === "fill") select.value = "terminal";
           select.onchange();
           statusText("Pair a client first. Practice tools still work.");
         }
@@ -144,12 +148,10 @@ async function init() {
     const keys = desktop ? ["desktopKey", "desktopPort"] : ["key", "port"];
     await storage.remove(keys);
     for (const k of keys) delete prefs[k];
-    if (!desktop) {
-      await storage.set({ fill: false });
-      el("fill").checked = false;
-    }
     if (!prefs.key && !prefs.desktopKey) {
-      if (el("destination").value !== "nvim") {
+      await storage.set({ fill: false, auto: false });
+      el("fill").checked = el("auto").checked = false;
+      if (!Verd.unpaired.includes(el("destination").value)) {
         await storage.set({ open: false });
         el("open").checked = false;
       }
@@ -158,7 +160,7 @@ async function init() {
     select.onchange();
     statusText("Key removed. Rotate it in Verd to revoke access.");
   };
-  if (prefs.key || prefs.desktopKey || prefs.destination === "nvim")
+  if (prefs.key || prefs.desktopKey || Verd.unpaired.includes(prefs.destination))
     await ping(prefs.destination);
   else statusText("Not paired · Practice tools work on their own.");
 }

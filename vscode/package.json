@@ -1,0 +1,325 @@
+{
+  "name": "verd",
+  "displayName": "Verd",
+  "description": "Codeforces and CSES in VS Code: open a problem, run the samples, stress test and submit.",
+  "version": "0.1.0",
+  "publisher": "moneytosms",
+  "license": "MIT",
+  "icon": "icon.png",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/moneytosms/verd",
+    "directory": "vscode"
+  },
+  "homepage": "https://moneytosms.github.io/verd/",
+  "bugs": "https://github.com/moneytosms/verd/issues",
+  "keywords": [
+    "competitive programming",
+    "codeforces",
+    "cses",
+    "cp"
+  ],
+  "categories": [
+    "Programming Languages",
+    "Testing",
+    "Education"
+  ],
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "main": "./extension.js",
+  "extensionKind": [
+    "workspace"
+  ],
+  "activationEvents": [
+    "onStartupFinished",
+    "onUri"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "Verd compiles and runs the code in your solutions."
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "verd.pick",
+        "title": "Choose a Problem",
+        "category": "Verd",
+        "icon": "$(search)"
+      },
+      {
+        "command": "verd.open",
+        "title": "Open a Problem by ID or URL",
+        "category": "Verd",
+        "icon": "$(link-external)"
+      },
+      {
+        "command": "verd.learn",
+        "title": "Start the Offline Lesson",
+        "category": "Verd",
+        "icon": "$(mortar-board)"
+      },
+      {
+        "command": "verd.test",
+        "title": "Run Tests",
+        "category": "Verd",
+        "icon": "$(beaker)",
+        "enablement": "verd.solution"
+      },
+      {
+        "command": "verd.rerun",
+        "title": "Repeat the Last Run",
+        "category": "Verd",
+        "icon": "$(debug-rerun)"
+      },
+      {
+        "command": "verd.stress",
+        "title": "Stress Test",
+        "category": "Verd",
+        "icon": "$(zap)",
+        "enablement": "verd.solution"
+      },
+      {
+        "command": "verd.big",
+        "title": "Time a Large Input",
+        "category": "Verd",
+        "icon": "$(dashboard)",
+        "enablement": "verd.solution"
+      },
+      {
+        "command": "verd.submit",
+        "title": "Submit",
+        "category": "Verd",
+        "icon": "$(cloud-upload)",
+        "enablement": "verd.solution"
+      },
+      {
+        "command": "verd.addTest",
+        "title": "Add a Custom Test",
+        "category": "Verd",
+        "icon": "$(add)",
+        "enablement": "verd.solution"
+      },
+      {
+        "command": "verd.deleteTest",
+        "title": "Delete a Custom Test",
+        "category": "Verd",
+        "icon": "$(trash)",
+        "enablement": "verd.solution"
+      },
+      {
+        "command": "verd.editorial",
+        "title": "Open the Editorial, One Hint at a Time",
+        "category": "Verd",
+        "icon": "$(book)",
+        "enablement": "verd.solution"
+      },
+      {
+        "command": "verd.mark",
+        "title": "Mark as Solved",
+        "category": "Verd",
+        "icon": "$(check)",
+        "enablement": "verd.solution"
+      },
+      {
+        "command": "verd.unmark",
+        "title": "Clear the Solved Mark",
+        "category": "Verd",
+        "icon": "$(circle-slash)",
+        "enablement": "verd.solution"
+      },
+      {
+        "command": "verd.redo",
+        "title": "Review Queue",
+        "category": "Verd",
+        "icon": "$(history)"
+      },
+      {
+        "command": "verd.redoAdd",
+        "title": "Review This Later",
+        "category": "Verd",
+        "icon": "$(calendar)",
+        "enablement": "verd.solution"
+      },
+      {
+        "command": "verd.redoLater",
+        "title": "Postpone This Review",
+        "category": "Verd",
+        "icon": "$(calendar)",
+        "enablement": "verd.solution"
+      },
+      {
+        "command": "verd.redoDone",
+        "title": "Finish This Review",
+        "category": "Verd",
+        "icon": "$(calendar)",
+        "enablement": "verd.solution"
+      },
+      {
+        "command": "verd.replay",
+        "title": "Inspect a Saved Counterexample",
+        "category": "Verd",
+        "icon": "$(bug)"
+      },
+      {
+        "command": "verd.snippet",
+        "title": "Insert a Snippet",
+        "category": "Verd",
+        "icon": "$(symbol-snippet)",
+        "enablement": "verd.solution"
+      },
+      {
+        "command": "verd.template",
+        "title": "Start New Files From This One",
+        "category": "Verd",
+        "icon": "$(file-code)",
+        "enablement": "verd.solution"
+      },
+      {
+        "command": "verd.templateUndo",
+        "title": "Undo the Last Template Change",
+        "category": "Verd",
+        "icon": "$(discard)",
+        "enablement": "verd.solution"
+      },
+      {
+        "command": "verd.templateReset",
+        "title": "Restore Verd's Own Template",
+        "category": "Verd",
+        "icon": "$(discard)",
+        "enablement": "verd.solution"
+      },
+      {
+        "command": "verd.sync",
+        "title": "Fetch Your Submissions",
+        "category": "Verd",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "verd.pair",
+        "title": "Connect the Browser for Auto Submit",
+        "category": "Verd",
+        "icon": "$(plug)"
+      },
+      {
+        "command": "verd.doctor",
+        "title": "Check the Setup",
+        "category": "Verd",
+        "icon": "$(pulse)"
+      },
+      {
+        "command": "verd.results",
+        "title": "Show the Panel",
+        "category": "Verd",
+        "icon": "$(layout-sidebar-right)"
+      },
+      {
+        "command": "verd.stop",
+        "title": "Stop Waiting",
+        "category": "Verd",
+        "icon": "$(debug-stop)"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "verd.test",
+        "key": "ctrl+alt+b",
+        "mac": "cmd+alt+b",
+        "when": "verd.solution"
+      },
+      {
+        "command": "verd.submit",
+        "key": "ctrl+alt+s",
+        "mac": "cmd+alt+s",
+        "when": "verd.solution"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "verd.test",
+          "group": "navigation@1",
+          "when": "verd.solution"
+        },
+        {
+          "command": "verd.submit",
+          "group": "navigation@2",
+          "when": "verd.solution"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "verd.pick",
+          "group": "navigation@1",
+          "when": "view == verd.panel"
+        },
+        {
+          "command": "verd.addTest",
+          "group": "navigation@2",
+          "when": "view == verd.panel && verd.solution"
+        },
+        {
+          "command": "verd.stop",
+          "group": "navigation@3",
+          "when": "view == verd.panel && verd.busy"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "verd",
+          "title": "Verd",
+          "icon": "activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "verd": [
+        {
+          "type": "webview",
+          "id": "verd.panel",
+          "name": "Problem"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Verd",
+      "properties": {
+        "verd.path": {
+          "type": "string",
+          "default": "verd",
+          "scope": "machine",
+          "markdownDescription": "The verd program: a name on your PATH, or an absolute path."
+        },
+        "verd.language": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Language for new solutions, such as `cpp` or `python`. Empty uses verd's own default."
+        },
+        "verd.confirmSubmit": {
+          "type": "string",
+          "default": "untested",
+          "enum": [
+            "untested",
+            "always",
+            "never"
+          ],
+          "enumDescriptions": [
+            "Ask only when this version has not passed its local tests",
+            "Ask every time",
+            "Never ask"
+          ],
+          "description": "When to ask before submitting."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "test": "node test/run.cjs",
+    "package": "npx --yes @vscode/vsce@3.6.2 package --no-dependencies -o ../dist/verd-vscode.vsix"
+  }
+}

@@ -4,6 +4,8 @@ on:
     paths:
       - "extension/**"
       - "internal/bridge/**"
+      - "internal/submit/**"
+      - "cmd/verd/**"
       - ".github/workflows/companion.yml"
   workflow_dispatch:
 
@@ -22,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/setup-go@v5
+        with: {go-version-file: go.mod}
       - name: Offline protocol and routing tests
         run: node --test extension/test.cjs
       - name: Install a matching Chromium build outside the repository
@@ -39,6 +43,10 @@ jobs:
           node node_modules/playwright-core/cli.js install chromium
       - name: Check popup and statement on a local fixture
         run: NODE_PATH="$RUNNER_TEMP/verd-pw/node_modules" node extension/smoke.cjs
+      - name: Auto-submit to local copies of the judge forms
+        run: |
+          go build -o "$RUNNER_TEMP/verd" ./cmd/verd
+          VERD_BIN="$RUNNER_TEMP/verd" NODE_PATH="$RUNNER_TEMP/verd-pw/node_modules" node extension/autosubmit.cjs
       - name: Package unsigned developer previews
         run: python3 extension/pack.py
       - uses: actions/upload-artifact@v4

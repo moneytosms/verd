@@ -126,6 +126,8 @@ not a verdict. Use `verd help api` for human-readable usage.
   editor starts at the end of `LINE`. **template undo FILE** takes the last
   change back, **template reset FILE** returns to verd's own. Returns
   `{lang, changed}`.
+- **snippets LANG** returns `{lang, snippets: [{name, description, code}]}`, the
+  built-in library with your own snippets over it.
 - **editorial ID** (network, then cached) returns `{status, url, parts:
   [{title, hint, rich}]}` in the order to reveal them. `status` is `ok`,
   `none`, `not-english`, `unsupported`, or `unsplit` when the post covers the

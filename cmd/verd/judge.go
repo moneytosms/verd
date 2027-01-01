@@ -126,7 +126,11 @@ func (s *submitter) manualHandoff(ctx context.Context, st *Started, src []byte, 
 	if note := s.regularBrowser(url); note != "" {
 		st.Notes = append(st.Notes, note)
 	}
-	st.Notes = append(st.Notes, "paste and submit at "+url)
+	if prefs.compact() || s.cfg.SubmitMode != "auto" {
+		st.Notes = append(st.Notes, "paste and submit at "+url)
+	} else {
+		st.Notes = append(st.Notes, url)
+	}
 	return nil
 }
 

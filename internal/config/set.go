@@ -40,7 +40,7 @@ var settable = map[string]struct {
 	"embed_focus_key":    {kString, nil},
 	"embed_side":         {kString, []string{"left", "right"}},
 	"embed_zoom":         {kBool, nil},
-	"submit_mode":        {kString, []string{"browser", "direct"}},
+	"submit_mode":        {kString, []string{"browser", "auto", "direct"}},
 	"browser":            {kString, nil},
 	"extension_port":     {kInt, nil},
 	"time_multiplier":    {kFloat, nil},

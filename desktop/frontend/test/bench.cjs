@@ -294,6 +294,13 @@ module.exports = async (open,assert) => {
     await page.waitForSelector('.tp-submit.primary');
     await click('#toast button');
     await page.waitForSelector('.tp-seg:has-text("Custom")');
+    // A library snippet goes in as whole lines below the caret.
+    await press('Control+k');
+    await page.fill('#action','insert a snippet');
+    await page.keyboard.press('Enter');
+    await page.locator('.pickMenu [role=option]:has-text("bfs")').click();
+    await page.waitForFunction(() => [...document.querySelectorAll('.ve-pane .cm-line')].some(l => l.textContent === 'void bfs() {'));
+    await press('Control+z');
     // The code on screen can become the start of every new file.
     await press('Control+k');
     await page.fill('#action','own template');
@@ -349,6 +356,20 @@ module.exports = async (open,assert) => {
     await click('.ve-compact');
     await page.waitForFunction(() => window.calls.some(c => c[0] === 'submitPage'));
     assert.match(await page.evaluate(() => window.copied),/int main/);
+    await click('.ve-close');
+    // With auto submit on, the browser extension does the rest and the verdict comes back.
+    await page.evaluate(() => window.auto = window.unpaired = true);
+    await click('.tp-submit');
+    await page.waitForSelector('.ve-doubt:has-text("not connected")');
+    assert.equal(await page.locator('.ve-auto').count(),0);
+    await click('.ve-close');
+    await page.evaluate(() => window.unpaired = false);
+    await click('.tp-submit');
+    await click('.ve-auto');
+    await page.waitForSelector('.ve-feedback:has-text("Testing on test 3")');
+    await page.waitForSelector('.ve-feedback:has-text("Accepted")');
+    assert.deepEqual((await calls('autoSubmit'))[0],['/tmp/verd/1400/A/main.cpp','https://codeforces.com/problemset/problem/1400/A']);
+    assert.equal((await calls('submitPage')).length,1);
     await click('.ve-close');
     await page.waitForSelector('.tp-next');
     await click('.tp-next');

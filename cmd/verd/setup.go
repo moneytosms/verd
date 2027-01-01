@@ -45,7 +45,7 @@ func setupCmd(out io.Writer, in *os.File, path string, store creds.Store) error 
 		{"editor", "Editor command (nvim, vim, hx, nano, code...)", cfg.Editor, nil},
 		{"source_cses", "Also show CSES problems", fmt.Sprint(cfg.SourceCSES), []string{"true", "false"}},
 		{"split", "Editor split", cfg.Split, config.Options("split")},
-		{"submit_mode", "Submit mode (direct is experimental)", cfg.SubmitMode, config.Options("submit_mode")},
+		{"submit_mode", "Submit mode (auto needs the browser companion, direct is experimental)", cfg.SubmitMode, config.Options("submit_mode")},
 	} {
 		if err := askSetting(out, r, path, q.key, q.label, q.def, q.opts); err != nil {
 			return err
@@ -53,6 +53,8 @@ func setupCmd(out io.Writer, in *os.File, path string, store creds.Store) error 
 	}
 	if m, _ := config.Load(path); m.SubmitMode == "direct" {
 		checkDirectSession(out, in, store)
+	} else if m.SubmitMode == "auto" {
+		fmt.Fprintln(out, "auto submit: run `verd pair` once to connect your browser")
 	}
 	fmt.Fprintf(out, "saved to %s. Run `verd` to start. For a walkthrough, choose Settings > Restart tour.\n", path)
 	return nil

@@ -95,6 +95,8 @@ module.exports = async (open, assert) => {
     await click('#extension summary');
     await click('#pair');
     await page.waitForFunction(() => /fixture-secret/.test(document.querySelector('#pairing').textContent));
+    await page.check('#autoSubmit');
+    assert.deepEqual((await sent('autoMode')).at(-1),['on']);
     await click('#extension summary');
     await page.waitForSelector('#pairing:empty',{state:'attached'});
     await page.keyboard.press('Escape');

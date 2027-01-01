@@ -41,6 +41,21 @@ async function bridge(prefs, client, path, target) {
     throw Error("Untrusted reply");
   return JSON.parse(text);
 }
+// Whichever paired app you submitted from has the Solution. The others say no.
+async function claim(prefs, target) {
+  let error = "Pair a client in the Verd popup.";
+  for (const client of Object.keys(Verd.clients)) {
+    if (!Verd.endpoint(prefs, client)) continue;
+    try {
+      const r = await bridge(prefs, client, "/pending-submit", target);
+      if (!r.error) return r;
+      error = r.error;
+    } catch {
+      error = "Verd is unavailable. Paste your clipboard instead.";
+    }
+  }
+  return { error };
+}
 async function cf(method) {
   const r = await fetch("https://codeforces.com/api/" + method, {
     credentials: "omit",
@@ -111,7 +126,14 @@ async function handle(m, sender) {
     return { rating: (await ratings())[p.contest + ":" + p.index] };
   if (m.type === "fill" && prefs.fill) {
     const target = Verd.submitTarget(sender.url, m.selected);
-    if (target) return bridge(prefs, "terminal", "/pending-submit", target);
+    if (target) return claim(prefs, target);
+  }
+  // The page only says that its form is ready. Which problem that is comes from
+  // the tab's address, and Verd answers only for a submit you just started.
+  if (m.type === "auto" && prefs.auto) {
+    const target =
+      Verd.csesTarget(sender.url) || Verd.submitTarget(sender.url, m.selected);
+    if (target) return claim(prefs, { ...target, auto: true });
   }
   return { error: "No matching action enabled." };
 }

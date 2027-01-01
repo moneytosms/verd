@@ -3,6 +3,7 @@ globalThis.Verd = (() => {
   const flags = [
     "open",
     "fill",
+    "auto",
     "rating",
     "blind",
     "copy",
@@ -34,12 +35,32 @@ globalThis.Verd = (() => {
     )
       return { source: "cf", contest: +m[2], index: m[3], route: m[1] };
   }
+  // CSES names its languages and takes a file, so the extension decides.
+  const csesLanguages = {
+    c: "C",
+    cc: "C++",
+    cpp: "C++",
+    hs: "Haskell",
+    java: "Java",
+    js: "Node.js",
+    pas: "Pascal",
+    py: "Python3",
+    rb: "Ruby",
+    rs: "Rust",
+    scala: "Scala",
+  };
+  function csesTarget(href) {
+    const u = new URL(href);
+    const m = u.pathname.match(/^\/problemset\/submit\/([1-9]\d{0,8})\/?$/);
+    if (u.origin === "https://cses.fi" && !u.username && !u.password && m)
+      return { source: "cses", contest: +m[1], index: "cses" };
+  }
   function submitTarget(href, selected = "") {
     const u = new URL(href);
     if (u.origin !== "https://codeforces.com" || u.username || u.password)
       return;
     const contest = u.pathname.match(
-      /^\/contest\/([1-9]\d{0,8})\/submit(?:\/([A-Z][A-Z0-9]{0,7}))?\/?$/,
+      /^\/(?:contest|gym)\/([1-9]\d{0,8})\/submit(?:\/([A-Z][A-Z0-9]{0,7}))?\/?$/,
     );
     if (contest) {
       const idx = contest[2] || selected;
@@ -122,6 +143,8 @@ globalThis.Verd = (() => {
       }));
   }
   const clients = { desktop: "Desktop", terminal: "Terminal" };
+  // These destinations need no pairing: one copies a command, one is a link.
+  const unpaired = ["nvim", "vscode"];
   const loopback = { origins: ["http://127.0.0.1/*"] };
   function endpoint(prefs, client) {
     const key = client === "desktop" ? prefs.desktopKey : prefs.key;
@@ -196,10 +219,15 @@ globalThis.Verd = (() => {
     flags,
     locate,
     submitTarget,
+    csesTarget,
+    csesLanguages,
     sign,
     verifyReply,
     notices,
     clients,
+    unpaired,
+    vscodeURL: (p) =>
+      "vscode://moneytosms.verd/open?url=" + encodeURIComponent(problemURL(p)),
     loopback,
     endpoint,
     route,

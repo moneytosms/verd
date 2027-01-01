@@ -63,12 +63,14 @@
 # Toggles keyboard focus between verd and the embedded Neovim.
 # embed_focus_key = "ctrl+\\"
 
-# How `s` / `verd submit` sends a Solution: browser | direct
+# How `s` / `verd submit` sends a Solution: browser | auto | direct
 # browser copies the Solution, opens the submit page and tracks the Verdict (default, safe).
+# auto does the same, and the paired browser companion fills the form and presses Submit in your
+# own logged-in browser. Set it up with `verd pair`.
 # direct posts it from verd using the browser session saved by `verd login`. EXPERIMENTAL:
 # it replays your Codeforces cookies, which Codeforces may treat as automation (account risk),
 # and it falls back to browser on any failure.
-# Optional companion: 0 disables it; set 27184, restart, then Settings > Pair browser.
+# Optional companion: 0 disables it; `verd pair` sets it up, or set 27184, restart, then Settings > Pair browser.
 # extension_port = 0
 # submit_mode = "browser"
 

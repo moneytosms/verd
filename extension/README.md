@@ -1,10 +1,10 @@
 # Verd companion · developer preview
 
-Read a Codeforces statement without clutter, or send the current problem to an open Verd client. No account, bundler or background daemon. All features start off. The companion never registers for contests, reads login cookies, submits answers or launches arbitrary commands.
+Submit from your editor through your own browser, read a Codeforces statement without clutter, or send the current problem to Verd. No account, bundler or background daemon. All features start off. The companion never registers for contests, reads login cookies or launches arbitrary commands. It presses Submit only for a solution you just submitted from Verd, and only with Auto-submit on.
 
 ## Install locally
 
-Download the unsigned v1.0.0 preview for [Chrome](https://github.com/moneytosms/verd/releases/download/v1.0.0/verd-chrome.zip) or [Firefox](https://github.com/moneytosms/verd/releases/download/v1.0.0/verd-firefox.zip) ([checksums](https://github.com/moneytosms/verd/releases/download/v1.0.0/checksums.txt)). Extract the ZIP. In the steps below, use the extracted folder containing `manifest.json` instead of the checkout’s `extension/` directory.
+Auto-submit needs version 0.3.0 or later: load this checkout's `extension/` directory. The unsigned v1.0.0 preview has the reading tools only: [Chrome](https://github.com/moneytosms/verd/releases/download/v1.0.0/verd-chrome.zip) or [Firefox](https://github.com/moneytosms/verd/releases/download/v1.0.0/verd-firefox.zip) ([checksums](https://github.com/moneytosms/verd/releases/download/v1.0.0/checksums.txt)). If you use a ZIP, extract it. In the steps below, use the extracted folder containing `manifest.json` instead of the checkout’s `extension/` directory.
 
 - **Chrome / Chromium:** in `chrome://extensions`, enable Developer mode, select **Load unpacked**, then choose the `extension/` directory.
 - **Firefox 128+:** open `about:debugging#/runtime/this-firefox`, select **Load Temporary Add-on**, then choose `manifest.json`. A temporary installation disappears on browser restart.
@@ -15,6 +15,10 @@ For browser-specific ZIPs, run `python3 extension/pack.py` from the checkout. Th
 ## Pick your setup
 
 **Browser only.** Turn on **Focus** to reduce Codeforces navigation and side panels while keeping the original statement, samples and countdown. Click **Exit focus** or press **Esc** outside a text field to restore the page. Turn off Focus in the popup to stop applying it to new problems. Reader typography and sample copying also work on CSES tasks. Reader styles only apply to problem pages, not contest listings, standings, blogs or submission forms. Switch Reader off to restore the original styles without reloading. Hide tags and ratings separately on Codeforces. If Focus hides the sidebar, **Show tags** reveals its tags below the title without leaving Focus.
+
+**Submit from your editor.** Run `verd pair` with the TUI closed, enter its port and key under **Terminal** in the popup, and turn on **Auto-submit**. It covers the TUI, `verd submit`, VS Code and Neovim. Desktop has its own key. See [Auto-submit](#auto-submit).
+
+**VS Code.** Choose **VS Code** as the destination and enable **Show Solve in Verd**. The button opens the problem in VS Code through its [Verd extension](../vscode/README.md). No pairing needed.
 
 **Neovim / LazyVim.** Install the repository's Verd plugin. Choose **Neovim · copy :VerdOpen** and enable **Show Solve in Verd**. Clicking **Copy :VerdOpen** or pressing **Alt+V** copies the current problem command for you to paste in Neovim. No pairing or editor listener. Alternatively, use the paired Terminal route with `:terminal verd`.
 
@@ -33,14 +37,22 @@ Enable the relevant source in Verd first. Problemset, contest and Gym URLs on Co
 
 ## Pair a running client
 
+`verd pair` does steps 1 and 2 for the terminal, VS Code and Neovim. They share one key.
+
 1. Set the base port with `verd config set extension_port 27184`, then restart Verd. Alternatively enable browser integration in Desktop. Zero disables the listeners after restart. If the port is occupied, choose a different one from 1024 to 65535.
 2. In **Terminal**, search Settings for **Pair browser** and press Enter twice to rotate and copy the key (requires OSC 52). In **Desktop**, open Setup and use the Browser extension pairing control. The keys are independent.
 3. Open the extension popup and expand **Manage pairing**. Select the matching client, enter the configured **base** port and paste the key. Click **Pair** and allow local access. The popup saves the key after verifying a signed response. Repeat for the other client if desired. The terminal uses the base port; Desktop uses the next one (65534 if the base is 65535).
 4. Use **Check** to test that client. Only one browser origin is pinned per client. Switching browser profiles may require a new key. If upgrading from an older extension without the loopback permission, pair again.
 
-**Manual fill is terminal only.** After opting in and using `s` in browser mode, verify the problem and language on the Codeforces submit page. On a generic form, enter the problem code first. Click **Fill from Verd** only on a blank form. Review the result and press Submit yourself. Expired offers or unsupported editors require manual paste.
+### Auto-submit
 
-**Privacy and permissions.** The extension runs on Codeforces and CSES. Loopback permission is requested when pairing. The key stays in local extension storage, not browser sync. Verd stores keys in separate mode-0600 files, `browser-pairing.json` and `desktop-browser-pairing.json`, in its data directory. Never paste a key into a webpage. **Forget key** clears the browser copy; rotate in Verd to revoke the old key. A paired terminal can provide a single matching source offer for two minutes (at most 1 MiB, memory only). Desktop cannot provide source.
+When you submit from Verd in auto mode, Verd opens the judge's page and this extension asks the paired client for that one solution. It fills in the source and language, waits for the site's own check, and presses Submit. Codeforces problemset, contest and Gym forms and CSES tasks are supported.
+
+It leaves the page to you when you are signed out, the form already has code in it, the language is not offered, or the check does not pass. It never skips or answers a check. Opening a submit page yourself does nothing. [Setup and limits](../docs/submit.md#auto-submit)
+
+**Manual fill.** With **Offer manual Codeforces fill** on, after submitting in browser mode, verify the problem and language on the Codeforces submit page. On a generic form, enter the problem code first. Click **Fill from Verd** only on a blank form. Review the result and press Submit yourself. Expired offers or unsupported editors require manual paste.
+
+**Privacy and permissions.** The extension runs on Codeforces and CSES. Loopback permission is requested when pairing. The key stays in local extension storage, not browser sync. Verd stores keys in separate mode-0600 files, `browser-pairing.json` and `desktop-browser-pairing.json`, in its data directory. Never paste a key into a webpage. **Forget key** clears the browser copy; rotate in Verd to revoke the old key. A paired client can provide a single matching source offer for two minutes after you submit (at most 1 MiB, memory only).
 
 Optional ratings use the public Codeforces problemset, cached for a day. Reminders ask for separate alarm and notification permissions, refresh the public contest list every six hours and notify once near the selected time while the browser is available. If the browser restarts offline, the companion restores upcoming reminders from the last successful refresh. Clicking a reminder opens the contest on Codeforces.
 
@@ -51,6 +63,8 @@ node --test extension/test.cjs
 go test ./internal/bridge ./internal/tui ./internal/config
 go test -run '^$' -bench SignedBridgeOpen -benchmem -count 5 ./internal/bridge
 ```
+
+`extension/autosubmit.cjs` drives auto-submit in real Chromium against local copies of both forms and a real CLI: `VERD_BIN=/absolute/path/to/verd node extension/autosubmit.cjs`, with `playwright-core` on `NODE_PATH`. It never contacts a judge. Live Codeforces and CSES pages still need a check by hand while signed in.
 
 The benchmark includes request signing, in-memory HTTP validation, dispatch to a no-op handler and response signing. It does not measure browser, network or workspace latency.
 
@@ -68,7 +82,7 @@ Optional clean-profile Chrome fixture: with Node 20+ and `playwright-core` on yo
 | #65 | Chromium loads the unpacked manifest and exercises popup toggles. | Restart with the extension installed and confirm settings persist. Firefox removes temporary installations on restart. |
 | #66 | Go bridge tests cover missing or wrong keys, host and origin checks, replay, key rotation, matching and expiry. | Use the pairing popup and check the message when the base port is occupied. |
 | #67 | URL and routing tests cover archive, contest, Gym and CSES; the running TUI test checks a disabled CSES source and the contest route. | Try a real enabled CSES task and Codeforces problem with both clients. |
-| #68 | The terminal's one-time handoff is scoped to a matching problem. **Fill from Verd** requires a click by design, not automatic page-load filling. | Use disposable blank forms, check language and source, never submit. |
+| #68 | The terminal's one-time handoff is scoped to a matching problem. **Fill from Verd** needs a click. Auto-submit acts on page load only for an auto-mode offer, and a Chromium test covers both forms, the site check and refusals. | Use disposable blank forms, check language and source, never submit. |
 | #69–70 | Browser fixtures check both sample formats, multiple CSES examples, Focus, tag reveal, countdown and Reader toggles. | Verify the site's current styles, a rated and unrated problem, and browser clipboard permissions. |
 | #71 | Worker tests check offline restart, duplicate suppression and disabled reminders. | Confirm a real OS notification opens the intended contest. |
 

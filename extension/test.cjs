@@ -313,3 +313,29 @@ test("reminders survive offline startup, notify once, and stay off when disabled
   assert.equal(alarms.size, 0);
   assert.equal(prefs.rounds, undefined);
 });
+
+test("CSES submit pages and the VS Code link carry only the problem", () => {
+  const cses = "https://cses.fi/problemset/submit/1068/";
+  assert.deepEqual(Verd.csesTarget(cses), {
+    source: "cses",
+    contest: 1068,
+    index: "cses",
+  });
+  for (const u of [
+    "https://cses.fi/problemset/task/1068/",
+    "https://cses.fi.example.com/problemset/submit/1068/",
+    "http://cses.fi/problemset/submit/1068/",
+    "https://user@cses.fi/problemset/submit/1068/",
+  ])
+    assert.equal(Verd.csesTarget(u), undefined);
+  assert.deepEqual(Verd.submitTarget(cf + "/gym/100100/submit/E"), {
+    source: "cf",
+    contest: 100100,
+    index: "E",
+  });
+  assert.equal(
+    Verd.vscodeURL(Verd.locate(cf + "/contest/1900/problem/A?x=$y#z")),
+    "vscode://moneytosms.verd/open?url=" +
+      encodeURIComponent(cf + "/contest/1900/problem/A"),
+  );
+});

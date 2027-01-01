@@ -1,8 +1,24 @@
-# Neovim and other editors
+# Your editor
+
+| | Terminal UI | CLI | Desktop | VS Code | Neovim |
+| --- | --- | --- | --- | --- | --- |
+| Find, open and read problems | yes | `verd api` | yes | yes | yes |
+| Test, stress, add tests | yes | yes | yes | yes | yes |
+| Submit, auto submit, follow the verdict | yes | yes | yes | yes | yes |
+| Editorial, snippets, review queue | yes | yes | yes | yes | yes |
+| Mark solved | yes | `verd api` | yes | yes | yes |
+| Direct submit (experimental) | yes | yes | no | yes | yes |
+| Contest sessions, rounds, progress charts | yes | no | yes | no | no |
+
+VS Code and Neovim call the `verd` program, so anything you set with `verd config` applies there.
+
+## VS Code
+
+Install the CLI, then the [extension](https://github.com/moneytosms/verd/tree/main/vscode). Run **Verd: Start the Offline Lesson**, then `Ctrl+Alt+B` to test and `Ctrl+Alt+S` to submit (`Cmd+Alt` on macOS). The panel shows the statement, each test and the verdict. **Verd: Connect the Browser for Auto Submit** sets up [auto submit](./submit.md#auto-submit).
 
 ## Keep your Neovim setup
 
-Install the CLI separately, then use the [stock Neovim or LazyVim instructions](../neovim.md#optional-verdnvim-plugin) with Neovim 0.10 or later. Run `:checkhealth verd` first. To try the plugin without a judge account, run `:VerdLearn python`, save with `:w` and run `:VerdTest`. Inspect the failures in a split, edit, save and repeat. Compiler errors appear in the quickfix list.
+Install the CLI separately, then use the [stock Neovim or LazyVim instructions](../neovim.md#optional-verdnvim-plugin) with Neovim 0.10 or later. Run `:checkhealth verd` first. To try the plugin without a judge account, run `:VerdLearn python`, save with `:w` and run `:VerdTest`. Inspect the failures in a split, edit, save and repeat. Compiler errors appear in the quickfix list. `:VerdPair` connects your browser so `:VerdSubmit` can [submit for you](./submit.md#auto-submit).
 
 Prefer no plugin? Use the terminal UI as described below.
 

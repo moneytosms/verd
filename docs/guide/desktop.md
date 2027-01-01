@@ -35,13 +35,17 @@ Choose **Theme** on the rail to preview fifteen themes live. The sliders button 
 
 Code intelligence is optional. Use clangd for C/C++ or Pyright for Python. Choose **When I ask** or **As I type**, then pick a trusted server. A pinned Python server is available to install explicitly. See [requirements and limits](https://github.com/moneytosms/verd/tree/main/desktop) before configuring a custom executable.
 
+## Insert a snippet
+
+Press Ctrl/Cmd + K and pick **Insert a snippet** for the [library](./snippets.md) you use in the terminal.
+
 ## Take a problem online
 
 Update the problem list or paste a judge URL into search. **Tests** marks the first value that differs from the expected output, and **Add a test** keeps your own cases beside the samples. **Stress test** tries small random inputs until your answer differs from a slow one you trust. The examples here use sample data, not an official submission.
 
 ![A failing local sample in the desktop editor](../../site/assets/tests.png)
 
-For an online problem, select **Submit**. verd copies your saved solution and opens the judge form. Check the account, language and problem before submitting yourself. [Compact window and browser fallback](../submit.md#compact-window-in-the-cli-and-tui)
+For an online problem, select **Submit**. verd copies your saved solution and opens the judge form. Check the account, language and problem before submitting yourself. To have your browser submit for you, pair the extension under **Help** and turn on **Press Submit for me**. [Auto submit](../submit.md#auto-submit) · [Compact window and browser fallback](../submit.md#compact-window-in-the-cli-and-tui)
 
 ## Practise against the clock
 

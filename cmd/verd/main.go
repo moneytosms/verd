@@ -145,6 +145,7 @@ func commands(out io.Writer, path string) map[string]func(args []string) error {
 		"logout":      func(args []string) error { return runLogout(out, args) },
 		"sync":        func(args []string) error { return runSync(out, args) },
 		"open":        runOpen,
+		"pair":        func(args []string) error { return runPair(out, os.Stdin, path, args) },
 		"daily":       func(args []string) error { return runDaily(out, path) },
 		"keys":        func(args []string) error { return keysCmd(out, path, args[1:]) },
 		"lang":        func(args []string) error { return langCmd(out, path, args[1:]) },
@@ -275,6 +276,16 @@ func runSubmit(out io.Writer, path string, args []string) error {
 	p, lang, err := absSolutionProblem(cfg, args[1])
 	if err != nil {
 		return &exitError{2, err.Error()}
+	}
+	if cfg.SubmitMode == "auto" {
+		b, note := hostCompanion(cfg)
+		if b != nil {
+			defer b.Close()
+			sub.companion = b
+		}
+		if note != "" {
+			fmt.Fprintln(out, note)
+		}
 	}
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()

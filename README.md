@@ -17,7 +17,7 @@
 
 **verd** is a terminal companion for competitive programming: [Codeforces](https://codeforces.com) and, if you enable it, the [CSES Problem Set](https://cses.fi/problemset/). Find a Problem, read the statement, write the Solution in Neovim, run the samples, hunt for counterexamples and follow the Verdict. You review and submit on the judge’s site by default.
 
-**[Install the CLI](#install)** · [Watch the film](https://moneytosms.github.io/verd/#film) · [Desktop preview](./desktop/README.md#download) · [Chrome and Firefox](./extension/README.md#install-locally) · [Neovim and LazyVim](./docs/neovim.md#optional-verdnvim-plugin)
+**[Install the CLI](#install)** · [Watch the film](https://moneytosms.github.io/verd/#film) · [Desktop preview](./desktop/README.md#download) · [Chrome and Firefox](./extension/README.md#install-locally) · [VS Code](./vscode/README.md) · [Neovim and LazyVim](./docs/neovim.md#optional-verdnvim-plugin)
 
 <p align="center">
   <img src="./assets/readme/loop.svg" width="100%" alt="The verd loop: pick, read, edit, test, stress, submit.">
@@ -37,7 +37,7 @@
 - **Contest search.** On the Contests tab, `/` finds a contest by name, id or problem name, and chips narrow the list to upcoming, past, running or contests you have solved in.
 - **More than one provider.** Codeforces is on by default; turn on the [CSES Problem Set](./docs/sources.md) in Settings and browse both in one list, with a Source filter and solved marks you set by hand or pull in with `verd sync cses`. Pick your editor too: Neovim by default, or vim, helix, nano, micro, emacs, VS Code.
 - **Offline practice.** Start with a bundled lesson or work from cached statements. Syncing history and submitting need a connection.
-- **Review before submitting.** The default handoff copies the solution and opens the judge form. You check the language and submit. Direct submit is opt-in and [experimental](./docs/submit.md#direct-mode).
+- **Review before submitting.** The default handoff copies the solution and opens the judge form. You check the language and submit. Or [let your own browser press Submit](./docs/submit.md#auto-submit) when you submit from the terminal, VS Code, Neovim or Desktop. Direct submit is opt-in and [experimental](./docs/submit.md#direct-mode).
 
 ## See it
 
@@ -92,13 +92,15 @@ verd --here                     # same, but keep Solutions in the current direct
 3. **Test.** Press `t` (or just save, `autotest` is on by default). Press `n`/`p` to select a test and `d` for a diff on a failing one.
 4. **Manage cases.** Press `a` to add a Custom Test in place, or `T` for the test manager: edit, copy (samples too), delete.
 5. **Stress.** Press `S`. The first time, verd creates `gen.cpp` and `brute.cpp` and opens them; fill them in and press `S` again. It runs until it finds a counterexample, and `w` saves it as a Custom Test.
-6. **Submit.** Press `s`. The Solution is copied, the submit page opens, and the Verdict streams into the pane.
+6. **Submit.** Press `s`. The Solution is copied, the submit page opens, and the Verdict streams into the pane. Run `verd pair` once to have your browser fill in the page and submit for you.
 
 **Lost? Press `ctrl+k`.** The command palette fuzzy-runs any action or setting (yes/no settings like the footer flip in place). In Settings, `/` searches every option by name, key and description. `Z` is zen mode: only the statement and tests. Press `?` on any screen for its key list (`/` there searches it). The complete and always-current key reference is [docs/keys.md](./docs/keys.md), which is generated from your bindings.
 
-## Run it from Neovim
+## Run it from your editor
 
-See [verd.nvim for stock Neovim and LazyVim](./docs/neovim.md#optional-verdnvim-plugin). The plugin is optional.
+**VS Code:** the [Verd extension](./vscode/README.md) shows the statement, tests and verdict beside your code.
+
+**Neovim:** see [verd.nvim for stock Neovim and LazyVim](./docs/neovim.md#optional-verdnvim-plugin). The plugin is optional.
 
 verd's TUI is the server. A `verd test`, `verd submit` or `verd stress` started from Neovim talks to the running TUI over a Unix socket and shows up in its pane; with no TUI running it runs headless and prints the result.
 

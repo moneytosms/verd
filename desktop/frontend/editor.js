@@ -37,9 +37,9 @@ async function copy(source) {
 }
 
 // Only the URL and an explicit window choice ever reach the judge launcher.
-// verd never presses Submit.
+// With auto submit on, the paired browser extension presses Submit instead.
 const languageNames = {cpp:'C++',c:'C',python:'Python',go:'Go',java:'Java',rust:'Rust',kotlin:'Kotlin',javascript:'JavaScript',typescript:'TypeScript'};
-function review(parent,{request,id,url,lang,reviewed,doubt},source) {
+function review(parent,{request,id,url,lang,reviewed,doubt},source,{path,auto,paired}) {
   if ($('toast')) $('toast').hidden = true; // Its actions would sit unreachable behind this dialog.
   const judge = url.includes('cses.fi') ? 'CSES' : 'Codeforces';
   const language = languageNames[lang] || lang || 'your language';
@@ -48,9 +48,15 @@ function review(parent,{request,id,url,lang,reviewed,doubt},source) {
   const known = doubt?.();
   if (known) element(dialog,'p','ve-doubt',known);
   const steps = element(dialog,'ol','ve-steps');
-  element(steps,'li','','verd copies your code and opens the '+judge+' submit page.');
-  element(steps,'li','','On that page, choose '+language+' and paste into the code box.');
-  element(steps,'li','','Press Submit there. verd never submits for you.');
+  if (auto) {
+    element(steps,'li','','verd opens the '+judge+' submit page in your browser.');
+    element(steps,'li','','The Verd extension there fills in your code and presses Submit.');
+    if (!paired) element(dialog,'p','ve-doubt','Your browser is not connected yet. Open Help, then Connect the browser extension.');
+  } else {
+    element(steps,'li','','verd copies your code and opens the '+judge+' submit page.');
+    element(steps,'li','','On that page, choose '+language+' and paste into the code box.');
+    element(steps,'li','','Press Submit there. To have it pressed for you, connect the browser extension in Help.');
+  }
   const code = element(dialog,'pre','ve-source',source);
   code.tabIndex = 0;
   const label = element(dialog,'label','ve-session');
@@ -60,14 +66,14 @@ function review(parent,{request,id,url,lang,reviewed,doubt},source) {
   const result = element(dialog,'p','ve-feedback','');
   result.setAttribute('role','status');
   const row = element(dialog,'div','ve-actions');
-  let used = false;
+  let used = false, judged = false;
   function action(css,title,fn) {
     const b = button(row,css,title,async()=>{
       b.disabled=true;
       try {
         result.textContent = '';
         result.textContent = await fn();
-        used = true;
+        used = !judged;
       } catch(err) {
         result.textContent = err.message || String(err);
       } finally {
@@ -82,7 +88,23 @@ function review(parent,{request,id,url,lang,reviewed,doubt},source) {
     await request('submitPage',args);
     return 'Code copied. Choose '+language+', paste, and submit on '+judge+'.';
   }
-  const primary = action('primary ve-compact','Copy code and open '+judge,()=>send([url,remember.checked?'remember':'compact']));
+  async function follow() {
+    await request('autoSubmit',[path,url]);
+    for (;;) {
+      const now = await request('submitStatus');
+      if (now.done) {
+        judged = !!now.verdict;
+        // Closing the dialog does not stop the judge.
+        if (judged || !dialog.open) window.dispatchEvent(new CustomEvent('verd:judged',{detail:{id,verdict:now.verdict,text:now.text,tell:!dialog.open}}));
+        return now.text;
+      }
+      result.textContent = now.text;
+      await new Promise(done => setTimeout(done,1000));
+    }
+  }
+  const ready = auto && paired;
+  const direct = ready && action('primary ve-auto','Submit',follow);
+  const primary = action((ready ? 'link' : 'primary') + ' ve-compact','Copy code and open '+judge,()=>send([url,remember.checked?'remember':'compact']));
   action('link ve-browser','Use my own browser instead',()=>send([url]));
   action('link ve-copy','Copy only',async()=>{
     await copy(source);
@@ -91,7 +113,7 @@ function review(parent,{request,id,url,lang,reviewed,doubt},source) {
   button(row,'link ve-close','Close',()=>dialog.close());
   dialog.addEventListener('close',()=>{ if (used) reviewed?.(); },{once:true});
   dialog.showModal();
-  primary.focus();
+  (direct || primary).focus();
 }
 
 const left = new Map(stored('places',[]));
@@ -163,7 +185,7 @@ export function mountEditor(node, options) {
   if (!options.helper) submit.id = 'reviewSolution';
   submit.hidden = !url;
   submit.prepend(icon('submit'));
-  submit.title = 'Submit: copy your code and open the judge';
+  submit.title = 'Submit to the judge';
   const warning = element(node,'p','ve-warning');
   warning.setAttribute('role','alert');
   const tools = element(top,'select','ve-intelligence');
@@ -324,7 +346,9 @@ export function mountEditor(node, options) {
       const file = valid(await request('read',[path]));
       if (disposed || changed) return;
       if (file.revision !== revision) throw Error('File changed on disk. Reload before reviewing.');
-      review(node,options,file.source);
+      const mode = await request('autoMode').catch(() => ({}));
+      if (disposed || changed) return;
+      review(node,options,file.source,{path,...mode});
     });
   }
   function shortcut(e) {
@@ -355,6 +379,13 @@ export function mountEditor(node, options) {
     undo:()=>editor?.undo(),
     // A character typed elsewhere. In Vim it would be a command, so there it only moves focus.
     type:text=>{ if (!vim) editor?.type(text); },
+    // Whole lines, below the one the caret is on.
+    insert(text) {
+      const at = editor?.doc().line(Math.min(here,editor.doc().lines));
+      if (!at) return;
+      editor.goto(at.number,Infinity);
+      editor.type((at.text.trim() ? '\n' : '') + text.replace(/\n+$/,''));
+    },
     onMode(fn) { onMode = fn; },
     updateLook(next) {
       look = next;

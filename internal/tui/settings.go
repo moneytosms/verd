@@ -66,7 +66,7 @@ var settingDefs = []settingDef{
 	{"Browser", "pair_browser", "Pair browser", "Press enter twice to rotate and copy a private pairing key via OSC 52. Paste only into Verd's extension popup. This revokes the previous pairing.", "pair", true},
 	{"General", "browser", "Browser", "Where submit pages and Problem links open: default (the system's) or an installed browser. Any command works from config.toml (\"chromium --new-window\").", "enum", false},
 	{"Data", "clear_cache", "Clear cache", "Deletes everything fetched from Codeforces and CSES (Problems, contests, statements, Submissions, editorials) and refetches it. Use it when cached data looks stale or wrong. Solved marks, per-Problem state and the contest session stay. Solutions and tests in the workspace are not touched.", "action", true},
-	{"Submit", "submit_mode", "Submit mode", "browser copies the Solution and opens Codeforces (safe). direct posts it from verd with your saved session: experimental, account risk. See docs/submit.md.", "enum", false},
+	{"Submit", "submit_mode", "Submit mode", "browser copies the Solution and opens the judge (safe). auto also has the paired browser companion fill the form and press Submit: run verd pair once. direct posts it from verd with your saved session: experimental, account risk. See docs/submit.md.", "enum", false},
 }
 
 // settingEdit is a text edit in the Settings tab. cred is non-zero while pasting a browser session
@@ -162,6 +162,10 @@ func (m Model) apply(d settingDef, value string) Model {
 	if d.key == "submit_mode" && value == "direct" && m.deps.SaveCreds != nil && (m.deps.HasCreds == nil || !m.deps.HasCreds()) {
 		m.setEdit = &settingEdit{cred: 1} // direct needs a saved session: ask for it now
 		m.setNote = "paste your browser session (see docs/submit.md); esc skips"
+		return m
+	}
+	if d.key == "submit_mode" && value == "auto" {
+		m.setNote = "saved: pair your browser, turn on Auto-submit in its Verd popup, then restart verd"
 		return m
 	}
 	if !d.live {

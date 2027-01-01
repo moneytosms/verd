@@ -23,6 +23,7 @@ return {
     { "<leader>vt", "<cmd>VerdTest<cr>", desc = "Test Solution" },
     { "<leader>vr", "<cmd>VerdRerun<cr>", desc = "Repeat local run" },
     { "<leader>vx", "<cmd>VerdStress<cr>", desc = "Stress test" },
+    { "<leader>vs", "<cmd>VerdSubmit<cr>", desc = "Submit" },
   },
   -- Optional configuration. Set main explicitly for a local checkout.
   -- main = "verd",
@@ -43,6 +44,7 @@ require("verd").setup({
   quickfix = true,   -- false leaves the quickfix list untouched
   panel = "always",  -- "errors" for failures only, "never" for notifications
   height = 13,       -- initial output split height in lines
+  confirm = true,    -- false submits without asking
 })
 ```
 
@@ -56,11 +58,18 @@ require("verd").setup({
 | `:VerdOpen 1900A [lang]` | Create or reuse a Solution without overwriting it. Also accepts an official Problem URL, or `cses:1068` when enabled. |
 | `:VerdProblem 1900A` | Read the statement and Sample Tests. |
 | `:VerdTest` | Test the active Solution. Review expected vs actual, stderr and hints. Use `:cnext` to jump to a compiler diagnostic. |
-| `:VerdStress` | Run the CLI stress command with your generator and brute-force helpers. |
+| `:VerdStress` | Compare with your brute force on random inputs. The first run opens the generator and brute-force files for you to write. |
+| `:VerdBig` | Time the Solution on a large generated input. |
+| `:VerdAddTest` / `:VerdDeleteTest` | Write or remove a Custom Test. |
+| `:VerdEditorial` / `:VerdEditorial!` | Show the next hint / the whole editorial. |
+| `:VerdMark` | Mark the Problem solved. |
+| `:VerdSnippet` / `:VerdTemplate` | Insert a snippet at the cursor / start new files from this one. |
+| `:VerdSync` | Fetch your submissions. |
 | `:VerdRerun` | Repeat the last test or stress run in its original buffer, even from the result split. Never repeats a Submission. |
 | `:VerdRedo` / `:VerdReplay` | Open a Solution from the review queue / inspect a stored counterexample without rerunning it. |
 | `:VerdRedo add [note]` / `:VerdRedo later` / `:VerdRedo done` | Schedule, postpone or complete a review of the current Solution. |
-| `:VerdSubmit` | Confirm before invoking `verd submit` on a saved main Solution. Respects your configured browser or direct Submission mode. Cancel is the default. |
+| `:VerdSubmit` | Confirm before invoking `verd submit` on a saved main Solution. Follows `submit_mode` and shows each status in the split. Cancel is the default; `confirm = false` skips the question. |
+| `:VerdPair` | Connect the browser companion so `:VerdSubmit` can [submit for you](./submit.md#auto-submit). |
 | `:VerdResults` / `:VerdStop` | Reopen the latest output / interrupt the local client. Stopping tracking does not withdraw a Submission. |
 
 Runs use argument lists, not a shell. No global keymaps, background listeners, or tests on save. The plugin keeps one job active and reuses one read-only split without stealing focus. Press `q` in that split to close it. The panel setting controls when run output opens a split. An existing output split always updates, and explicit reading commands like `:VerdProblem` open it regardless. Like the CLI, testing and stress testing execute code locally. Only run Solutions and helpers you trust. Open a Problem sent to your existing Verd TUI with `e`, or use `:VerdOpen` directly in a standalone editor.
