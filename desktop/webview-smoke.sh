@@ -5,7 +5,8 @@ cd "$(dirname "$0")/.."
 cli="$PWD/dist/verd-linux/verd"
 [ -x "$cli" ] || { echo 'Run ./desktop/build.sh first' >&2; exit 1; }
 probe=$(mktemp -d "$PWD/.verd-webview-XXXXXXXX")
-trap 'rm -rf "$probe"' EXIT
+# WebKit's helpers outlive the window for a moment and may still be writing here.
+trap 'for _ in 1 2 3 4 5; do rm -rf "$probe" 2>/dev/null && break; sleep 1; done' EXIT
 cp -R desktop/. "$probe/"
 cd "$probe"
 cat >> frontend/app.js <<'JS'
