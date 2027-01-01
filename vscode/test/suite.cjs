@@ -1,4 +1,5 @@
 const assert = require("node:assert/strict");
+const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const vscode = require("vscode");
@@ -32,6 +33,12 @@ exports.run = async () => {
   assert.equal(problemId("/w/cses/1068/main.cpp"), "cses:1068");
   for (const other of ["/w/1900/A/gen.cpp", "/w/src/app/main.py", undefined])
     assert(!problemId(other));
+
+  // macOS starts it in the background, and there activeTextEditor stops following what is opened.
+  if (process.platform === "darwin") {
+    execFileSync("open", ["-a", path.resolve(vscode.env.appRoot, "../../..")]);
+    await until(() => vscode.window.state.focused, "VS Code in front");
+  }
 
   await set("path", process.env.VERD_BIN);
   await set("language", "python");
@@ -88,11 +95,8 @@ exports.run = async () => {
   // Compiler errors land in Problems.
   await set("language", "c");
   await run("open", "0First");
-  // Not activeTextEditor: VS Code keeps reporting the last focused one while its window is unfocused.
-  const shown = () => vscode.window.visibleTextEditors.find((e) => /main\.c$/.test(e.document.fileName));
-  await until(shown, "main.c");
-  const c = shown().document;
-  console.log("verd test: window focused", vscode.window.state.focused, "active", vscode.window.activeTextEditor?.document.fileName);
+  await until(() => /main\.c$/.test(vscode.window.activeTextEditor?.document.fileName), "main.c");
+  const c = vscode.window.activeTextEditor.document;
   await replace(c, "int main(void) {\n return unknown;\n}\n");
   await run("test");
   const [problem] = vscode.languages.getDiagnostics(c.uri);
