@@ -3,7 +3,7 @@ name: Verd Desktop
 on:
   pull_request:
   push:
-    branches: [main, "sms/**"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
