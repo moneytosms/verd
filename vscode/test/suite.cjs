@@ -88,8 +88,8 @@ exports.run = async () => {
   // Compiler errors land in Problems.
   await set("language", "c");
   await run("open", "0First");
+  await until(() => /main\.c$/.test(vscode.window.activeTextEditor?.document.fileName), "main.c");
   const c = vscode.window.activeTextEditor.document;
-  assert.match(c.fileName, /main\.c$/);
   await replace(c, "int main(void) {\n return unknown;\n}\n");
   await run("test");
   const [problem] = vscode.languages.getDiagnostics(c.uri);
