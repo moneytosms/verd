@@ -88,8 +88,11 @@ exports.run = async () => {
   // Compiler errors land in Problems.
   await set("language", "c");
   await run("open", "0First");
-  await until(() => /main\.c$/.test(vscode.window.activeTextEditor?.document.fileName), "main.c");
-  const c = vscode.window.activeTextEditor.document;
+  // Not activeTextEditor: VS Code keeps reporting the last focused one while its window is unfocused.
+  const shown = () => vscode.window.visibleTextEditors.find((e) => /main\.c$/.test(e.document.fileName));
+  await until(shown, "main.c");
+  const c = shown().document;
+  console.log("verd test: window focused", vscode.window.state.focused, "active", vscode.window.activeTextEditor?.document.fileName);
   await replace(c, "int main(void) {\n return unknown;\n}\n");
   await run("test");
   const [problem] = vscode.languages.getDiagnostics(c.uri);
