@@ -3,6 +3,7 @@ local api = vim.api
 local fn = vim.fn
 local dir = fn.tempname() .. " verd $(echo wrong);&"
 fn.mkdir(dir, "p")
+dir = vim.uv.fs_realpath(dir) -- macOS keeps temporary files behind a symlink
 local file = dir .. "/main.cpp"
 local fake = dir .. "/fake verd"
 local log = dir .. "/log"

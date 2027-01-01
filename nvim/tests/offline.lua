@@ -4,6 +4,7 @@ local bin = assert(vim.env.VERD_BIN, "Set VERD_BIN to the new Verd CLI")
 assert(bin:sub(1, 1) == "/" and vim.fn.executable(bin) == 1, "Set VERD_BIN to an absolute executable path")
 local dir = vim.fn.tempname() .. " verd lesson"
 assert(vim.fn.mkdir(dir, "p") == 1)
+local real = vim.uv.fs_realpath(dir) -- what Neovim calls it where temporary files are behind a symlink
 for _, name in ipairs({ "HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR" }) do
   vim.env[name] = dir
 end
@@ -30,7 +31,7 @@ local function test()
 
   vim.cmd("VerdLearn python")
   expect("One more table")
-  assert(vim.api.nvim_buf_get_name(0) == dir .. "/verd/0/First/main.py")
+  assert(vim.api.nvim_buf_get_name(0) == real .. "/verd/0/First/main.py")
   vim.cmd("VerdTest")
   expect("WA  1/3 passed")
   vim.ui.select = function(items, _, cb) cb(assert(items[1])) end
@@ -62,7 +63,7 @@ local function test()
   vim.cmd("VerdProblem 0First")
   expect("Sample 3  Input")
   vim.cmd("VerdOpen 0First c")
-  assert(vim.wait(5000, function() return vim.api.nvim_buf_get_name(0) == dir .. "/verd/0/First/main.c" end))
+  assert(vim.wait(5000, function() return vim.api.nvim_buf_get_name(0) == real .. "/verd/0/First/main.c" end))
   vim.api.nvim_buf_set_lines(0, 0, -1, false, { "int main(void) {", " return unknown;", "}" })
   vim.cmd("silent write")
   vim.cmd("VerdTest")
