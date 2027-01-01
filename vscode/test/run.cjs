@@ -15,7 +15,7 @@ delete env.ELECTRON_RUN_AS_NODE;
 for (const k of ["HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR"])
   env[k] = dir;
 try {
-  const { status } = spawnSync(
+  const { status, error } = spawnSync(
     VSCODE_BIN,
     [
       "--extensionDevelopmentPath=" + path.dirname(__dirname),
@@ -23,13 +23,18 @@ try {
       "--user-data-dir=" + path.join(dir, "u"),
       "--extensions-dir=" + path.join(dir, "x"),
       "--disable-workspace-trust",
+      // A throwaway home has no macOS keychain, and asking for one opens a dialog that waits forever.
+      "--use-mock-keychain",
+      "--use-inmemory-secretstorage",
+      "--disable-updates",
       "--disable-gpu",
       "--no-sandbox",
       "--skip-welcome",
       "--skip-release-notes",
     ],
-    { env, stdio: "inherit", timeout: 110000 },
+    { env, stdio: "inherit", timeout: 110000, killSignal: "SIGKILL" },
   );
+  if (error) console.error(error.message);
   process.exitCode = status ?? 1;
 } finally {
   fs.rmSync(dir, { recursive: true, force: true });
