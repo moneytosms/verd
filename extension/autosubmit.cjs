@@ -30,6 +30,11 @@ const codeforces = ({ languages = [54, 89], check = "", text = "" } = {}) => `
 const cses = `<form method="post" action="/posted" enctype="multipart/form-data">
   <input type="file" name="file"><select name="lang"><option>Assembly</option><option>C++</option></select>
   <input type="submit" value="Submit"></form>`;
+// Testing at first, then the result, the way the page fills in.
+const csesResult = `<table><tr><td>Task:</td><td>Weird Algorithm</td></tr>
+  <tr><td>Status:</td><td id="s">TESTING</td></tr><tr><td>Result:</td><td id="r"></td></tr></table>
+  <table><tr><td>#1</td><td>ACCEPTED</td><td>0.00 s</td></tr></table>
+  <script>setTimeout(() => { s.textContent = "READY"; r.textContent = "ACCEPTED"; }, 900)</script>`;
 
 // A stand-in for Verd's bridge, for the Codeforces cases: there the CLI first
 // asks Codeforces for your latest submission, which this test must not do.
@@ -94,7 +99,9 @@ async function main() {
         posts.push((r.postDataBuffer() || "").toString());
       route.fulfill({
         contentType: "text/html",
-        body: r.url().includes("cses.fi")
+        body: r.url().includes("/problemset/result/")
+          ? csesResult
+          : r.url().includes("cses.fi")
           ? cses
           : r.method() === "POST"
             ? "ok"
@@ -243,8 +250,11 @@ async function main() {
     assert.match(posts.at(-1), /filename="main\.cpp"/);
     assert.match(posts.at(-1), /name="lang"\r\n\r\nC\+\+/);
     assert(posts.at(-1).includes('puts("<&>")'));
-    await submit.done;
-    assert.match(submit.text, /is submitting it/);
+    await submit.until((s) => /is submitting it/.test(s));
+    await page.goto("https://cses.fi/problemset/result/77/");
+    assert.equal(await submit.done, 0, submit.text);
+    assert.match(submit.text, /Accepted/);
+    assert.match(verd("api", "problem", "cses:1068"), /"status":"solved"/);
     console.log(
       "Passed: auto-submit on both judges' forms, opt-in, site check, refusals, and the real CLI without a TUI",
     );

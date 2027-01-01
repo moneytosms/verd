@@ -26,12 +26,16 @@ import (
 //	{revision, tags, rows: [[id, source, name, rating, [tag...], status, solved, url]]}
 //
 // url is "" when it is the Codeforces problemset URL of the ID.
-func apiCatalog(ctx context.Context, s *store.Store) (json.RawMessage, error) {
+func apiCatalog(ctx context.Context, s *store.Store, hide blind) (json.RawMessage, error) {
 	tags := []string{}
 	tagIndex := map[string]int{}
 	lists := map[string]string{} // stored tags -> encoded indexes
 	rows := make([]byte, 0, 1<<20)
 	err := s.Archive(ctx, func(a store.ArchiveRow) error {
+		if hide.contest(a.Problem) {
+			a.Status = hide.status(a.Problem)
+			a.Problem.Rating, a.Problem.SolvedCount, a.Tags = 0, 0, "[]"
+		}
 		list, ok := lists[a.Tags]
 		if !ok {
 			names, err := store.Tags(a.Tags)

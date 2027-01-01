@@ -1,6 +1,6 @@
 # Submitting
 
-`s` in the Problem view (or `verd submit <file>`) sends the Solution to Codeforces and tracks the result. There are three modes, set by `submit_mode`. The same setting applies in the TUI, the CLI, Desktop, VS Code and Neovim, except that Desktop treats `direct` as `browser`.
+`s` in the Problem view (or `verd submit <file>`) sends the Solution to Codeforces and tracks the result. There are three modes, set by `submit_mode`. The same setting applies in the TUI, the CLI, Desktop, VS Code and Neovim.
 
 | | `browser` (default) | `auto` | `direct` (experimental) |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ From then on `s`, `verd submit FILE`, `:VerdSubmit`, **Verd: Submit** in VS Code
 - It never skips or answers a check. If one needs you, complete it in the tab. If it does not pass, the filled form is left for you.
 - It stops and says so if you are signed out, the form already has code in it, or the language is not offered.
 - On Codeforces the language comes from `cf_compiler_id` (see [Configuration](./config.md#languages)); on CSES, from the file extension.
-- CSES publishes no verdicts. Check the result there, then mark the Problem solved.
+- CSES has no public results, so the companion reads yours from the page it lands on and verd marks an accepted Problem solved. Keep that tab open until the result appears. In the other modes, check it there and mark the Problem yourself.
 - `submit_window = "compact"` is always manual and wins over `auto`.
 
 Turn it off in the popup, or with `verd config set submit_mode browser`. Why it works this way: [ADR 0004](./adr/0004-companion-auto-submit.md).

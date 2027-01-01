@@ -135,6 +135,19 @@ async function handle(m, sender) {
       Verd.csesTarget(sender.url) || Verd.submitTarget(sender.url, m.selected);
     if (target) return claim(prefs, { ...target, auto: true });
   }
+  // Verd takes one result, and only for the CSES Solution it just handed over.
+  if (m.type === "verdict" && prefs.auto && Verd.isCsesResult(sender.url)) {
+    const body = {
+      source: "cses",
+      contest: m.contest,
+      index: "cses",
+      verdict: m.verdict,
+    };
+    for (const client of Object.keys(Verd.clients))
+      if (Verd.endpoint(prefs, client))
+        await bridge(prefs, client, "/verdict", body).catch(() => {});
+    return {};
+  }
   return { error: "No matching action enabled." };
 }
 api.runtime.onMessage.addListener((m, sender, send) => {

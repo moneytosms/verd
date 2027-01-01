@@ -17,13 +17,15 @@ const (
 // PenaltyMinutes is added per wrong attempt before the accepted one (ICPC style).
 const PenaltyMinutes = 20
 
-// Session is the running contest session; there is at most one.
+// Session is the running contest session or round; there is at most one.
 type Session struct {
 	ContestID int
 	Name      string
 	Mode      string
 	Start     int64 // unix seconds
 	End       int64 // unix seconds; 0 = no deadline (practice)
+	// Problems are a round's IDs, in order; empty for a contest, which has its own.
+	Problems []string
 }
 
 // Started reports whether the clock is running; a live session can be created before the start.

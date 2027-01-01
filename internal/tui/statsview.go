@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
+	xansi "github.com/charmbracelet/x/ansi"
 	"github.com/moneytosms/verd/internal/cf"
 	"github.com/moneytosms/verd/internal/stats"
 	"github.com/moneytosms/verd/internal/theme"
@@ -13,12 +15,27 @@ import (
 
 const statsTopics = 12 // topic rows shown before "+N more"
 
+// Progress is the Stats tab as plain lines, for `verd stats` and the editors.
+func Progress(d Data, now func() time.Time, width int) []string {
+	m := New(d.Problems, "", Deps{Now: now}).WithData(d)
+	m.width, m.printed = width, true
+	lines := m.statsLines()
+	for i, l := range lines {
+		lines[i] = strings.TrimRight(xansi.Strip(l), " ")
+	}
+	return lines
+}
+
 // statsLines renders the Stats tab as lines, sized for the current width.
 func (m Model) statsLines() []string {
 	st, ds := m.stats, m.styles()
 	out := []string{ds.Accent.Render(fmt.Sprintf("Total %d   Codeforces %d   CSES %d", st.Solved+m.csesSolved, st.Solved, m.csesSolved)), "", "Codeforces history"}
 	if st.Submissions == 0 && len(st.RatingHistory) == 0 {
-		return append(out, "  No Submissions cached yet.", ds.Dim.Render(m.kx("  Press {app.refresh} to sync your history from Codeforces.")))
+		how := m.kx("  Press {app.refresh} to sync your history from Codeforces.")
+		if m.printed {
+			how = "  Run verd sync codeforces, after setting your handle with verd setup."
+		}
+		return append(out, "  No Submissions cached yet.", ds.Dim.Render(how))
 	}
 	w := max(20, min(m.width-6, 64))
 	out = append(out, summaryLines(st)...)
@@ -157,13 +174,16 @@ func verdictLine(st stats.Stats) string {
 }
 
 func (m Model) unsolvedLines(st stats.Stats, ds theme.Styles) []string {
-	out := []string{"", ds.Accent.Render("Attempted, not solved") + ds.Dim.Render("  (n/N select, enter open)")}
+	out := []string{"", ds.Accent.Render("Attempted, not solved")}
+	if !m.printed {
+		out[1] += ds.Dim.Render("  (n/N select, enter open)")
+	}
 	if len(st.Unsolved) == 0 {
 		out = append(out, ds.Dim.Render("  none"))
 	}
 	for i, a := range st.Unsolved {
 		line := fmt.Sprintf("  %d%-3s %-34.34s %d attempt(s)", a.ContestID, clean(a.Index), clean(a.Name), a.Attempts)
-		if i == m.statsSel {
+		if i == m.statsSel && !m.printed {
 			line = paintRow(ds.Accent.Render("▌ ")+strings.TrimPrefix(line, "  "), m.contentWidth()-2, ds.Selected)
 		}
 		out = append(out, line)

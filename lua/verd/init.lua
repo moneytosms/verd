@@ -6,6 +6,8 @@ local active, last_run, output, counterexample
 local revealed = {} -- editorial hints opened so far, by Problem
 local levels = vim.log.levels
 
+local session, skew = nil, 0 -- the contest or round that is running, as last seen
+
 local function notify(message, level)
   vim.notify(message, level or levels.INFO, { title = "Verd" })
 end
@@ -95,7 +97,7 @@ local function run(args, callback, extra)
   if not ok then return notify("Cannot start Verd: " .. tostring(process), levels.ERROR) end
   job.process = process
   active = job
-  notify("Running verd " .. (args[1] == "api" and args[2] or args[1]) .. "…")
+  if not extra.quiet then notify("Running verd " .. (args[1] == "api" and args[2] or args[1]) .. "…") end
   return true
 end
 
@@ -278,6 +280,11 @@ local function solution(action, buf)
       local lines = report.test(result, opts.quickfix and not changed)
       if changed then table.insert(lines, 1, "Earlier run: the Solution changed. Use :VerdRerun.") end
       display(lines, code)
+      -- This run may have changed the score the statusline shows.
+      if session then
+        local shown = output
+        run({ "api", "contest", "status" }, function(now) take(now); output = shown end, { quiet = true })
+      end
     end)
   elseif action == "stress" then
     started = stress(path)
@@ -425,6 +432,130 @@ function M.pair()
   vim.cmd("botright 14new")
   vim.fn.termopen({ opts.bin, "pair" })
   vim.cmd.startinsert()
+end
+
+local function take(result)
+  session = result.active and result or nil
+  if result.now then skew = result.now - os.time() end
+  output = report.contest(result, skew)
+  return result
+end
+local function show(result)
+  take(result)
+  M.results()
+end
+
+-- For a statusline: "1:02:33 left  solved 2/5", or "" with nothing running. It never starts a process.
+function M.status()
+  if not session then return "" end
+  return report.left(session, skew) .. "  " .. (session.score or "")
+end
+
+local function open_contest_problem(step)
+  run({ "api", "contest", "status" }, function(result)
+    take(result)
+    local problems = result.problems or {}
+    if #problems == 0 then return M.results() end
+    local id, at = problem_id(vim.api.nvim_buf_get_name(0)), nil
+    for i, p in ipairs(problems) do
+      if p.id == id then at = i end
+    end
+    at = at and (at - 1 + step) % #problems + 1 or step > 0 and 1 or #problems
+    M.open(problems[at].id)
+  end)
+end
+
+local function start_contest(contest)
+  local function start(practice)
+    local args = { "api", "contest", "start", tostring(contest.id) }
+    if practice then table.insert(args, "--practice") end
+    run(args, show)
+  end
+  if contest.phase ~= "past" then return start() end
+  vim.ui.select({ "Virtual: against the clock, as it was", "Practice: no time limit" },
+    { prompt = contest.name }, function(_, i)
+      if i then start(i == 2) end
+    end)
+end
+
+-- :VerdContest [next|prev|end|words of a name or an ID]. Alone it shows the running one.
+function M.contest(...)
+  local word, query = ..., table.concat({ ... }, " ")
+  if word == "next" then return open_contest_problem(1) end
+  if word == "prev" then return open_contest_problem(-1) end
+  if word == "end" then
+    return run({ "api", "contest", "status" }, function(now)
+      local kind = now.mode == "round" and "round" or "contest"
+      if not now.active then return show(now) end
+      if opts.confirm and vim.fn.confirm("End " .. now.name .. "?", "&Cancel\n&End", 1) ~= 2 then return end
+      run({ "api", kind, "end" }, show)
+    end)
+  end
+  local function list()
+    local args = { "api", "contests", "--limit", "50" }
+    if query ~= "" then vim.list_extend(args, { "--query", query }) end
+    run(args, function(result)
+      if #(result.contests or {}) == 0 then return notify("No contest matches.", levels.WARN) end
+      vim.ui.select(result.contests, {
+        prompt = ("Verd: choose a contest (%d of %d)"):format(#result.contests, result.total),
+        format_item = function(c)
+          return ("%d  %-8s  %s  %s"):format(c.id, c.phase, c.start > 0 and os.date("%Y-%m-%d %H:%M", c.start) or "", c.name)
+        end,
+      }, function(choice)
+        if choice then start_contest(choice) end
+      end)
+    end)
+  end
+  if query ~= "" then return list() end
+  run({ "api", "contest", "status", "--refresh" }, function(result)
+    if result.active then return show(result) end
+    take(result)
+    list()
+  end)
+end
+
+-- :VerdRound [end | pass | count minutes [low-high] [topic] | problem IDs]. Alone: three in an hour,
+-- or the one that is running.
+function M.round(...)
+  local words = { ... }
+  if words[1] == "end" then return M.contest("end") end
+  if words[1] == "pass" then
+    local path, id = current()
+    if path then run({ "api", "round", "pass", id }, show) end
+    return
+  end
+  local args = { "api", "round", "start" }
+  if #words > 0 and not words[1]:match("^%d+$") then
+    vim.list_extend(args, words)
+  elseif #words > 0 then
+    vim.list_extend(args, { "--count", words[1], "--minutes", words[2] or "60" })
+    local topic = 3
+    local low, high = (words[3] or ""):match("^(%d+)-(%d+)$")
+    if low then
+      vim.list_extend(args, { "--min", low, "--max", high })
+      topic = 4
+    end
+    if words[topic] then vim.list_extend(args, { "--topic", table.concat(words, " ", topic) }) end
+  end
+  local function start()
+    run(args, function(result)
+      show(result)
+      M.open(result.problems[1].id)
+    end)
+  end
+  if #words > 0 then return start() end
+  run({ "api", "contest", "status" }, function(now)
+    if now.active then return show(now) end
+    start()
+  end)
+end
+
+function M.progress()
+  run({ "stats" }, nil, { done = function(text, code)
+    if code ~= 0 then return notify(text, levels.ERROR) end
+    output = vim.split(text, "\n", { plain = true })
+    M.results()
+  end })
 end
 
 function M.rerun()

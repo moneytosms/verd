@@ -11,6 +11,7 @@ import (
 	"github.com/moneytosms/verd/internal/bridge"
 	"github.com/moneytosms/verd/internal/cf"
 	"github.com/moneytosms/verd/internal/config"
+	"github.com/moneytosms/verd/internal/session"
 	"github.com/moneytosms/verd/internal/submit"
 	"github.com/moneytosms/verd/internal/workspace"
 )
@@ -44,8 +45,8 @@ var fetchStatus = func(ctx context.Context, handle string, count int) ([]cf.Subm
 // autoMode reports whether Submit goes through the companion, and sets it when
 // given on or off. It is the same submit_mode the terminal uses.
 func (a *App) autoMode(args []string) payload {
-	if len(args) > 1 || len(args) == 1 && args[0] != "on" && args[0] != "off" {
-		return failure("arguments", "Expected on or off.")
+	if len(args) > 1 || len(args) == 1 && args[0] != "on" && args[0] != "off" && args[0] != "direct" {
+		return failure("arguments", "Expected on, off or direct.")
 	}
 	if len(args) == 1 {
 		if !a.settings.TryLock() {
@@ -54,6 +55,8 @@ func (a *App) autoMode(args []string) payload {
 		mode := "browser"
 		if args[0] == "on" {
 			mode = "auto"
+		} else if args[0] == "direct" {
+			mode = "direct"
 		}
 		err := config.Set(configPath(), "submit_mode", mode)
 		a.settings.Unlock()
@@ -68,7 +71,7 @@ func (a *App) autoMode(args []string) payload {
 	a.bridgeMu.Lock()
 	paired := a.server != nil && a.server.Paired()
 	a.bridgeMu.Unlock()
-	return success(payload{"auto": cfg.SubmitMode == "auto", "paired": paired})
+	return success(payload{"auto": cfg.SubmitMode == "auto", "paired": paired, "direct": cfg.SubmitMode == "direct"})
 }
 
 // autoSubmit hands a saved solution to the paired companion and follows it. The
@@ -88,6 +91,9 @@ func (a *App) autoSubmit(args []string) payload {
 	cfg, err := config.Load(configPath())
 	if err != nil {
 		return failure("config", err.Error())
+	}
+	if cfg.SubmitMode == "direct" {
+		return a.directSubmit(path, args[1])
 	}
 	if cfg.SubmitMode != "auto" {
 		return failure("mode", "Auto submit is off.")
@@ -126,10 +132,11 @@ func (a *App) autoSubmit(args []string) payload {
 			return failure("judge", err.Error())
 		}
 	}
+	told := make(chan string, 1)
 	a.bridgeMu.Lock()
 	var taken <-chan struct{}
 	if a.server != nil {
-		taken = a.server.Offer(bridge.Handoff{Problem: p, Compiler: lang.CFCompilerID, Ext: lang.Ext, Source: source, Auto: true})
+		taken = a.server.Offer(bridge.Handoff{Problem: p, Compiler: lang.CFCompilerID, Ext: lang.Ext, Source: source, Auto: true, Verdict: func(v string) { told <- v }})
 	}
 	a.bridgeMu.Unlock()
 	if taken == nil {
@@ -140,15 +147,19 @@ func (a *App) autoSubmit(args []string) payload {
 	}
 	ctx, cancel := context.WithCancel(a.ctx)
 	now := &submission{text: "Your browser is opening the submit page.", stop: cancel}
-	a.mu.Lock()
-	if a.sub != nil {
-		a.sub.stop()
-	}
-	a.sub = now
-	a.mu.Unlock()
+	a.follow(now)
 	var raw <-chan submit.Update
 	if follow {
 		raw = tracker.Track(ctx, p.ContestID, p.Index, base)
+	} else if p.Source() == cf.SourceCSES {
+		raw = submit.BrowserVerdict(ctx, told, taken, 5*time.Minute, func() error {
+			a.settings.RLock()
+			defer a.settings.RUnlock()
+			if r := a.run("mark", []string{session.ID(p), "solved"}); r["ok"] != true {
+				return errors.New("mark it on the problem page")
+			}
+			return nil
+		})
 	}
 	updates := submit.WithCompanion(ctx, raw, taken, 20*time.Second)
 	go func() {

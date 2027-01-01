@@ -20,9 +20,9 @@ func sessTick() tea.Cmd {
 }
 
 // isBlind reports whether p belongs to the running session's contest: its rating, tags, solved
-// count and old marks stay hidden until the session ends.
+// count and old marks stay hidden until the session ends. A round hides nothing.
 func (m Model) isBlind(p cf.Problem) bool {
-	return m.sess != nil && p.ContestID == m.sess.ContestID && p.Source() == cf.SourceCF
+	return m.sess != nil && !m.sess.IsRound() && m.sess.Has(p)
 }
 
 func (m Model) solvedText(p cf.Problem) string {
@@ -45,6 +45,10 @@ func (m Model) applySession(d Data) Model {
 	}
 	if m.cm.stats == nil {
 		m.cm.stats = d.SessionStats
+	}
+	if m.sess.IsRound() {
+		m.sessResult = session.ScoreRound(*m.sess, m.cm.stats)
+		return m
 	}
 	var idx []string
 	ps := make([]cf.Problem, len(d.Problems))
@@ -77,21 +81,11 @@ func (m Model) applySession(d Data) Model {
 }
 
 // clockText formats a duration as h:mm:ss.
-func clockText(d time.Duration) string {
-	s := int(d.Seconds())
-	return fmt.Sprintf("%d:%02d:%02d", s/3600, s/60%60, s%60)
-}
+func clockText(d time.Duration) string { return session.Clock(d) }
 
 // sessLine is the one-line status of the running session: mode, clock and score.
 func (m Model) sessLine() string {
-	s, now := m.sess, m.clock()
-	switch {
-	case s.Mode == session.Live && !s.Started(now):
-		return fmt.Sprintf("live  starts in %s", clockText(s.UntilStart(now)))
-	case s.End > 0:
-		return fmt.Sprintf("%s  %s left  %s", s.Mode, clockText(s.Left(now)), m.sessScore())
-	}
-	return fmt.Sprintf("%s  %s elapsed  %s", s.Mode, clockText(s.Elapsed(now)), m.sessScore())
+	return m.sess.Line(m.sessScore(), m.clock())
 }
 
 // liveRow is the Codeforces standings row of a live session, when it has arrived and the handle took part.
@@ -107,15 +101,14 @@ func (m Model) sessScore() string {
 	if m.sess.Mode == session.Live && m.standing != nil {
 		return liveScore(m.standing)
 	}
-	line := fmt.Sprintf("solved %d/%d", m.sessResult.Solved, len(m.sessResult.Rows))
-	if m.sess.Mode != session.Practice {
-		line += fmt.Sprintf("  penalty %d", m.sessResult.Penalty)
-	}
-	return line
+	return m.sess.Score(m.sessResult)
 }
 
 // liveScore is the score text of a live session, from the Codeforces standings.
-func liveScore(s *cf.Standing) string {
+func liveScore(s *cf.Standing) string { return StandingScore(s) }
+
+// StandingScore is a live session's score, from the Codeforces standings.
+func StandingScore(s *cf.Standing) string {
 	r := s.Row
 	switch {
 	case r == nil:
@@ -177,7 +170,7 @@ func (m Model) sessPrecheck(c cf.Contest, mode string, live bool) (Model, tea.Cm
 		m.contestNote = "this contest's session is already running"
 		return m, nil, true
 	case m.sess != nil:
-		m.contestNote = m.kx(fmt.Sprintf("end the running session first (open contest %d and press {contest.end_session})", m.sess.ContestID))
+		m.contestNote = m.kx("end the running session first ({contest_mode.exit})")
 		return m, nil, true
 	case live && mode == session.Practice:
 		m.contestNote = "practice replays a finished contest"
@@ -345,11 +338,15 @@ func (m Model) sessSummaryBox() []string {
 		st.Dim.Render(fmt.Sprintf("      %-10s %8s  %s", "result", "time", "test runs"))}
 	var upsolve []string
 	var spent int64
-	for _, r := range m.sessResult.Rows {
+	for i, r := range m.sessResult.Rows {
+		name := r.Index
+		if s.IsRound() {
+			name = session.Letter(i)
+		}
 		mark := st.Good.Render("✓")
 		if !r.Solved {
 			mark = st.Dim.Render("·")
-			upsolve = append(upsolve, r.Index)
+			upsolve = append(upsolve, name)
 		}
 		ps := m.cm.stats[r.Index]
 		if ps == nil {
@@ -358,7 +355,7 @@ func (m Model) sessSummaryBox() []string {
 		spent += ps.Seconds
 		cell := m.resultCell(r)
 		cell += strings.Repeat(" ", max(0, 10-xansi.StringWidth(cell)))
-		body = append(body, fmt.Sprintf("  %s %-3s%s %8s  %d (%d passing)", mark, r.Index, cell, clockText(time.Duration(ps.Seconds)*time.Second), ps.Runs, ps.Green))
+		body = append(body, fmt.Sprintf("  %s %-3s%s %8s  %d (%d passing)", mark, name, cell, clockText(time.Duration(ps.Seconds)*time.Second), ps.Runs, ps.Green))
 	}
 	body = append(body, "", st.Dim.Render("time on problems "+clockText(time.Duration(spent)*time.Second)))
 	body = append(body, "", m.sessScore())
@@ -398,7 +395,7 @@ func (m Model) contestResult(p cf.Problem) string {
 		}
 	}
 	for _, r := range m.sessResult.Rows {
-		if r.Index == p.Index {
+		if r.Index == m.sess.Key(p) {
 			return m.resultCell(r)
 		}
 	}

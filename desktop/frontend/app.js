@@ -5,6 +5,7 @@ import {catalog, renderRows, reference} from './catalog.js';
 import {reader, closing, dirty, read, redraw, solveIn} from './reader.js';
 import {drill} from './drill.js';
 import {rounder} from './round.js';
+import {contests} from './contest.js';
 import {home} from './home.js';
 import {dashboard} from './dashboard.js';
 import {practice} from './practice.js';
@@ -54,6 +55,7 @@ rounder(id => solveIn(reference(lookup(id) || {id})),() => {
   const find = () => { const at = document.getElementById('timedPractice'); if (at) at.scrollIntoView(); else if (tries--) setTimeout(find,50); };
   find();
 });
+contests();
 settings();
 shortcuts(read);
 tour();

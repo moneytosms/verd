@@ -21,6 +21,8 @@ import (
 	"github.com/moneytosms/verd/internal/bridge"
 	"github.com/moneytosms/verd/internal/cf"
 	"github.com/moneytosms/verd/internal/config"
+	"github.com/moneytosms/verd/internal/store"
+	"github.com/moneytosms/verd/internal/submit"
 )
 
 const extensionOrigin = "chrome-extension://abcaabcaabcaabcaabcaabcaabcaabca"
@@ -98,7 +100,7 @@ func TestAutoSubmitHandsOverOnPageLoad(t *testing.T) {
 	}
 }
 
-func TestAutoSubmitCSESEndsOnceTaken(t *testing.T) {
+func TestAutoSubmitCSESReadsTheResult(t *testing.T) {
 	var calls []ran
 	s := testSubmitter(t, fakeCF(t, "OK"), &calls)
 	s.cfg.SubmitMode = "auto"
@@ -122,11 +124,32 @@ func TestAutoSubmitCSESEndsOnceTaken(t *testing.T) {
 	if code, got := companionPost(t, port, key, "/pending-submit", `{"source":"cses","contest":1068,"index":"cses","auto":true}`); code != 200 {
 		t.Fatal(code, got)
 	}
-	if u := <-st.Updates; !strings.Contains(u.Text, "Mark the Problem solved") {
+	if u := <-st.Updates; !strings.Contains(u.Text, "is submitting it") || u.Final {
+		t.Fatal(u)
+	}
+	if code, got := companionPost(t, port, key, "/verdict", `{"source":"cses","contest":1068,"index":"cses","verdict":"ACCEPTED"}`); code != 200 {
+		t.Fatal(code, got)
+	}
+	if u := <-st.Updates; !u.Final || u.Submission.Verdict != "OK" || u.Text != "Accepted" {
 		t.Fatal(u)
 	}
 	if _, open := <-st.Updates; open {
-		t.Fatal("CSES has no Verdict to wait for")
+		t.Fatal("one result, then the end")
+	}
+	if got, _ := s.store.Statuses(); got["1068cses"] != store.StatusSolved {
+		t.Fatal(got)
+	}
+
+	s.verdictWait = time.Millisecond
+	if st, err = s.begin(context.Background(), p, "cpp"); err != nil {
+		t.Fatal(err)
+	}
+	companionPost(t, port, key, "/pending-submit", `{"source":"cses","contest":1068,"index":"cses","auto":true}`)
+	var last submit.Update
+	for last = range st.Updates {
+	}
+	if last.Final || !strings.Contains(last.Text, "mark the Problem solved") {
+		t.Fatal(last)
 	}
 }
 

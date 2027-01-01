@@ -4,7 +4,8 @@ import {focusSearch, listMove, step, recents, problemOption, reference, isRefere
 import {askDrill} from './drill.js';
 import {openBasics} from './basics.js';
 import {limitTimer} from './timer.js';
-import {activeRound, inRound, finishRound, openInRound, stepRound} from './round.js';
+import {activeRound, together, finishRound, openInRound, stepRound} from './round.js';
+import {inContest, contestProblems, endContest} from './contest.js';
 import {search, archive, lookup, pick, insights, setStatus, forgetInsights} from './archive.js';
 import {show, page} from './pages.js';
 import {offer} from './picker.js';
@@ -66,7 +67,7 @@ function commands() {
   const coding = body.classList.contains('coding');
   const here = page();
   const p = here === 'problem' && !$('detail').hidden && currentProblem();
-  const known = p && lookup(p.id), stays = p && inRound(p.id);
+  const known = p && lookup(p.id), stays = p && together(p.id), set = inContest() ? 'contest' : 'round';
   const tool = (label, id, words, key, suggest) => [label,click(id),words,key,usable(id),suggest];
   const list = [
     tool('Run tests','run','execute check compile test',mod + 'Enter',true),
@@ -90,11 +91,11 @@ function commands() {
     ['Insert a snippet',insertSnippet,'library template code dijkstra dsu segment tree','',coding],
     ['Start new files with this code',() => useAsStart(),'my own template starter boilerplate snippet','',coding && p?.id !== '0First'],
     ['Start new files with verd’s template again',() => useAsStart('reset'),'my own template starter default reset','',coding && p?.id !== '0First'],
-    ['Timed practice',askDrill,'start a round timer interview mock contest clock countdown random virtual','',true,true],
+    ['Timed practice',() => askDrill(),'start a round timer interview mock contest clock countdown random virtual','',true,true],
     ['Next problem',next,'another continue forward skip','',Boolean(p) && coding],
     ...[...$('language').options].filter(o => o.value && o.value !== $('language').value && coding).map(o => ['Switch to ' + o.text,() => setSelect('language',o.value),'language lang ' + o.value,'',true]),
-    [stays ? 'Next problem of the round' : 'Next problem in the list',() => { if (!stepRound(1)) step(1); },'forward switch','Alt ↓',Boolean(p)],
-    [stays ? 'Previous problem of the round' : 'Previous problem in the list',() => { if (!stepRound(-1)) step(-1); },'back switch','Alt ↑',Boolean(p)],
+    [stays ? 'Next problem of the ' + set : 'Next problem in the list',() => { if (!stepRound(1)) step(1); },'forward switch','Alt ↓',Boolean(p)],
+    [stays ? 'Previous problem of the ' + set : 'Previous problem in the list',() => { if (!stepRound(-1)) step(-1); },'back switch','Alt ↑',Boolean(p)],
     known && (known.status === 'solved' ?
       ['Clear the solved mark',() => setMark(known,'clear'),'unsolved undo','',true] :
       ['Mark as solved',() => setMark(known,'solved'),'done accepted ac tick','',true]),
@@ -102,6 +103,7 @@ function commands() {
     ['Home',() => show('home'),'start dashboard','',here !== 'home',true],
     ['Problems',goto('library'),'library archive browse list search find','/',true,true],
     ['Progress',() => show('stats'),'stats statistics rating chart graph heatmap export history','',here !== 'stats',true],
+    ['Contests',() => show('contests'),'virtual participation live upcoming past codeforces div round standings','',here !== 'contests',true],
     ['Review',() => show('practice'),'practice redo spaced repetition queue due','',here !== 'practice',true],
     ['Saved problems',goto('saved'),'bookmarks','',true],
     ['Recent problems',goto('recent'),'history last opened','',true],
@@ -109,6 +111,8 @@ function commands() {
     ['Codeforces handle and sync',() => { $('settings').click(); $('handle').scrollIntoView({block:'center'}); $('handle').focus(); },'account username login import history solved submissions settings','',true],
     ...(activeRound()?.ids.map((id,i) => ['Problem ' + String.fromCharCode(65 + i) + ' of this round',() => openInRound(id),'contest switch','',true]) || []),
     ...(activeRound() ? [['End this round',finishRound,'contest stop finish timed practice','',true]] : []),
+    ...contestProblems().map(c => ['Problem ' + c.label + ' of this contest',() => openInRound(c.id),'contest switch ' + c.name,'',true]),
+    ...(inContest() ? [['End this contest',endContest,'stop finish virtual','',true]] : []),
     ['Themes, with a preview',() => ($('themes') || $('settings')).click(),'change switch dark light appearance color colour mode dracula nord solarized gruvbox mint ocean dusk','',true,true],
     ['Help and setup',click('setup'),'keyboard shortcuts keys compiler doctor folder workspace extension','?',true],
     ['How to read input',openBasics,'python c++ cpp basics split map int cin help learn','',true],

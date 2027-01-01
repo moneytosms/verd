@@ -35,6 +35,7 @@ type submitter struct {
 	run          func(argv []string, stdin []byte) error // copy tool / opener
 	interval     time.Duration
 	timeout      time.Duration
+	verdictWait  time.Duration // how long the browser gets to report a CSES result
 	patience     time.Duration // how long the companion gets before its absence is mentioned
 	// direct posts the Solution with the saved session; any error means "use the browser instead".
 	direct func(ctx context.Context, contest int, index string, compilerID int, src []byte) error
@@ -60,7 +61,7 @@ func directSubmit(ctx context.Context, contest int, index string, compilerID int
 func newSubmitter(cfg config.Config, client *cf.Client, s *store.Store) *submitter {
 	return &submitter{
 		cfg: cfg, client: client, store: s, direct: directSubmit,
-		judge: startJudge, patience: 20 * time.Second,
+		judge: startJudge, patience: 20 * time.Second, verdictWait: 5 * time.Minute,
 		env: submit.Env{GOOS: runtime.GOOS, Getenv: os.Getenv, LookPath: exec.LookPath, Browser: cfg.Browser},
 		run: func(argv []string, stdin []byte) error {
 			cmd := exec.Command(argv[0], argv[1:]...)
@@ -109,14 +110,16 @@ func (s *submitter) begin(ctx context.Context, p cf.Problem, lang string) (*Star
 	if p.Source() != cf.SourceCF {
 		// No Verdict feed without a login: hand the Solution over, and the user marks it solved (m).
 		st := &Started{Problem: p, Text: string(src)}
-		taken := s.offer(st, lang, src, prefs)
+		told := make(chan string, 1)
+		taken := s.offer(st, lang, src, prefs, func(v string) { told <- v })
 		exit := s.manualHandoff(ctx, st, src, prefs)
 		st.Status = "copied: submit it on " + cf.SourceName(p.Source()) + ", then press m on the Problem to mark it solved"
-		st.Notes = append(st.Notes, "verd cannot see the verdict here")
 		if taken != nil {
 			st.Status = "waiting for your browser to submit it..."
-			return s.companionUpdates(ctx, st, nil, taken), nil
+			raw := submit.BrowserVerdict(ctx, told, taken, s.verdictWait, func() error { return s.store.SetMark(p.ContestID, p.Index, true) })
+			return s.companionUpdates(ctx, st, raw, taken), nil
 		}
+		st.Notes = append(st.Notes, "verd cannot see the verdict here")
 		if exit != nil {
 			return s.judgeUpdates(ctx, st, nil, exit), nil
 		}
@@ -157,7 +160,7 @@ func (s *submitter) begin(ctx context.Context, p cf.Problem, lang string) (*Star
 	if sent {
 		return s.track(ctx, st, tr, base), nil
 	}
-	taken := s.offer(st, lang, src, prefs)
+	taken := s.offer(st, lang, src, prefs, nil)
 	s.manualHandoff(ctx, st, src, prefs)
 	s.track(ctx, st, tr, base)
 	return s.companionUpdates(ctx, st, st.Updates, taken), nil
@@ -166,12 +169,12 @@ func (s *submitter) begin(ctx context.Context, p cf.Problem, lang string) (*Star
 // offer hands the Solution to the browser companion. It returns nil unless the
 // companion was asked to press Submit. Both the startup setting and the saved one
 // must say so, so switching it off applies at once.
-func (s *submitter) offer(st *Started, lang string, src []byte, prefs judgePreferences) <-chan struct{} {
+func (s *submitter) offer(st *Started, lang string, src []byte, prefs judgePreferences, verdict func(string)) <-chan struct{} {
 	auto := s.cfg.SubmitMode == "auto" && prefs.Mode == "auto" && !prefs.compact()
 	l := s.cfg.Lang[lang]
 	var taken <-chan struct{}
 	if s.companion != nil && !prefs.compact() {
-		taken = s.companion.Offer(bridge.Handoff{Problem: st.Problem, Compiler: l.CFCompilerID, Ext: l.Ext, Source: src, Auto: auto})
+		taken = s.companion.Offer(bridge.Handoff{Problem: st.Problem, Compiler: l.CFCompilerID, Ext: l.Ext, Source: src, Auto: auto, Verdict: verdict})
 	}
 	switch {
 	case !auto:
@@ -237,6 +240,8 @@ func printSubmit(out io.Writer, st *Started) error {
 	switch {
 	case final.Err != nil:
 		return &exitError{1, ""}
+	case final.Submission.Verdict == "OK" && final.Submission.ID == 0: // read off CSES's page
+		return nil
 	case final.Submission.Verdict == "OK":
 		fmt.Fprintf(out, "%d ms  %.1f MB\n", final.Submission.TimeMS, float64(final.Submission.MemoryBytes)/(1<<20))
 		return nil

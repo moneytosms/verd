@@ -112,6 +112,43 @@ function M.doctor(result)
   return lines
 end
 
+-- A duration in seconds as h:mm:ss.
+function M.clock(s)
+  s = math.max(0, math.floor(s + 0.5))
+  return ("%d:%02d:%02d"):format(math.floor(s / 3600), math.floor(s / 60) % 60, s % 60)
+end
+
+-- skew is verd's clock less ours, in seconds.
+function M.left(session, skew)
+  local now = os.time() + (skew or 0)
+  if now < session.start then return "starts in " .. M.clock(session.start - now) end
+  local stop = session["end"] or 0
+  if stop == 0 then return M.clock(now - session.start) .. " so far" end
+  if now >= stop then return "time is up" end
+  return M.clock(stop - now) .. " left"
+end
+
+function M.contest(s, skew)
+  if not s.active and not s.mode then
+    return { "No contest or round is running.", "Use :VerdContest or :VerdRound to start one." }
+  end
+  local lines = { s.name, ("%s  %s  %s"):format(s.mode, s.active and M.left(s, skew) or "ended", s.score or ""), "" }
+  for _, p in ipairs(s.problems or {}) do
+    local mark = ({ solved = "✓", attempted = "✗" })[p.status] or "·"
+    table.insert(lines, ("%s %-3s %-10s %-10s %s"):format(mark, p.label, p.id, p.result, p.name))
+  end
+  local standing = s.standing
+  if standing and standing.found then
+    vim.list_extend(lines, { "", ("Rank %d of %d"):format(standing.rank, standing.total) })
+    for _, r in ipairs(standing.rows or {}) do
+      table.insert(lines, ("%s%6d  %-24s %g"):format(r.rank == standing.rank and ">" or " ", r.rank, r.handle, r.points))
+    end
+  end
+  if (s.note or "") ~= "" then vim.list_extend(lines, { "", "Not refreshed: " .. s.note }) end
+  if (s.report or "") ~= "" then vim.list_extend(lines, { "", "Report: " .. s.report }) end
+  return lines
+end
+
 local panel
 function M.visible()
   return panel and vim.api.nvim_buf_is_valid(panel) and vim.fn.bufwinid(panel) ~= -1

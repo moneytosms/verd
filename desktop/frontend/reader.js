@@ -545,6 +545,7 @@ async function run() {
       state.editor?.diagnostics(state.result?.diagnostics);
     }
     actionBar();
+    window.dispatchEvent(new Event('verd:ran'));
   }
 }
 // The stress test broke this very code: no sample can make up for that, until it changes.

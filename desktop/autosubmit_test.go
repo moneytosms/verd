@@ -29,7 +29,7 @@ func TestAutoSubmitNeedsConsentPairingAndAnAuthorizedFile(t *testing.T) {
 	if r := requireResult(t, app.Request("autoMode", nil)); r["auto"] != false || r["paired"] != false {
 		t.Fatal(r)
 	}
-	requireFailure(t, app.Request("autoMode", []string{"direct"}), "arguments")
+	requireFailure(t, app.Request("autoMode", []string{"other"}), "arguments")
 	requireFailure(t, app.Request("submitStatus", nil), "arguments")
 
 	opened := ""

@@ -186,6 +186,61 @@ local function test()
   vim.cmd("VerdTemplate")
   notified("New cpp files")
   args("api", "template", "save", placed, "1")
+
+  -- Contests and rounds.
+  local now = os.time()
+  local problems = { { id = "1900A", label = "A", name = "One", status = "solved", result = "12m" },
+    { id = "1900B", label = "B", name = "Two", status = "unsolved", result = "" } }
+  assert(verd.status() == "")
+  vim.ui.select = function(items, o, cb)
+    if type(items[1]) == "table" then
+      assert(contains(o.format_item(items[1]), "Round 911"))
+      reply({ active = true, mode = "virtual", name = "Round 911", start = now, ["end"] = now + 7200, now = now, score = "solved 1/2", problems = problems })
+    end
+    cb(items[1], 1)
+  end
+  reply({ total = 1, contests = { { id = 1900, name = "Round 911", phase = "past", start = 1700000000 } } })
+  vim.cmd("VerdContest round 911")
+  expect("✓ A   1900A      12m")
+  args("api", "contest", "start", "1900")
+  assert(verd.status():match("^%d:%d%d:%d%d left  solved 1/2$"), verd.status())
+  vim.cmd("VerdContest")
+  settle()
+  args("api", "contest", "status", "--refresh")
+  reply({ active = true, mode = "virtual", name = "Round 911", start = now, problems = problems, path = file, score = "" })
+  vim.cmd("VerdContest next")
+  wait(function() return fn.readfile(log)[2] == "edit" end)
+  args("api", "edit", "1900B")
+  settle()
+  api.nvim_set_current_buf(fn.bufnr(placed))
+  fn.confirm = function() return 2 end
+  reply({ active = false, mode = "virtual", name = "Round 911", start = now, report = "/w/report.md", problems = {} })
+  vim.cmd("VerdContest end")
+  settle()
+  args("api", "contest", "status")
+  assert(verd.status() == "")
+  reply({ active = true, mode = "round", name = "Mine", start = now, ["end"] = now + 60, now = now, problems = problems, path = file, score = "" })
+  vim.cmd("VerdRound 2 45 1200-1600 dp")
+  wait(function() return fn.readfile(log)[2] == "edit" end)
+  expect("round  ")
+  settle()
+  api.nvim_set_current_buf(fn.bufnr(placed))
+  vim.cmd("VerdRound pass")
+  settle()
+  args("api", "round", "pass", "1900A")
+  vim.cmd("VerdRound end")
+  settle()
+  args("api", "round", "end")
+  fn.confirm = confirm
+  reply({ active = false })
+  vim.cmd("VerdContest end")
+  expect("No contest or round is running")
+  settle()
+  vim.env.VERD_REPLY = "Rating 1342"
+  vim.cmd("VerdProgress")
+  expect("Rating 1342")
+  args("stats")
+  settle()
   api.nvim_set_current_buf(buf)
 
   vim.env.VERD_REPLY = "not json"

@@ -4,6 +4,9 @@ import {lookup} from './archive.js';
 
 // A contest of your own: a few problems, one clock that never pauses, and the
 // ICPC way of scoring. It is over when the time is, or when you say so.
+// contest.js keeps a round in step with the terminal and the editors.
+let shared = {start:async () => {},end() {},pass() {},busy:() => false,ids:() => [],bar:() => false};
+export const shareRounds = s => shared = s;
 let open = () => {}, ended = () => {}, alarm, second;
 export const PENALTY = 20;
 export const rounds = () => load('rounds',[]);
@@ -14,6 +17,8 @@ export function activeRound() {
   return r && !r.over && roundLeft(r) > 0 ? r : undefined;
 }
 export const inRound = id => { const r = activeRound(); return r?.ids.includes(id) ? r : undefined; };
+// The problems of the round or the contest this one belongs to.
+export const together = id => inRound(id)?.ids || (shared.ids().includes(id) ? shared.ids() : undefined);
 export const openInRound = id => open(id);
 export const solvedIn = r => r.ids.filter(id => r.passed[id]).length;
 export const penalty = r => r.ids.reduce((sum,id) => sum + (r.passed[id] ? Math.floor(r.passed[id] / 60000) + PENALTY * ((r.runs[id] || 1) - 1) : 0),0);
@@ -32,17 +37,40 @@ export function result(r, id) {
 }
 export function rounder(solve, done) { open = solve; ended = done; paintRound(); }
 export function startRound(ids, minutes, name) {
+  if (shared.busy()) return toast('End the contest you are in first.');
   const old = activeRound();
   if (old) put({...old,over:true});
-  put({at:Date.now(),minutes,name,ids,runs:{},passed:{}});
+  const r = {at:Date.now(),minutes,name,ids,runs:{},passed:{}};
+  put(r);
   paintRound();
+  shared.start(r).catch(() => {}); // alone it still works: only the others do not see it
   return open(ids[0]);
+}
+// A round as the terminal has it: one started there, or what was run elsewhere in ours.
+export function adopt(s) {
+  const at = s.start * 1000, mine = rounds().find(r => Math.abs(r.at - at) < 2000);
+  if (mine?.over) return void shared.end();
+  const old = activeRound();
+  if (old && old !== mine && old.at !== mine?.at) put({...old,over:true});
+  const r = mine || {at,minutes:Math.round((s.end - s.start) / 60),name:s.name,ids:s.problems.map(p => p.id),runs:{},passed:{}};
+  r.shared = true;
+  for (const p of s.problems) {
+    const runs = p.wrong + (p.passed && !r.own?.[p.id] && p.runs ? 1 : 0);
+    if (runs > (r.runs[p.id] || 0)) r.runs[p.id] = runs;
+    if (p.passed && !r.passed[p.id]) r.passed[p.id] = Math.max(1,p.passed * 1000 - r.at);
+  }
+  put(r);
+}
+// It was ended somewhere else.
+export function dropRound() {
+  const r = activeRound();
+  if (r?.shared) finishRound();
 }
 // Alt with the arrows stays among the problems of the round.
 export function stepRound(by) {
-  const r = inRound(document.body.dataset.problem);
-  if (!r) return false;
-  open(r.ids[(r.ids.indexOf(document.body.dataset.problem) + by + r.ids.length) % r.ids.length]);
+  const at = document.body.dataset.problem, ids = together(at);
+  if (!ids) return false;
+  open(ids[(ids.indexOf(at) + by + ids.length) % ids.length]);
   return true;
 }
 // The next one still to solve, for as long as the round lasts.
@@ -61,6 +89,7 @@ export function ranRound(id, passed, checked) {
   if (checked) r.own = {...r.own,[id]:true}; else if (r.own) delete r.own[id];
   put(r);
   paintRound();
+  if (passed) shared.pass(id);
   // Passing the samples is no proof, so what is left of the time is yours.
   if (solvedIn(r) === r.ids.length) toast('All ' + r.ids.length + (own(r) ? ' pass. The clock' : ' pass the tests here. The clock') + ' runs on, so you can check them further.',{stay:true},['End the round',finishRound]);
 }
@@ -71,12 +100,14 @@ export function slowRound(id) {
   delete r.passed[id];
   put(r);
   paintRound();
+  shared.pass(id,true);
 }
 export function finishRound() {
   const r = rounds()[0];
   if (!r || r.over) return;
   put({...r,over:true});
   paintRound();
+  if (r.shared) shared.end();
   toast('Round over: ' + describe(r) + '.',{stay:true},['See it in Progress',ended]);
 }
 // The problems as A, B, C beside the clock, in reach from any of them.
@@ -86,8 +117,9 @@ export function paintRound(current = document.body.dataset.problem) {
   clearInterval(second);
   const last = rounds()[0];
   if (!r && last && !last.over) return finishRound();
-  node.hidden = !r;
-  if (!r) return node.replaceChildren();
+  node.setAttribute('aria-label',r ? 'Problems of this round' : 'Problems of this contest');
+  node.hidden = !r && !shared.bar(node);
+  if (!r) return node.hidden ? node.replaceChildren() : undefined;
   alarm = setTimeout(finishRound,Math.max(0,roundLeft(r)) + 50);
   // Away from the problems their clock is out of sight, so the round shows its own.
   const left = el('span','roundLeft num');

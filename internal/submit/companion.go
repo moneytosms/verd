@@ -2,6 +2,7 @@ package submit
 
 import (
 	"context"
+	"strings"
 	"time"
 )
 
@@ -50,6 +51,46 @@ func WithCompanion(ctx context.Context, raw <-chan Update, taken <-chan struct{}
 				return
 			}
 		}
+	}()
+	return out
+}
+
+// BrowserVerdict follows a judge with no public feed through what the companion reads off its
+// result page. told is sent the page's words, such as "ACCEPTED"; accepted runs first when it says
+// so. Without a result within wait of the Solution being taken, it asks the user to look.
+func BrowserVerdict(ctx context.Context, told <-chan string, taken <-chan struct{}, wait time.Duration, accepted func() error) <-chan Update {
+	out := make(chan Update, 1)
+	go func() {
+		defer close(out)
+		offered := time.NewTimer(2 * time.Minute) // as long as the bridge keeps the Solution
+		defer offered.Stop()
+		select {
+		case <-ctx.Done():
+			return
+		case <-offered.C:
+			return
+		case <-taken:
+		}
+		late := time.NewTimer(wait)
+		defer late.Stop()
+		var u Update
+		select {
+		case <-ctx.Done():
+			return
+		case <-late.C:
+			u.Text = "No result came back from your browser. Look at the judge's page, and mark the Problem solved if it was accepted."
+		case word := <-told:
+			u.Final = true
+			u.Submission.Verdict = strings.ReplaceAll(word, " ", "_")
+			u.Text = word[:1] + strings.ToLower(word[1:])
+			if word == "ACCEPTED" {
+				u.Submission.Verdict = "OK"
+				if err := accepted(); err != nil {
+					u.Text += ", but it could not be marked solved: " + err.Error()
+				}
+			}
+		}
+		sendUpdate(ctx, out, u)
 	}()
 	return out
 }

@@ -313,6 +313,9 @@ func (a *App) Request(action string, args []string) payload {
 	if action == "preferences" || action == "savePreferences" {
 		return a.preferences(action, args)
 	}
+	if action == "login" {
+		return a.login(args)
+	}
 	if action == "autoMode" {
 		return a.autoMode(args)
 	}

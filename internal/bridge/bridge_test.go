@@ -50,6 +50,38 @@ func check(t *testing.T, s *Server, r *http.Request, want int) string {
 	}
 	return w.Body.String()
 }
+func TestVerdictOnlyForATakenAutoHandoff(t *testing.T) {
+	s, err := newServer(27184, t.TempDir(), "", "", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	key, _ := s.Pair()
+	const ask = `{"source":"cses","contest":1068,"index":"cses","auto":true}`
+	const told = `{"source":"cses","contest":1068,"index":"cses","verdict":"WRONG ANSWER"}`
+	var got []string
+	offer := func() {
+		s.Offer(Handoff{Problem: cf.Problem{ContestID: 1068, Index: "cses"}, Ext: "cpp", Source: []byte("x"), Auto: true, Verdict: func(v string) { got = append(got, v) }})
+	}
+	check(t, s, signed(s, chrome, key, "/ping", "{}", 1), 200)
+	check(t, s, signed(s, chrome, key, "/verdict", told, 2), 204)
+	offer()
+	check(t, s, signed(s, chrome, key, "/verdict", told, 3), 204) // not taken yet
+	check(t, s, signed(s, chrome, key, "/pending-submit", ask, 4), 200)
+	check(t, s, signed(s, chrome, key, "/verdict", strings.Replace(told, "1068", "1069", 1), 5), 204)
+	check(t, s, signed(s, chrome, key, "/verdict", strings.Replace(told, "WRONG ANSWER", "<b>", 1), 6), 400)
+	check(t, s, signed(s, chrome, key, "/verdict", ask, 7), 400)
+	check(t, s, signed(s, chrome, key, "/open", told, 8), 400)
+	check(t, s, signed(s, chrome, key, "/verdict", told, 9), 200)
+	check(t, s, signed(s, chrome, key, "/verdict", told, 10), 204) // once
+	if len(got) != 1 || got[0] != "WRONG ANSWER" {
+		t.Fatal(got)
+	}
+	offer()
+	check(t, s, signed(s, chrome, key, "/pending-submit", ask, 11), 200)
+	now := s.now()
+	s.now = func() time.Time { return now.Add(11 * time.Minute) }
+	check(t, s, signed(s, chrome, key, "/verdict", told, 12), 204)
+}
 func TestBridgeAccessAndLifetime(t *testing.T) {
 	dir := t.TempDir()
 	var opened cf.Problem

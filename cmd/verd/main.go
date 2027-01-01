@@ -136,6 +136,8 @@ func commands(out io.Writer, path string) map[string]func(args []string) error {
 		"setup":       func(args []string) error { return setupCmd(out, os.Stdin, path, credStore()) },
 		"test":        func(args []string) error { return runTest(out, path, args) },
 		"stats":       func(args []string) error { return statsCommand(out, path, args[1:]) },
+		"contest":     func(args []string) error { return runContest(out, path, args) },
+		"round":       func(args []string) error { return runContest(out, path, args) },
 		"learn":       func(args []string) error { return runPractice(out, path, args) },
 		"redo":        func(args []string) error { return runPractice(out, path, args) },
 		"replay":      func(args []string) error { return runPractice(out, path, args) },
@@ -143,7 +145,7 @@ func commands(out io.Writer, path string) map[string]func(args []string) error {
 		"stress":      func(args []string) error { return runStress(out, path, args) },
 		"login":       func(args []string) error { return loginCmd(out, os.Stdin, credStore()) },
 		"logout":      func(args []string) error { return runLogout(out, args) },
-		"sync":        func(args []string) error { return runSync(out, args) },
+		"sync":        func(args []string) error { return runSync(out, path, args) },
 		"open":        runOpen,
 		"pair":        func(args []string) error { return runPair(out, os.Stdin, path, args) },
 		"daily":       func(args []string) error { return runDaily(out, path) },
@@ -253,7 +255,14 @@ func runTest(out io.Writer, path string, args []string) error {
 		}
 	}
 	client := cf.New(cf.BaseURL)
-	return testCmd(context.Background(), out, cfg, config.CacheDir(), detailFor(s, client), modeFor(s), file, opts)
+	err = testCmd(context.Background(), out, cfg, config.CacheDir(), detailFor(s, client), modeFor(s), file, opts)
+	if ref, rerr := workspace.New(cfg.Workspace).Resolve(file, cfg.Lang); rerr == nil && len(opts.only) == 0 {
+		var ee *exitError
+		if err == nil || errors.As(err, &ee) && ee.code == 1 { // 2 is a run that never happened
+			recordRun(s, ref, err == nil, time.Now())
+		}
+	}
+	return err
 }
 
 func runSubmit(out io.Writer, path string, args []string) error {
@@ -340,7 +349,7 @@ func runLogout(out io.Writer, args []string) error {
 	return logoutCmd(out, credStore())
 }
 
-func runSync(out io.Writer, args []string) error {
+func runSync(out io.Writer, path string, args []string) error {
 	s, err := openStore()
 	if err != nil {
 		return err
@@ -348,6 +357,18 @@ func runSync(out io.Writer, args []string) error {
 	defer s.Close()
 	ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer cancel()
+	if len(args) == 2 && (strings.EqualFold(args[1], "codeforces") || strings.EqualFold(args[1], "cf")) {
+		cfg, err := loadConfig(path)
+		if err != nil {
+			return err
+		}
+		r, err := apiSync(ctx, cfg, s, nil)
+		if err != nil {
+			return &exitError{2, "Codeforces: " + err.Error()}
+		}
+		fmt.Fprintf(out, "Codeforces: %d new submissions for %s, rating %d\n", r.Submissions, r.Handle, r.Rating)
+		return nil
+	}
 	return syncCmd(ctx, out, os.Stdin, args[1:], s)
 }
 
@@ -783,9 +804,10 @@ func sessionDeps(d *tui.Deps, cfg config.Config, s *store.Store) {
 		return x, s.SaveSession(x)
 	}
 	d.EndSession = s.EndSession
+	d.StartRound = s.SaveSession
 	d.SaveSessionStats = s.SaveSessionStats
 	d.SaveReport = func(x session.Session, md string) (string, error) {
-		return saveReport(workspace.New(cfg.Workspace).Dir(x.ContestID, ""), x, md)
+		return saveReport(reportDir(cfg, x), x, md)
 	}
 }
 

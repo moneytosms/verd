@@ -1,7 +1,7 @@
 /* Home, Progress, Review, Settings and Help: one well-set page each, ruled. */
 .sheetPage { width:100%; max-width:1280px; margin-inline:auto; padding:20px 32px 48px }
 @media (max-width:1040px) { .sheetPage { padding:16px 24px 40px } }
-#home,#dashboard,#review { container-type:inline-size }
+#home,#dashboard,#review,#contests { container-type:inline-size }
 .sheetPage .head { display:flex; align-items:center; gap:12px; min-height:40px; border-bottom:1px solid var(--line) }
 .sheetPage .head .spacer { min-width:0 }
 .sheetPage .head .segments { border:0; align-self:stretch }
@@ -240,3 +240,25 @@
 .classic .level { text-align:right; font-size:.82rem }
 .classic.next { background:var(--tint) }
 .classic.next .pname { font-weight:650; color:var(--ink) }
+
+/* Contests */
+.contestsPage { display:grid; gap:28px; align-content:start }
+.contestsPage .head { flex-wrap:wrap }
+.contestsPage .head input { width:14rem; min-height:32px }
+.contestRow { display:grid; grid-template-columns:4rem minmax(0,1fr) 12rem 3.5rem 4.5rem 11rem; gap:12px; align-items:center; min-height:44px; padding:4px 8px; border-bottom:1px solid var(--line); font-size:.88rem }
+.contestRow .pid { font-family:var(--mono); font-size:.8rem; color:var(--quiet) }
+.contestRow .note,.contestProblem .note { font-size:.8rem; color:var(--quiet) }
+.contestRow .actions { margin:0; gap:4px; flex-wrap:nowrap }
+.contestProblem { grid-template-columns:3rem minmax(0,1fr) 5.5rem 6.5rem 17px }
+.nowRunning { padding:4px 16px 12px; border:1px solid var(--outline); border-radius:var(--radius) }
+.nowRunning .head strong { color:var(--accent); font-size:1.1rem }
+.standing { margin-top:12px; border-collapse:collapse; font-size:.84rem }
+.standing caption { text-align:left; padding-bottom:4px; white-space:nowrap }
+.standing td { padding:3px 16px 3px 0 }
+.standing .me { color:var(--accent); font-weight:600 }
+@container (max-width:860px) {
+  .contestRow { grid-template-columns:4rem minmax(0,1fr) 11rem; row-gap:0 }
+  .contestRow>.note:nth-of-type(n+3) { grid-column:2; grid-row:2 }
+  .contestRow>.note.num { display:none }
+  .contestRow .actions { grid-column:3; grid-row:1/span 2 }
+}

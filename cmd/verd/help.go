@@ -31,16 +31,16 @@ var helpGroups = []string{"Get started", "The contest loop", "Customize", "Accou
 
 var helpDocs = []cmdDoc{
 	{
-		Name: "stats", Group: "The contest loop", Summary: "export a shareable local progress card",
-		Usage:    []string{"verd stats export --output PATH [--format svg|png|pdf] [--theme current|light|dark] [--include-profile] [--include-problems] [--json]"},
-		About:    "Count unique cached Codeforces accepts and CSES solved marks, including those without a cached statement. This is local history, not verified per account. Switching handles can mix results. No network, publishing or file replacement. Choose a matching filename extension. Defaults to SVG and the configured background (dark for auto), without handle or links.",
+		Name: "stats", Group: "The contest loop", Summary: "show your progress, or export a card of it",
+		Usage:    []string{"verd stats", "verd stats export --output PATH [--format svg|png|pdf] [--theme current|light|dark] [--include-profile] [--include-problems] [--json]"},
+		About:    "Alone it prints the charts of the Stats tab: rating, solved by rating, topics and verdicts, from your synced history.\n\nExport makes a card to share. Count unique cached Codeforces accepts and CSES solved marks, including those without a cached statement. This is local history, not verified per account. Switching handles can mix results. No network, publishing or file replacement. Choose a matching filename extension. Defaults to SVG and the configured background (dark for auto), without handle or links.",
 		Flags:    []opt{{"--include-profile", "link the configured Codeforces handle (text in PNG)"}, {"--include-problems", "show up to six solved Problem links (text in PNG)"}, {"--json", "print the save result as JSON"}},
 		Examples: []opt{{"verd stats export --output solved.svg", "anonymous SVG"}, {"verd stats export --format pdf --theme light --output profile.pdf --include-profile --include-problems", "PDF with links"}},
 		See:      []string{"api", "sync"},
 	},
 	{
 		Name: "api", Group: "The contest loop", Summary: "query Verd from an editor or desktop client",
-		Usage:    []string{"verd api list [--query TEXT] [--limit N] [--offset N] [--source cf|cses] [--status solved|attempted|unsolved] [--max-rating N] [--refresh]", "verd api problem ID|URL [--rich]", "verd api edit ID|URL [--lang LANG] [--short] [--indent 2|4|tab]", "verd api read ID --lang LANG", "verd api save ID --lang LANG --revision SHA256", "verd api test FILE", "verd api doctor", "verd api stats"},
+		Usage:    []string{"verd api list [--query TEXT] [--limit N] [--offset N] [--source cf|cses] [--status solved|attempted|unsolved] [--max-rating N] [--refresh]", "verd api problem ID|URL [--rich]", "verd api edit ID|URL [--lang LANG] [--short] [--indent 2|4|tab]", "verd api read ID --lang LANG", "verd api save ID --lang LANG --revision SHA256", "verd api test FILE", "verd api contests [--query TEXT] [--when upcoming|running|past] [--limit N] [--offset N] [--refresh]", "verd api contest status [--refresh]|start ID [--practice]|end", "verd api round start [ID...] [--count N] [--minutes N] [--min R] [--max R] [--topic TAG]|pass ID [--undo]|end", "verd api doctor", "verd api stats"},
 		About:    "Prints one versioned JSON response. List is offline unless you request a refresh. Problem uses the statement cache, fetching missing details. Edit prepares a Solution without launching an editor. Test runs the local toolchain and your code, never submits. See docs/cli-api.md.",
 		Exit:     "0 success, 1 completed with failing checks or a non-AC verdict, 2 request failed.",
 		Examples: []opt{{"verd api problem 0First", "offline lesson"}, {"verd api list --query graphs --limit 20", "first page of cached matches"}, {"verd api edit 1900A --lang cpp", "get a Solution path"}},
@@ -248,9 +248,23 @@ var helpDocs = []cmdDoc{
 		See:   []string{"sync"},
 	},
 	{
-		Name: "sync", Group: "Accounts", Summary: "pull solved CSES tasks into marks",
-		Usage:    []string{"verd sync [cses]"},
-		About:    "Fetches the tasks you solved on a provider that has no Submission feed and records them as solved marks. CSES is the only provider today. The first run asks for your CSES username and password to get a session; the password is never stored, only the session cookie.",
+		Name: "contest", Group: "The contest loop", Summary: "take a Codeforces contest, virtual or live",
+		Usage:    []string{"verd contest [status]", "verd contest list [WORDS] [--upcoming|--running|--past]", "verd contest start ID [--practice]", "verd contest end"},
+		About:    "Start a finished contest as a virtual one against its original clock, or with --practice without a clock. A running or upcoming contest is followed live: register on Codeforces first, and set your handle.\n\nRatings, topics, editorials and old results of its Problems stay hidden until you end it. Ending writes a report beside your Solutions. There is one contest or round at a time, and the TUI, Desktop and the editor plugins show the same one.",
+		Examples: []opt{{"verd contest list educational --past", "find one"}, {"verd contest start 1900", "virtual, clock starts now"}, {"verd contest", "clock, score and Problems"}},
+		See:      []string{"round", "submit"},
+	},
+	{
+		Name: "round", Group: "The contest loop", Summary: "a timed round of Problems you choose",
+		Usage:    []string{"verd round [status]", "verd round start [--count N] [--minutes N] [--min RATING] [--max RATING] [--topic TAG]", "verd round start ID... [--minutes N]", "verd round pass ID [--undo]", "verd round end"},
+		About:    "One clock for a few Problems, easiest first. Without IDs verd picks unsolved ones near your rating. It is scored on your tests here, as an ICPC contest is: the minute you pass each Problem, plus 20 for every failed run before it. Use pass for a Problem only you can judge.",
+		Examples: []opt{{"verd round start --count 3 --minutes 60", "three near your rating"}, {"verd round start 1900A cses:1068 --minutes 45", "your own choice"}},
+		See:      []string{"contest", "daily", "test"},
+	},
+	{
+		Name: "sync", Group: "Accounts", Summary: "pull your Codeforces history or solved CSES tasks",
+		Usage:    []string{"verd sync [cses]", "verd sync codeforces"},
+		About:    "Fetches the tasks you solved on a provider that has no Submission feed and records them as solved marks. CSES is the only such provider today. With codeforces it reads the public Submissions and rating of your handle, as the TUI does when it opens. The first run asks for your CSES username and password to get a session; the password is never stored, only the session cookie.",
 		Examples: []opt{{"verd sync cses", ""}},
 		See:      []string{"logout"},
 	},

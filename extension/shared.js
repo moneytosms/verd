@@ -55,6 +55,24 @@ globalThis.Verd = (() => {
     if (u.origin === "https://cses.fi" && !u.username && !u.password && m)
       return { source: "cses", contest: +m[1], index: "cses" };
   }
+  const isCsesResult = (href) =>
+    /^https:\/\/cses\.fi\/problemset\/result\/[1-9]\d{0,11}\/?$/.test(
+      href.split(/[?#]/)[0],
+    );
+  // The result page is a table of labels and values. While the tests run there
+  // is a status and no result.
+  function csesVerdict(rows) {
+    const value = (label) =>
+      rows
+        .find(([name]) => name.trim().replace(/:$/, "").toLowerCase() === label)
+        ?.at(1)
+        .trim()
+        .replace(/\s+/g, " ")
+        .toUpperCase();
+    const status = value("status") || "";
+    const word = value("result") || (/ERROR/.test(status) ? status : "");
+    if (/^[A-Z][A-Z ]{0,39}$/.test(word)) return word;
+  }
   function submitTarget(href, selected = "") {
     const u = new URL(href);
     if (u.origin !== "https://codeforces.com" || u.username || u.password)
@@ -220,6 +238,8 @@ globalThis.Verd = (() => {
     locate,
     submitTarget,
     csesTarget,
+    csesVerdict,
+    isCsesResult,
     csesLanguages,
     sign,
     verifyReply,

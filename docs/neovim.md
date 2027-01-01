@@ -65,6 +65,9 @@ require("verd").setup({
 | `:VerdMark` | Mark the Problem solved. |
 | `:VerdSnippet` / `:VerdTemplate` | Insert a snippet at the cursor / start new files from this one. |
 | `:VerdSync` | Fetch your submissions. |
+| `:VerdContest [words or ID]` | Search contests and start one. Alone, it shows the running one with its clock, problems and live rank. `next`, `prev` and `end` move through it and finish it. |
+| `:VerdRound [count minutes [1200-1600] [topic]]` | Start a timed round of unsolved problems, three in an hour by default, or name them: `:VerdRound 1900A cses:1068`. `pass` marks the current one, `end` finishes. |
+| `:VerdProgress` | Your rating, topics and results. |
 | `:VerdRerun` | Repeat the last test or stress run in its original buffer, even from the result split. Never repeats a Submission. |
 | `:VerdRedo` / `:VerdReplay` | Open a Solution from the review queue / inspect a stored counterexample without rerunning it. |
 | `:VerdRedo add [note]` / `:VerdRedo later` / `:VerdRedo done` | Schedule, postpone or complete a review of the current Solution. |
@@ -73,6 +76,8 @@ require("verd").setup({
 | `:VerdResults` / `:VerdStop` | Reopen the latest output / interrupt the local client. Stopping tracking does not withdraw a Submission. |
 
 Runs use argument lists, not a shell. No global keymaps, background listeners, or tests on save. The plugin keeps one job active and reuses one read-only split without stealing focus. Press `q` in that split to close it. The panel setting controls when run output opens a split. An existing output split always updates, and explicit reading commands like `:VerdProblem` open it regardless. Like the CLI, testing and stress testing execute code locally. Only run Solutions and helpers you trust. Open a Problem sent to your existing Verd TUI with `e`, or use `:VerdOpen` directly in a standalone editor.
+
+To show a running contest's clock and score in your statusline, add `%{v:lua.require'verd'.status()}`. It is empty when nothing is running and never starts a process.
 
 If `:checkhealth verd` can't find the binary, check `:echo exepath('verd')` in that Neovim process, not only in your shell. If a build tool is missing, use `:VerdDoctor` to identify it. Choose an installed language or update your Verd configuration. For older CLIs without API v1, use the plugin-free mappings below.
 

@@ -39,16 +39,20 @@ async function copy(source) {
 // Only the URL and an explicit window choice ever reach the judge launcher.
 // With auto submit on, the paired browser extension presses Submit instead.
 const languageNames = {cpp:'C++',c:'C',python:'Python',go:'Go',java:'Java',rust:'Rust',kotlin:'Kotlin',javascript:'JavaScript',typescript:'TypeScript'};
-function review(parent,{request,id,url,lang,reviewed,doubt},source,{path,auto,paired}) {
+function review(parent,{request,id,url,lang,reviewed,doubt},source,{path,auto,paired,direct:bySession}) {
   if ($('toast')) $('toast').hidden = true; // Its actions would sit unreachable behind this dialog.
   const judge = url.includes('cses.fi') ? 'CSES' : 'Codeforces';
+  const byVerd = bySession && judge === 'Codeforces';
   const language = languageNames[lang] || lang || 'your language';
   const dialog = modal(parent,'Submit to ' + judge);
   element(dialog,'p','ve-id',id+' · '+language);
   const known = doubt?.();
   if (known) element(dialog,'p','ve-doubt',known);
   const steps = element(dialog,'ol','ve-steps');
-  if (auto) {
+  if (byVerd) {
+    element(steps,'li','','verd posts your code to Codeforces with the session you saved.');
+    element(steps,'li','','If Codeforces refuses, verd opens the submit page for you instead.');
+  } else if (auto) {
     element(steps,'li','','verd opens the '+judge+' submit page in your browser.');
     element(steps,'li','','The Verd extension there fills in your code and presses Submit.');
     if (!paired) element(dialog,'p','ve-doubt','Your browser is not connected yet. Open Help, then Connect the browser extension.');
@@ -102,7 +106,7 @@ function review(parent,{request,id,url,lang,reviewed,doubt},source,{path,auto,pa
       await new Promise(done => setTimeout(done,1000));
     }
   }
-  const ready = auto && paired;
+  const ready = auto && paired || byVerd;
   const direct = ready && action('primary ve-auto','Submit',follow);
   const primary = action((ready ? 'link' : 'primary') + ' ve-compact','Copy code and open '+judge,()=>send([url,remember.checked?'remember':'compact']));
   action('link ve-browser','Use my own browser instead',()=>send([url]));

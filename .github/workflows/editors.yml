@@ -1,5 +1,7 @@
 name: Editor plugins
 on:
+  push:
+    branches: [main, "sms/**"]
   pull_request:
     paths:
       - "vscode/**"
@@ -15,7 +17,13 @@ permissions:
 
 jobs:
   neovim:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, build: nvim-linux-x86_64}
+          - {os: macos-latest, build: nvim-macos-arm64}
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -24,14 +32,18 @@ jobs:
         with: {go-version-file: go.mod}
       - name: Install Neovim (Ubuntu's own is older than the plugin supports)
         run: |
-          curl -fsSL --retry 3 https://github.com/neovim/neovim/releases/download/v0.11.5/nvim-linux-x86_64.tar.gz | tar -xz -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/nvim-linux-x86_64/bin" >> "$GITHUB_PATH"
+          curl -fsSL --retry 3 https://github.com/neovim/neovim/releases/download/v0.11.5/${{ matrix.build }}.tar.gz | tar -xz -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/${{ matrix.build }}/bin" >> "$GITHUB_PATH"
       - run: nvim -u NONE -i NONE --headless -l nvim/tests/smoke.lua
       - run: |
           go build -o "$RUNNER_TEMP/verd" ./cmd/verd
           VERD_BIN="$RUNNER_TEMP/verd" nvim -u NONE -i NONE --headless -l nvim/tests/offline.lua
   vscode:
-    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -43,10 +55,19 @@ jobs:
       - name: Drive a real VS Code with the real CLI
         run: |
           go build -o "$RUNNER_TEMP/verd" ./cmd/verd
-          curl -fsSL --retry 3 https://update.code.visualstudio.com/latest/linux-x64/stable | tar -xz -C "$RUNNER_TEMP"
-          VERD_BIN="$RUNNER_TEMP/verd" VSCODE_BIN="$RUNNER_TEMP/VSCode-linux-x64/code" xvfb-run -a node vscode/test/run.cjs
+          export VERD_BIN="$RUNNER_TEMP/verd"
+          if [ "$RUNNER_OS" = macOS ]; then
+            curl -fsSL --retry 3 -o "$RUNNER_TEMP/code.zip" https://update.code.visualstudio.com/latest/darwin-universal/stable
+            unzip -q "$RUNNER_TEMP/code.zip" -d "$RUNNER_TEMP"
+            app="$RUNNER_TEMP/Visual Studio Code.app/Contents"
+            VSCODE_BIN="$app/MacOS/$(defaults read "$app/Info" CFBundleExecutable)" node vscode/test/run.cjs
+          else
+            curl -fsSL --retry 3 https://update.code.visualstudio.com/latest/linux-x64/stable | tar -xz -C "$RUNNER_TEMP"
+            VSCODE_BIN="$RUNNER_TEMP/VSCode-linux-x64/code" xvfb-run -a node vscode/test/run.cjs
+          fi
       - run: mkdir -p dist && cd vscode && npm run package
-      - uses: actions/upload-artifact@v4
+      - if: runner.os == 'Linux'
+        uses: actions/upload-artifact@v4
         with:
           name: verd-vscode
           path: dist/verd-vscode.vsix

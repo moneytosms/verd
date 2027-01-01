@@ -132,6 +132,21 @@ esac
   await again;
   await until(() => /cannot withdraw/.test(app.state().output.text), "stopped");
 
+  // A round: one clock, its problems in the panel, runs counted, a report.
+  await set("path", process.env.VERD_BIN);
+  await app.startRound(["1900A", "cses:1068", "--minutes", "30"]);
+  assert.equal(app.state().id, "1900A");
+  assert.match(app.body(), /Timed round.*data-end/s);
+  assert.match(app.body(), /data-value="cses:1068"/);
+  await run("roundPass");
+  assert.equal(app.session().solved, 1);
+  assert.match(app.body(), /passed 1\/2/);
+  await app.endSession("round");
+  assert.equal(app.session().active, false);
+  assert(fs.readdirSync(path.join(dir, "verd", "rounds")).length === 1, "no report");
+  await run("progress");
+  assert.match(app.progress(), /Nothing to show yet/);
+
   // Somebody else's 2024/1/main.py is left alone.
   await set("path", process.env.VERD_BIN);
   const other = path.join(dir, "elsewhere", "2024", "1", "main.py");

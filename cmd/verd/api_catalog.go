@@ -71,7 +71,7 @@ func asProblem(p cf.Problem, status string) apiProblem {
 	return out
 }
 
-func apiList(ctx context.Context, cfg config.Config, s *store.Store, args []string) (apiPage, error) {
+func apiList(ctx context.Context, cfg config.Config, s *store.Store, hide blind, args []string) (apiPage, error) {
 	var q store.CatalogQuery
 	flags := flag.NewFlagSet("list", flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
@@ -116,6 +116,7 @@ func apiList(ctx context.Context, cfg config.Config, s *store.Store, args []stri
 	}
 	page := apiPage{Total: n, Problems: make([]apiProblem, 0, len(entries))}
 	for _, e := range entries {
+		hide.apply(&e.Problem, &e.Status)
 		page.Problems = append(page.Problems, asProblem(e.Problem, e.Status))
 	}
 	return page, nil
@@ -138,7 +139,7 @@ func parseTarget(arg string) (cf.Problem, error) {
 	return bridge.ParseURL(arg)
 }
 
-func apiTarget(ctx context.Context, cfg config.Config, s *store.Store, action string, args []string) (any, error) {
+func apiTarget(ctx context.Context, cfg config.Config, s *store.Store, hide blind, action string, args []string) (any, error) {
 	rich := action == "problem" && len(args) == 2 && args[1] == "--rich"
 	if rich {
 		args = args[:1]
@@ -182,7 +183,10 @@ func apiTarget(ctx context.Context, cfg config.Config, s *store.Store, action st
 		e.Problem.Gym = p.Gym
 		e.Problem.Live = !p.Gym && (p.Live || e.Problem.Live)
 		p = e.Problem
+	} else if st, err := s.Statuses(); err == nil { // solved, but not in the cached list
+		status = statusWord(st[fmt.Sprintf("%d%s", p.ContestID, p.Index)])
 	}
+	hide.apply(&p, &status)
 	summary := asProblem(p, status)
 	local := practice.IsLesson(p.ContestID, p.Index)
 	if action == "edit" {

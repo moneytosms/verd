@@ -301,7 +301,7 @@ export function home(open) {
     pressed(b,key === mode);
     segments.append(b);
   }
-  const next = section('Next','Try next',segments,button('Timed practice',askDrill,'link timed','timer'),button('Shuffle',() => { pickKey = ''; save('picks',{}); renderNext(); renderLead(); },'link'));
+  const next = section('Next','Try next',segments,button('Timed practice',() => askDrill(),'link timed','timer'),button('Shuffle',() => { pickKey = ''; save('picks',{}); renderNext(); renderLead(); },'link'));
   const about = el('p','quiet about','The number is the difficulty: 800 is the easiest, 3500 the hardest.');
   next.querySelector('.rows').before(about);
   const due = section('Due','Due for review',button('Review',() => show('practice'),'link'));

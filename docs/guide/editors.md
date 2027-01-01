@@ -7,18 +7,23 @@
 | Submit, auto submit, follow the verdict | yes | yes | yes | yes | yes |
 | Editorial, snippets, review queue | yes | yes | yes | yes | yes |
 | Mark solved | yes | `verd api` | yes | yes | yes |
-| Direct submit (experimental) | yes | yes | no | yes | yes |
-| Contest sessions, rounds, progress charts | yes | no | yes | no | no |
+| Contests: virtual, practice, live | yes | `verd contest` | yes | yes | yes |
+| Timed rounds of problems you choose | yes | `verd round` | yes | yes | yes |
+| Rating, topics and progress | yes | `verd stats` | yes | yes | yes |
+| CSES results after auto submit | yes | yes | yes | yes | yes |
+| Direct submit (experimental) | yes | yes | yes | yes | yes |
 
-VS Code and Neovim call the `verd` program, so anything you set with `verd config` applies there.
+VS Code and Neovim call the `verd` program, so anything you set with `verd config` applies there. One contest or round runs at a time and they all show the same one: start it in Desktop and its clock is in your editor too.
 
 ## VS Code
 
 Install the CLI, then the [extension](https://github.com/moneytosms/verd/tree/main/vscode). Run **Verd: Start the Offline Lesson**, then `Ctrl+Alt+B` to test and `Ctrl+Alt+S` to submit (`Cmd+Alt` on macOS). The panel shows the statement, each test and the verdict. **Verd: Connect the Browser for Auto Submit** sets up [auto submit](./submit.md#auto-submit).
 
+**Verd: Take a Contest** searches the contest list and starts one; its clock sits in the status bar and its problems in the panel. **Verd: Start a Timed Round** picks unsolved problems near your rating, and **Verd: Show Your Progress** charts your history.
+
 ## Keep your Neovim setup
 
-Install the CLI separately, then use the [stock Neovim or LazyVim instructions](../neovim.md#optional-verdnvim-plugin) with Neovim 0.10 or later. Run `:checkhealth verd` first. To try the plugin without a judge account, run `:VerdLearn python`, save with `:w` and run `:VerdTest`. Inspect the failures in a split, edit, save and repeat. Compiler errors appear in the quickfix list. `:VerdPair` connects your browser so `:VerdSubmit` can [submit for you](./submit.md#auto-submit).
+Install the CLI separately, then use the [stock Neovim or LazyVim instructions](../neovim.md#optional-verdnvim-plugin) with Neovim 0.10 or later. Run `:checkhealth verd` first. To try the plugin without a judge account, run `:VerdLearn python`, save with `:w` and run `:VerdTest`. Inspect the failures in a split, edit, save and repeat. Compiler errors appear in the quickfix list. `:VerdPair` connects your browser so `:VerdSubmit` can [submit for you](./submit.md#auto-submit). `:VerdContest`, `:VerdRound` and `:VerdProgress` cover [contests](./contests.md#anywhere-else) and your history.
 
 Prefer no plugin? Use the terminal UI as described below.
 

@@ -132,6 +132,23 @@ not a verdict. Use `verd help api` for human-readable usage.
   [{title, hint, rich}]}` in the order to reveal them. `status` is `ok`,
   `none`, `not-english`, `unsupported`, or `unsplit` when the post covers the
   whole contest and has nothing for this problem alone.
+- **contests [--query Q] [--when upcoming|running|past] [--limit N] [--offset N] [--refresh]**
+  returns `{total, contests: [{id, name, phase, type, start, duration, url,
+  solved, problems}]}`. Times are Unix seconds.
+- **contest status [--refresh]** returns the running contest or round, or
+  `{active: false}`: `mode` (`virtual`, `practice`, `live`, `round`), `name,
+  contest, url, start, end, now, over, score, solved, penalty`, `problems:
+  [{id, name, url, status, rating, tags, label, result, minute, wrong, runs,
+  green, seconds, passed}]`, and for a live contest `standing`. `end` is 0
+  without a limit. `now` is verd's clock, for a countdown. `--refresh` asks
+  Codeforces, at most once a minute; `note` says why it could not.
+- **contest start ID [--practice]** starts a session and returns the same. An
+  upcoming or running contest is taken live. **contest end** ends it, writes
+  the report and adds its path as `report`.
+- **round start [ID...] [--count N] [--minutes N] [--min R] [--max R] [--topic TAG] [--name NAME] [--start UNIX]**
+  starts a timed round, choosing unsolved problems unless given IDs. **round pass
+  ID [--undo]** counts a problem by hand. **round status** and **round end**
+  work as above.
 - **mark ID solved|clear** sets or removes a manual mark and returns
   `{id, status}`. An accepted submission stays solved after `clear`.
 - **account HANDLE** saves the Codeforces handle to the config; `""` clears it.

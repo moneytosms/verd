@@ -115,6 +115,10 @@ func (m Model) updatePicker(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.withWeakPreset(), nil
 	case "f":
 		m.input, m.inputErr = &input{kind: 'p', text: m.pickExpr}, ""
+	case "t":
+		if m.deps.StartRound != nil {
+			m.input, m.inputErr = &input{kind: 'r', text: "3 60"}, ""
+		}
 	case "enter":
 		if m.picked != nil {
 			return m.openProblem(*m.picked)
@@ -167,5 +171,13 @@ func (m Model) viewPicker(b *strings.Builder) string {
 		}
 		return "enter apply  esc cancel"
 	}
-	return "{picker.reroll} re-roll  {picker.open} open  {picker.filters} filters  {picker.weak_topics} weak topics  {common.help} help  {picker.quit} quit"
+	if m.input != nil && m.input.kind == 'r' {
+		b.WriteString("\n  Problems and minutes: " + m.input.text + "_")
+		if m.inputErr != "" {
+			b.WriteString("   " + st.Bad.Render(m.inputErr))
+		}
+		b.WriteString("\n  " + st.Dim.Render("Unsolved Problems from these filters, easiest first. Scored on your tests here; the clock does not pause.") + "\n")
+		return "enter start the round  esc cancel"
+	}
+	return "{picker.reroll} re-roll  {picker.open} open  {picker.filters} filters  {picker.weak_topics} weak topics  {picker.round} timed round  {common.help} help  {picker.quit} quit"
 }

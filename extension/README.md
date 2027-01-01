@@ -92,4 +92,6 @@ The **Companion preview** PR workflow runs the Node checks and Chromium fixture 
 
 A separate Firefox 134 headless preflight used a fresh temporary profile, a synthetic Codeforces contest page and a temporary add-on with seeded preferences. Focus left the countdown visible, Escape restored navigation, Alt+V ignored a text input and an unpaired request offered manual commands. Standings gained no controls. A second run pre-granted loopback access and seeded disposable pairing keys. With both real Go bridge listeners using test callbacks, Auto delivered the canonical contest URL to Desktop; selecting Terminal delivered it there instead. Selecting Neovim copied a command without another bridge handoff.
 
-This did **not** exercise Firefox's permission prompt, pairing UI, real contest pages, production workspace navigation or store installation. Run the manual steps above in Firefox before distribution.
+`extension/firefox.cjs` pairs through the popup, auto-submits to copies of both judges' forms and reads the CSES result in a real Firefox. The same workflow runs it on Ubuntu and macOS. It answers the permission prompt itself.
+
+None of this exercises Firefox's permission prompt, real contest pages, production workspace navigation or store installation. Run the manual steps above in Firefox before distribution.

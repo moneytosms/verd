@@ -7,7 +7,8 @@
       location.pathname,
     );
   const task = Verd.csesTarget(location.href);
-  if (!p && !submit && !task) return;
+  const result = Verd.isCsesResult(location.href);
+  if (!p && !submit && !task && !result) return;
   const send = (type, props = {}) =>
     api.runtime.sendMessage({ type, ...props });
   const root = document.documentElement;
@@ -277,8 +278,39 @@
       return;
     }
     note.textContent = "Submitted by Verd";
+    // Only the result of a submit that Verd made is read, and only in this tab.
+    if (task)
+      sessionStorage.setItem(
+        "verd-submitted",
+        JSON.stringify({ contest: task.contest, at: Date.now() }),
+      );
     press.click();
   }
+  // CSES has no public feed of results, so its own page has to say.
+  function readResult() {
+    let sent;
+    try {
+      sent = JSON.parse(sessionStorage.getItem("verd-submitted"));
+    } catch {}
+    if (!sent || !(Date.now() - sent.at < 300000)) return;
+    const since = Date.now();
+    const look = setInterval(() => {
+      const verdict = Verd.csesVerdict(
+        [...document.querySelectorAll("tr")]
+          .filter((row) => row.cells.length === 2)
+          .map((row) => [...row.cells].map((c) => c.textContent)),
+      );
+      if (verdict) {
+        clearInterval(look);
+        sessionStorage.removeItem("verd-submitted");
+        send("verdict", { contest: sent.contest, verdict }).catch(() => {});
+      } else if (Date.now() - since > 20000) {
+        clearInterval(look);
+        location.reload();
+      }
+    }, 500);
+  }
+  if (result) return readResult();
   async function refresh() {
     const id = ++epoch;
     const prefs = await send("prefs");

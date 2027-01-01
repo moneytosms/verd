@@ -3,6 +3,7 @@ const path = require("node:path");
 const { randomBytes } = require("node:crypto");
 const cli = require("./cli");
 const panel = require("./panel");
+const progressPage = require("./progress");
 
 const setting = (name) => vscode.workspace.getConfiguration("verd").get(name);
 const solutionFile = /(?:^|[\\/])(\d+|cses)[\\/]([^\\/]+)[\\/]main\.[^\\/.]+$/;
@@ -26,6 +27,14 @@ function activate(context) {
     vscode.StatusBarAlignment.Left,
   );
   status.command = "verd.results";
+  const clock = vscode.window.createStatusBarItem(
+    vscode.StatusBarAlignment.Left,
+    1,
+  );
+  clock.command = "verd.contest";
+  let session = { active: false }, // the contest or round every verd program shares
+    skew = 0, // verd's clock less ours, in seconds
+    progressView;
 
   const state = () => states.get(file);
   function render(keep = true) {
@@ -35,8 +44,10 @@ function activate(context) {
     );
     view?.webview.postMessage({
       keep,
+      skew,
       body: panel.body({
         ...s,
+        session,
         busy: job?.label,
         stale: s.run && doc && s.version !== doc.version,
       }),
@@ -148,6 +159,237 @@ function activate(context) {
     });
   }
 
+  // The running contest or round. Quiet: nobody asked, and verd may be missing.
+  async function watch(online) {
+    try {
+      take(
+        await quick([
+          "contest",
+          "status",
+          ...(online && session.active && session.mode !== "round"
+            ? ["--refresh"]
+            : []),
+        ]),
+      );
+    } catch {}
+  }
+  function take(next) {
+    session = next;
+    if (next.now) skew = next.now - Date.now() / 1000;
+    vscode.commands.executeCommand("setContext", "verd.session", !!next.active);
+    tick();
+    render();
+  }
+  function tick() {
+    if (!session.active) return clock.hide();
+    const now = Date.now() / 1000 + skew,
+      { start, end } = session;
+    const t = Math.max(
+      0,
+      Math.round(now < start ? start - now : end ? end - now : now - start),
+    );
+    const two = (n) => String(n).padStart(2, "0");
+    clock.text = `$(watch) ${end && now >= end ? "time is up" : `${now < start ? "in " : ""}${Math.floor(t / 3600)}:${two(Math.floor(t / 60) % 60)}:${two(t % 60)}`}`;
+    clock.tooltip = `${session.name}\n${session.score || ""}`;
+    clock.show();
+  }
+  const ticking = setInterval(tick, 1000);
+  const watching = setInterval(() => session.active && watch(true), 60000);
+
+  async function contest() {
+    await watch();
+    if (session.active) return contestMenu();
+    const box = vscode.window.createQuickPick();
+    box.placeholder = "Search contests by name or ID";
+    box.matchOnDescription = true;
+    const refresh = {
+      iconPath: new vscode.ThemeIcon("refresh"),
+      tooltip: "Update the list from Codeforces",
+    };
+    box.buttons = [refresh];
+    let turn = 0,
+      timer;
+    async function search(update) {
+      const mine = ++turn;
+      box.busy = true;
+      try {
+        const query = box.value.trim();
+        const { contests, total } = await quick([
+          "contests",
+          "--limit",
+          "50",
+          ...(update ? ["--refresh"] : []),
+          ...(query ? ["--query", query] : []),
+        ]);
+        if (mine !== turn) return;
+        box.title = total > 50 ? `50 of ${total}` : undefined;
+        box.items = contests.map((c) => ({
+          label: c.name,
+          description: [
+            c.id,
+            c.phase,
+            c.start && new Date(c.start * 1000).toLocaleString(),
+            c.problems && `${c.solved}/${c.problems} solved`,
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          alwaysShow: true,
+          contest: c,
+        }));
+      } catch (err) {
+        if (mine === turn) {
+          box.hide();
+          report(err);
+        }
+      } finally {
+        if (mine === turn) box.busy = false;
+      }
+    }
+    box.onDidChangeValue(() => {
+      clearTimeout(timer);
+      timer = setTimeout(search, 150);
+    });
+    box.onDidTriggerButton(() => search(true));
+    box.onDidAccept(() => {
+      const chosen = box.selectedItems[0]?.contest;
+      box.hide();
+      if (chosen) startContest(chosen).catch(report);
+    });
+    box.onDidHide(() => {
+      turn++;
+      clearTimeout(timer);
+      box.dispose();
+    });
+    box.show();
+    return search();
+  }
+  async function startContest(c) {
+    let practice = false;
+    if (c.phase === "past") {
+      const how = await vscode.window.showQuickPick(
+        [
+          { label: "Virtual", detail: "Against the clock, as it was" },
+          { label: "Practice", detail: "The same problems with no time limit" },
+        ],
+        { placeHolder: c.name },
+      );
+      if (!how) return;
+      practice = how.label === "Practice";
+    }
+    const made = await exclusive("Starting the contest…", () =>
+      api(["contest", "start", String(c.id), ...(practice ? ["--practice"] : [])]),
+    );
+    if (!made) return;
+    take(made);
+    await vscode.commands.executeCommand("verd.panel.focus");
+  }
+  async function contestMenu() {
+    const marks = { solved: "$(check) ", attempted: "$(x) " };
+    const chosen = await vscode.window.showQuickPick(
+      [
+        ...(session.problems || []).map((p) => ({
+          label: `${marks[p.status] || ""}${p.label}  ${p.name}`,
+          description: p.result,
+          id: p.id,
+        })),
+        {
+          label:
+            session.mode === "round" ? "$(debug-stop) End this round" : "$(debug-stop) End this contest",
+        },
+      ],
+      { placeHolder: `${session.name}: ${session.score || ""}` },
+    );
+    if (chosen?.id) await openProblem(chosen.id);
+    else if (chosen) await contestEnd();
+  }
+  async function contestEnd() {
+    await watch();
+    if (!session.active)
+      return vscode.window.showInformationMessage("No contest or round is running.");
+    const kind = session.mode === "round" ? "round" : "contest";
+    const sure = await vscode.window.showWarningMessage(
+      `End ${session.name}?`,
+      { modal: true, detail: "Its clock stops for good, and verd writes your report." },
+      "End it",
+    );
+    if (sure) await endSession(kind);
+  }
+  async function endSession(kind) {
+    const r = await exclusive("Writing the report…", () => api([kind, "end"]));
+    if (!r) return;
+    take({ active: false });
+    if (!r.report) return;
+    vscode.window
+      .showInformationMessage(`${r.name}: ${r.score}`, "Open the report")
+      .then((open) => {
+        if (open)
+          vscode.commands.executeCommand(
+            "markdown.showPreview",
+            vscode.Uri.file(r.report),
+          );
+      });
+  }
+  async function round() {
+    await watch();
+    if (session.active) return contestMenu();
+    const size = await vscode.window.showQuickPick(
+      [[3, 60], [3, 90], [5, 120], [1, 30]].map(([count, minutes]) => ({
+        label: `${count} ${count === 1 ? "problem" : "problems"}, ${minutes} minutes`,
+        count,
+        minutes,
+      })),
+      { placeHolder: "A timed round of unsolved problems" },
+    );
+    if (!size) return;
+    const range = await vscode.window.showInputBox({
+      prompt: "Ratings and a topic, if you want to choose them",
+      placeHolder: "1200-1600 dp. Empty: near your rating, any topic",
+      validateInput: (v) =>
+        /^\s*(\d{3,4}\s*-\s*\d{3,4})?\s*[a-z][a-z0-9 ,*-]*$|^\s*(\d{3,4}\s*-\s*\d{3,4})?\s*$/i.test(v)
+          ? undefined
+          : "Write it like 1200-1600 dp",
+    });
+    if (range === undefined) return;
+    const [, min, max, topic] = range.match(/^\s*(?:(\d+)\s*-\s*(\d+))?\s*(.*?)\s*$/);
+    await startRound([
+      "--count", String(size.count), "--minutes", String(size.minutes),
+      ...(min ? ["--min", min, "--max", max] : []),
+      ...(topic ? ["--topic", topic.toLowerCase()] : []),
+    ]);
+  }
+  async function startRound(args) {
+    const made = await exclusive("Choosing the problems…", () =>
+      api(["round", "start", ...args]),
+    );
+    if (!made) return;
+    take(made);
+    await openProblem(made.problems[0].id);
+  }
+  // A problem with many right answers can fail here and still be solved.
+  async function roundPass() {
+    const { state: s } = await solution();
+    const r = await exclusive("Marking…", () => api(["round", "pass", s.id]));
+    if (r) take(r);
+  }
+  async function progress() {
+    const s = await exclusive("Reading your history…", () => api(["insights"]));
+    if (!s) return;
+    if (!progressView) {
+      progressView = vscode.window.createWebviewPanel(
+        "verd.progress",
+        "Verd: Progress",
+        vscode.ViewColumn.Active,
+        { enableScripts: false, localResourceRoots: [] },
+      );
+      progressView.onDidDispose(() => (progressView = undefined));
+    }
+    progressView.webview.html = progressPage.page(
+      s,
+      randomBytes(16).toString("hex"),
+    );
+    progressView.reveal();
+  }
+
   async function test() {
     const { doc, path: target, state: s } = await solution();
     last = test;
@@ -175,6 +417,7 @@ function activate(context) {
       for (const [from, items] of found)
         diagnostics.set(vscode.Uri.file(from), items);
     });
+    if (session.active) watch();
   }
 
   async function stress() {
@@ -249,6 +492,7 @@ function activate(context) {
     if (!done) return;
     const text = [done.text, done.errors].filter(Boolean).join("\n");
     print("Submit", text);
+    if (session.active) watch(true);
     const lines = done.text.split("\n").filter(Boolean);
     if (done.code === 0) vscode.window.showInformationMessage(s.id + ": Accepted");
     else if (done.code === 1)
@@ -612,6 +856,11 @@ function activate(context) {
     pick,
     open,
     learn,
+    contest,
+    contestEnd,
+    round,
+    roundPass,
+    progress,
     test,
     stress,
     big,
@@ -652,6 +901,7 @@ function activate(context) {
 
   const fromPanel = {
     ...commands,
+    openProblem,
     editorialAll: () => editorial(true),
     cancelAdd: () => {
       state().adding = undefined;
@@ -661,6 +911,7 @@ function activate(context) {
   context.subscriptions.push(
     diagnostics,
     status,
+    clock,
     vscode.window.registerWebviewViewProvider(
       "verd.panel",
       {
@@ -698,6 +949,13 @@ function activate(context) {
       }
     }),
     { dispose: stop },
+    {
+      dispose() {
+        clearInterval(ticking);
+        clearInterval(watching);
+      },
+    },
+    vscode.window.onDidChangeWindowState((w) => w.focused && watch(true)),
   );
   function follow(editor) {
     const target = editor?.document.uri.fsPath;
@@ -714,8 +972,9 @@ function activate(context) {
       );
   }
   follow(vscode.window.activeTextEditor);
+  watch();
   // For the test, which runs in this same process.
-  return { state, body: () => panel.body({ ...state(), busy: job?.label }), saveTest, openProblem };
+  return { state, body: () => panel.body({ tests: [], ...state(), session, busy: job?.label }), session: () => session, progress: () => progressView?.webview.html, saveTest, openProblem, startRound, startContest, endSession };
 }
 
 module.exports = { activate, problemId };

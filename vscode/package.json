@@ -1,8 +1,8 @@
 {
   "name": "verd",
   "displayName": "Verd",
-  "description": "Codeforces and CSES in VS Code: open a problem, run the samples, stress test and submit.",
-  "version": "0.1.0",
+  "description": "Codeforces and CSES in VS Code: open a problem, run the samples, take a contest and submit.",
+  "version": "0.2.0",
   "publisher": "moneytosms",
   "license": "MIT",
   "icon": "icon.png",
@@ -61,6 +61,38 @@
         "title": "Start the Offline Lesson",
         "category": "Verd",
         "icon": "$(mortar-board)"
+      },
+      {
+        "command": "verd.contest",
+        "title": "Take a Contest",
+        "category": "Verd",
+        "icon": "$(milestone)"
+      },
+      {
+        "command": "verd.round",
+        "title": "Start a Timed Round",
+        "category": "Verd",
+        "icon": "$(watch)"
+      },
+      {
+        "command": "verd.roundPass",
+        "title": "Mark as Passed in This Round",
+        "category": "Verd",
+        "icon": "$(check)",
+        "enablement": "verd.solution && verd.session"
+      },
+      {
+        "command": "verd.contestEnd",
+        "title": "End the Contest or Round",
+        "category": "Verd",
+        "icon": "$(debug-stop)",
+        "enablement": "verd.session"
+      },
+      {
+        "command": "verd.progress",
+        "title": "Show Your Progress",
+        "category": "Verd",
+        "icon": "$(graph)"
       },
       {
         "command": "verd.test",
@@ -257,6 +289,11 @@
           "when": "view == verd.panel"
         },
         {
+          "command": "verd.contest",
+          "group": "navigation@2",
+          "when": "view == verd.panel"
+        },
+        {
           "command": "verd.addTest",
           "group": "navigation@2",
           "when": "view == verd.panel && verd.solution"
@@ -265,6 +302,16 @@
           "command": "verd.stop",
           "group": "navigation@3",
           "when": "view == verd.panel && verd.busy"
+        },
+        {
+          "command": "verd.progress",
+          "group": "1_more@1",
+          "when": "view == verd.panel"
+        },
+        {
+          "command": "verd.round",
+          "group": "1_more@2",
+          "when": "view == verd.panel"
         }
       ]
     },

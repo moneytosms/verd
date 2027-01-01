@@ -127,13 +127,32 @@ export function settings() {
   function clearKey() { epoch++; $('pairing').textContent = ''; }
   $('guide').onclose = clearKey;
   const auto = $('autoSubmit');
+  // One setting behind two boxes: the browser submits, or verd does, or neither.
+  const own = $('directMode');
   const showAuto = async args => {
-    auto.disabled = true;
-    try { auto.checked = (await request('autoMode',args)).auto; }
-    catch (err) { auto.checked = args?.[0] !== 'on'; $('autoStatus').textContent = message(err); }
-    finally { auto.disabled = false; }
+    auto.disabled = own.disabled = true;
+    try { const mode = await request('autoMode',args); auto.checked = mode.auto; own.checked = !!mode.direct; }
+    catch (err) {
+      const box = args?.[0] === 'direct' ? own : auto;
+      if (args) box.checked = args[0] === 'off';
+      (box === own ? $('directStatus') : $('autoStatus')).textContent = message(err);
+    } finally { auto.disabled = own.disabled = false; }
   };
   auto.onchange = () => showAuto([auto.checked ? 'on' : 'off']);
+  own.onchange = () => showAuto([own.checked ? 'direct' : 'off']);
+  $('directSubmit').ontoggle = e => { if (e.target.open) showAuto(); else $('loginForm').reset(); };
+  $('loginForm').onsubmit = async e => {
+    e.preventDefault();
+    const fields = [$('loginCookie').value.trim(),$('loginAgent').value.trim()];
+    if (!fields.every(Boolean)) return void ($('directStatus').textContent = 'Paste both headers.');
+    $('saveLogin').disabled = true;
+    try {
+      const {saved} = await request('login',fields);
+      $('loginForm').reset();
+      $('directStatus').textContent = 'Saved to ' + saved + '. Turn on Submit directly to use it.';
+    } catch (err) { $('directStatus').textContent = message(err); }
+    finally { $('saveLogin').disabled = false; }
+  };
   $('extension').ontoggle = e => { if (!e.target.open) clearKey(); else showAuto(); };
   for (const action of ['enableBrowser','pair']) $(action).onclick = async () => {
     clearKey();

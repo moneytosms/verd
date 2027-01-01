@@ -9,8 +9,10 @@ import (
 	"io"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"github.com/moneytosms/verd/internal/stats"
+	"github.com/moneytosms/verd/internal/tui"
 )
 
 type savedCard struct {
@@ -20,6 +22,9 @@ type savedCard struct {
 }
 
 func statsCommand(out io.Writer, path string, args []string) error {
+	if len(args) == 0 {
+		return printStats(out, path)
+	}
 	result, err := exportStats(path, args)
 	if slices.Contains(args, "--json") {
 		r := apiResponse{Version: 1, OK: err == nil, Result: result}
@@ -42,6 +47,27 @@ func statsCommand(out io.Writer, path string, args []string) error {
 	return nil
 }
 
+// printStats draws the same charts as the TUI's Stats tab.
+func printStats(out io.Writer, path string) error {
+	cfg, err := loadConfig(path)
+	if err != nil {
+		return err
+	}
+	s, err := openStore()
+	if err != nil {
+		return err
+	}
+	defer s.Close()
+	d, err := loadData(s, cfg.Handle)
+	if err != nil {
+		return err
+	}
+	for _, line := range tui.Progress(d, time.Now, 80) {
+		fmt.Fprintln(out, line)
+	}
+	return nil
+}
+
 func exportStats(path string, args []string) (savedCard, error) {
 	var o stats.CardOptions
 	var dest string
@@ -54,7 +80,7 @@ func exportStats(path string, args []string) (savedCard, error) {
 	fs.BoolVar(&o.IncludeProblems, "include-problems", false, "include example problem links")
 	fs.Bool("json", false, "print a JSON envelope")
 	if len(args) == 0 || args[0] != "export" || fs.Parse(args[1:]) != nil || fs.NArg() != 0 || dest == "" {
-		return savedCard{}, errors.New("usage: verd stats export --output PATH [--format svg|png|pdf] [--theme current|light|dark] [--include-profile] [--include-problems] [--json]")
+		return savedCard{}, errors.New("usage: verd stats, or verd stats export --output PATH [--format svg|png|pdf] [--theme current|light|dark] [--include-profile] [--include-problems] [--json]")
 	}
 	cfg, err := loadConfig(path)
 	if err != nil {
